@@ -349,8 +349,9 @@ www.energygurus.online`
 
   // Test SMS sender
   const sendTestSMS = async () => {
-    if (!selectedTemplate || !customerId) {
-      setError('Please select a template and enter a customer ID');
+    const needsCustomerId = ['REGISTRATION', 'SOLAR_REPORT', 'CUSTOM'].includes(selectedTemplate);
+    if (!selectedTemplate || (needsCustomerId && !customerId)) {
+      setError('Please select a template and enter a customer ID or code');
       return;
     }
 
@@ -360,33 +361,39 @@ www.energygurus.online`
 
     try {
       const payload: any = {
-        type: selectedTemplate,
-        customerId
+        type: selectedTemplate
       };
+      if (customerId) {
+        payload.customerId = customerId;
+      }
 
       if (selectedTemplate === 'INVOICE' || selectedTemplate === 'DUE_REMINDER') {
         if (!testData.invoiceId) {
-          setError('Invoice ID is required for invoice SMS');
+          setError('Invoice ID or Number is required for invoice WhatsApp');
           setLoading(false);
           return;
         }
         payload.invoiceId = testData.invoiceId;
       } else if (selectedTemplate === 'PAYMENT_RECEIVED') {
         if (!testData.transactionId) {
-          setError('Transaction ID is required for payment received SMS');
+          setError('Transaction ID is required for payment received WhatsApp');
           setLoading(false);
           return;
         }
         payload.transactionId = testData.transactionId;
       } else if (selectedTemplate === 'COMPLAINT_REGISTERED' || selectedTemplate === 'COMPLAINT_RESOLVED') {
         if (!testData.ticketId) {
-          setError('Ticket ID is required for complaint SMS');
+          setError('Ticket ID or Number is required for complaint WhatsApp');
           setLoading(false);
           return;
         }
         payload.ticketId = testData.ticketId;
       } else if (selectedTemplate === 'SOLAR_REPORT') {
-        payload.solarData = testData.solarUnits;
+        payload.solarData = {
+          todayUnits: testData.solarUnits.today,
+          mtdUnits: testData.solarUnits.mtd,
+          ytdUnits: testData.solarUnits.ytd
+        };
       } else if (selectedTemplate === 'CUSTOM') {
         if (!customMessage) {
           setError('Custom message is required');
@@ -907,16 +914,51 @@ www.energygurus.online`
                   </Select>
                 </div>
 
-                <div>
-                  <Label htmlFor="customerId">Customer ID / Code</Label>
-                  <Input
-                    id="customerId"
-                    value={customerId}
-                    onChange={(e) => setCustomerId(e.target.value)}
-                    placeholder="Enter customer ID or code (e.g. 101)"
-                    className="mt-1 text-xs"
-                  />
-                </div>
+                {(['INVOICE', 'DUE_REMINDER'].includes(selectedTemplate)) ? (
+                  <div>
+                    <Label htmlFor="invoiceId">Invoice ID / Number</Label>
+                    <Input
+                      id="invoiceId"
+                      value={testData.invoiceId}
+                      onChange={(e) => setTestData(prev => ({ ...prev, invoiceId: e.target.value }))}
+                      placeholder="Enter invoice ID or number (e.g. INV-202611-101)"
+                      className="mt-1 text-xs"
+                    />
+                  </div>
+                ) : selectedTemplate === 'PAYMENT_RECEIVED' ? (
+                  <div>
+                    <Label htmlFor="transactionId">Transaction ID</Label>
+                    <Input
+                      id="transactionId"
+                      value={testData.transactionId}
+                      onChange={(e) => setTestData(prev => ({ ...prev, transactionId: e.target.value }))}
+                      placeholder="Enter transaction ID"
+                      className="mt-1 text-xs"
+                    />
+                  </div>
+                ) : (['COMPLAINT_REGISTERED', 'COMPLAINT_RESOLVED'].includes(selectedTemplate)) ? (
+                  <div>
+                    <Label htmlFor="ticketId">Ticket ID / Number</Label>
+                    <Input
+                      id="ticketId"
+                      value={testData.ticketId}
+                      onChange={(e) => setTestData(prev => ({ ...prev, ticketId: e.target.value }))}
+                      placeholder="Enter ticket ID or number"
+                      className="mt-1 text-xs"
+                    />
+                  </div>
+                ) : (
+                  <div>
+                    <Label htmlFor="customerId">Customer ID / Code</Label>
+                    <Input
+                      id="customerId"
+                      value={customerId}
+                      onChange={(e) => setCustomerId(e.target.value)}
+                      placeholder="Enter customer ID or code (e.g. 101)"
+                      className="mt-1 text-xs"
+                    />
+                  </div>
+                )}
               </div>
 
               {selectedTemplate === 'CUSTOM' && (
@@ -935,7 +977,14 @@ www.energygurus.online`
 
               <Button 
                 onClick={sendTestSMS} 
-                disabled={loading || !selectedTemplate || !customerId}
+                disabled={
+                  loading ||
+                  !selectedTemplate ||
+                  (['INVOICE', 'DUE_REMINDER'].includes(selectedTemplate) && !testData.invoiceId) ||
+                  (selectedTemplate === 'PAYMENT_RECEIVED' && !testData.transactionId) ||
+                  (['COMPLAINT_REGISTERED', 'COMPLAINT_RESOLVED'].includes(selectedTemplate) && !testData.ticketId) ||
+                  (['REGISTRATION', 'SOLAR_REPORT', 'CUSTOM'].includes(selectedTemplate) && !customerId)
+                }
                 className="w-full text-xs font-bold"
               >
                 {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}

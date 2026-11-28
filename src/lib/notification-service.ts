@@ -16,6 +16,26 @@ export class NotificationService {
     };
   }
 
+  private invoiceLookupWhere(identifier: string) {
+    const trimmed = identifier.trim();
+    return {
+      OR: [
+        { id: trimmed },
+        { invoiceNumber: { equals: trimmed, mode: 'insensitive' as const } }
+      ]
+    };
+  }
+
+  private ticketLookupWhere(identifier: string) {
+    const trimmed = identifier.trim();
+    return {
+      OR: [
+        { id: trimmed },
+        { ticketNumber: { equals: trimmed, mode: 'insensitive' as const } }
+      ]
+    };
+  }
+
   /**
    * Send registration completion WhatsApp (Scenario 1: customer_welcome_crf)
    */
@@ -60,8 +80,8 @@ export class NotificationService {
    */
   async sendInvoiceNotification(invoiceId: string): Promise<boolean> {
     try {
-      const invoice = await prisma.invoice.findUnique({
-        where: { id: invoiceId },
+      const invoice = await prisma.invoice.findFirst({
+        where: this.invoiceLookupWhere(invoiceId),
         include: { customer: true }
       });
 
@@ -105,8 +125,8 @@ export class NotificationService {
    */
   async sendPaymentDueReminder(invoiceId: string): Promise<boolean> {
     try {
-      const invoice = await prisma.invoice.findUnique({
-        where: { id: invoiceId },
+      const invoice = await prisma.invoice.findFirst({
+        where: this.invoiceLookupWhere(invoiceId),
         include: { customer: true }
       });
 
@@ -195,8 +215,8 @@ export class NotificationService {
    */
   async sendComplaintRegisteredNotification(ticketId: string): Promise<boolean> {
     try {
-      const ticket = await prisma.ticket.findUnique({
-        where: { id: ticketId },
+      const ticket = await prisma.ticket.findFirst({
+        where: this.ticketLookupWhere(ticketId),
         include: { customer: true }
       });
 
@@ -231,8 +251,8 @@ export class NotificationService {
    */
   async sendComplaintResolvedNotification(ticketId: string): Promise<boolean> {
     try {
-      const ticket = await prisma.ticket.findUnique({
-        where: { id: ticketId },
+      const ticket = await prisma.ticket.findFirst({
+        where: this.ticketLookupWhere(ticketId),
         include: { customer: true, histories: { orderBy: { createdAt: 'desc' }, take: 1 } }
       });
 
