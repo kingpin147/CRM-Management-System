@@ -908,12 +908,12 @@ www.energygurus.online`
                 </div>
 
                 <div>
-                  <Label htmlFor="customerId">Customer ID</Label>
+                  <Label htmlFor="customerId">Customer ID / Code</Label>
                   <Input
                     id="customerId"
                     value={customerId}
                     onChange={(e) => setCustomerId(e.target.value)}
-                    placeholder="Enter customer ID"
+                    placeholder="Enter customer ID or code (e.g. 101)"
                     className="mt-1 text-xs"
                   />
                 </div>

@@ -128,9 +128,10 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: 'Invalid SMS type' }, { status: 400 });
     }
 
-    return NextResponse.json({ 
+    return NextResponse.json({
       success,
-      message: success ? 'SMS sent successfully' : 'Failed to send SMS'
+      message: success ? 'SMS sent successfully' : 'Failed to send SMS',
+      ...(success ? {} : { error: 'Failed to send WhatsApp message. Verify the Customer ID/Code, contact number, and WhatsApp logs.' })
     });
 
   } catch (error) {

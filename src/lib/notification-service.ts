@@ -6,13 +6,23 @@ export class NotificationService {
   private static readonly SUPPORT_PHONE = process.env.SUPPORT_PHONE || '+923009433303';
   private smsService = createSMSService();
 
+  private customerLookupWhere(identifier: string) {
+    const trimmed = identifier.trim();
+    return {
+      OR: [
+        { id: trimmed },
+        { customerCode: { equals: trimmed, mode: 'insensitive' as const } }
+      ]
+    };
+  }
+
   /**
    * Send registration completion WhatsApp (Scenario 1: customer_welcome_crf)
    */
   async sendRegistrationNotification(customerId: string): Promise<boolean> {
     try {
-      const customer = await prisma.customer.findUnique({
-        where: { id: customerId }
+      const customer = await prisma.customer.findFirst({
+        where: this.customerLookupWhere(customerId)
       });
 
       if (!customer || !customer.contactNumber) {
@@ -263,8 +273,8 @@ export class NotificationService {
     ytdUnits: number;
   }): Promise<boolean> {
     try {
-      const customer = await prisma.customer.findUnique({
-        where: { id: customerId },
+      const customer = await prisma.customer.findFirst({
+        where: this.customerLookupWhere(customerId),
         include: { solarSystem: true }
       });
 
@@ -357,8 +367,8 @@ export class NotificationService {
    */
   async sendCustomMessage(customerId: string, message: string): Promise<boolean> {
     try {
-      const customer = await prisma.customer.findUnique({
-        where: { id: customerId }
+      const customer = await prisma.customer.findFirst({
+        where: this.customerLookupWhere(customerId)
       });
 
       if (!customer || !customer.contactNumber) {
