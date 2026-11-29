@@ -1,4 +1,6 @@
 import prisma from '@/lib/prisma'
+import { createClient } from '@/utils/supabase/server'
+import { createAdminClient } from '@/utils/supabase/admin'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
@@ -48,6 +50,7 @@ function getEffectiveAvailability(availability: string, lastActiveAt: Date | nul
 function formatLastLogin(date: Date | null): string {
   if (!date) return 'Never'
   return new Date(date).toLocaleString('en-GB', {
+    timeZone: 'Asia/Karachi',
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -58,9 +61,73 @@ function formatLastLogin(date: Date | null): string {
 }
 
 export default async function AdminPage() {
-  const users = await prisma.user.findMany({
-    orderBy: { createdAt: 'desc' }
+  const [users, supabase] = await Promise.all([
+    prisma.user.findMany({
+      orderBy: { createdAt: 'desc' }
+    }),
+    createClient()
+  ])
+
+  const { data: { user: currentAuthUser } } = await supabase.auth.getUser()
+
+  // Fetch historical last_sign_in_at from Supabase Auth for users not yet recorded in Prisma
+  const authLastSignInById = new Map<string, Date>()
+  const authLastSignInByEmail = new Map<string, Date>()
+  if (users.some((u) => !u.lastLoginAt)) {
+    try {
+      const adminClient = createAdminClient()
+      const { data: authList } = await adminClient.auth.admin.listUsers({ perPage: 1000 })
+      for (const authUser of authList?.users || []) {
+        if (authUser.last_sign_in_at) {
+          const signInDate = new Date(authUser.last_sign_in_at)
+          authLastSignInById.set(authUser.id, signInDate)
+          if (authUser.email) {
+            authLastSignInByEmail.set(authUser.email.toLowerCase(), signInDate)
+          }
+        }
+      }
+    } catch {
+      // Non-blocking fallback if admin auth list fails
+    }
+  }
+
+  // Backfill missing lastLoginAt in DB from Supabase Auth
+  const backfillUpdates: Promise<unknown>[] = []
+  const enrichedUsers = users.map((user) => {
+    const isCurrentUser = Boolean(
+      currentAuthUser &&
+      (user.supabaseId === currentAuthUser.id ||
+        (currentAuthUser.email && user.email.toLowerCase() === currentAuthUser.email.toLowerCase()))
+    )
+
+    let lastLoginAt = user.lastLoginAt
+    if (!lastLoginAt) {
+      const fromAuth =
+        authLastSignInById.get(user.supabaseId) ||
+        authLastSignInByEmail.get(user.email.toLowerCase()) ||
+        (isCurrentUser ? new Date() : null)
+      if (fromAuth) {
+        lastLoginAt = fromAuth
+        backfillUpdates.push(
+          prisma.user.update({
+            where: { id: user.id },
+            data: { lastLoginAt: fromAuth }
+          }).catch(() => {})
+        )
+      }
+    }
+
+    return {
+      ...user,
+      lastLoginAt,
+      availability: isCurrentUser ? 'ONLINE' : user.availability,
+      lastActiveAt: isCurrentUser ? new Date() : user.lastActiveAt,
+    }
   })
+
+  if (backfillUpdates.length > 0) {
+    await Promise.all(backfillUpdates)
+  }
 
   return (
     <div className="space-y-6 animate-reveal">
@@ -93,14 +160,14 @@ export default async function AdminPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {users.length === 0 ? (
+                {enrichedUsers.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={8} className="text-center py-6 text-[var(--color-slate-custom)]">
                       No users found.
                     </TableCell>
                   </TableRow>
                 ) : (
-                  users.map((user) => {
+                  enrichedUsers.map((user) => {
                     const avail = getEffectiveAvailability(user.availability, user.lastActiveAt)
                     return (
                     <TableRow key={user.id}>
