@@ -23,6 +23,19 @@ export function SessionTimeout({ timeoutMinutes = 60 }: SessionTimeoutProps) {
     // from triggering an immediate logout loop.
     const mountTime = Date.now()
     let lastRecorded = mountTime
+    let lastHeartbeatAt = mountTime
+    let currentAvailability: 'ONLINE' | 'AWAY' | 'OFFLINE' = 'ONLINE'
+
+    const sendActivity = (availability: 'ONLINE' | 'AWAY' | 'OFFLINE', keepalive = false) => {
+      currentAvailability = availability
+      lastHeartbeatAt = Date.now()
+      fetch('/api/user/activity', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ availability }),
+        keepalive,
+      }).catch(() => {})
+    }
 
     try {
       localStorage.setItem(STORAGE_KEY, mountTime.toString())
@@ -35,6 +48,7 @@ export function SessionTimeout({ timeoutMinutes = 60 }: SessionTimeoutProps) {
       if (event === 'SIGNED_IN') {
         const now = Date.now()
         lastRecorded = now
+        sendActivity('ONLINE')
         try {
           localStorage.setItem(STORAGE_KEY, now.toString())
         } catch {}
@@ -55,6 +69,10 @@ export function SessionTimeout({ timeoutMinutes = 60 }: SessionTimeoutProps) {
         } catch {
           // ignore
         }
+      }
+      // Sync ONLINE status to DB if returning from AWAY or every 60s
+      if (currentAvailability !== 'ONLINE' || current - lastHeartbeatAt > 60000) {
+        sendActivity('ONLINE')
       }
     }
 
@@ -82,6 +100,7 @@ export function SessionTimeout({ timeoutMinutes = 60 }: SessionTimeoutProps) {
       if (elapsed >= timeoutMs) {
         isLoggingOutRef.current = true
         clearInterval(interval)
+        sendActivity('OFFLINE', true)
         try {
           localStorage.removeItem(STORAGE_KEY)
         } catch {}
@@ -91,6 +110,8 @@ export function SessionTimeout({ timeoutMinutes = 60 }: SessionTimeoutProps) {
           console.error('Session timeout sign out error:', e)
         }
         router.push('/login?reason=session_expired')
+      } else if (elapsed >= 5 * 60 * 1000 && currentAvailability === 'ONLINE') {
+        sendActivity('AWAY')
       }
     }, 10000)
 

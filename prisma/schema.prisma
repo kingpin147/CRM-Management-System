@@ -13,8 +13,11 @@ model User {
   email      String     @unique
   role       Role
   designation String?
-  isActive   Boolean    @default(true)
-  createdAt  DateTime   @default(now())
+  isActive     Boolean    @default(true)
+  availability String     @default("OFFLINE")
+  lastLoginAt  DateTime?
+  lastActiveAt DateTime?
+  createdAt    DateTime   @default(now())
   customers  Customer[] @relation("CustomerAccountExecutive")
   assignedJobs Customer[] @relation("CustomerAssignedInstaller")
   assignedAudits SystemAudit[] @relation("InstallerSystemAudits")

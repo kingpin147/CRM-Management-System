@@ -36,6 +36,16 @@ export function UserNav({
       } catch {
         // ignore
       }
+      try {
+        await fetch('/api/user/activity', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ availability: 'OFFLINE' }),
+          keepalive: true,
+        })
+      } catch {
+        // ignore
+      }
       await supabase.auth.signOut()
       router.refresh()
       router.push('/login')

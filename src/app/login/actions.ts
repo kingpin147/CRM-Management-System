@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/utils/supabase/server'
+import prisma from '@/lib/prisma'
 
 export type LoginActionState = {
   error?: string | null
@@ -32,6 +33,30 @@ export async function loginAction(
 
     if (!data.session) {
       return { error: 'Failed to establish user session. Please try again.' }
+    }
+
+    // Record login timestamp and mark user ONLINE in database
+    const now = new Date()
+    const dbUser = await prisma.user.findFirst({
+      where: {
+        OR: [
+          ...(data.user?.id ? [{ supabaseId: data.user.id }] : []),
+          { email: { equals: email.trim(), mode: 'insensitive' } }
+        ]
+      },
+      select: { id: true, supabaseId: true }
+    })
+
+    if (dbUser) {
+      await prisma.user.update({
+        where: { id: dbUser.id },
+        data: {
+          lastLoginAt: now,
+          lastActiveAt: now,
+          availability: 'ONLINE',
+          ...(!dbUser.supabaseId && data.user?.id ? { supabaseId: data.user.id } : {})
+        }
+      }).catch(() => {})
     }
 
     return { success: true }

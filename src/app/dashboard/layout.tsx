@@ -30,14 +30,20 @@ export default async function DashboardLayout({
         ...(user.email ? [{ email: { equals: user.email, mode: 'insensitive' as const } }] : [])
       ]
     },
-    select: { id: true, supabaseId: true, role: true, fullName: true, designation: true, email: true }
+    select: { id: true, supabaseId: true, role: true, fullName: true, designation: true, email: true, lastLoginAt: true }
   })
 
-  // If supabaseId was not linked yet, auto-sync it
-  if (dbUser && !dbUser.supabaseId && user.id) {
+  // Auto-sync supabaseId and update user activity/availability on dashboard access
+  if (dbUser) {
+    const now = new Date()
     await prisma.user.update({
       where: { id: dbUser.id },
-      data: { supabaseId: user.id }
+      data: {
+        ...(!dbUser.supabaseId && user.id ? { supabaseId: user.id } : {}),
+        ...(!dbUser.lastLoginAt ? { lastLoginAt: now } : {}),
+        lastActiveAt: now,
+        availability: 'ONLINE',
+      }
     }).catch(() => {})
   }
 

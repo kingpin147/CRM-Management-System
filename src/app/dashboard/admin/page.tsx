@@ -6,6 +6,57 @@ import { UserFormDialog } from './UserFormDialog'
 import { UserRowActions } from './UserRowActions'
 import { formatDate } from '@/lib/utils'
 
+export const dynamic = 'force-dynamic'
+
+function getEffectiveAvailability(availability: string, lastActiveAt: Date | null): {
+  label: 'Online' | 'Away' | 'Offline'
+  dotClass: string
+  badgeClass: string
+} {
+  if (availability === 'OFFLINE' || !lastActiveAt) {
+    return {
+      label: 'Offline',
+      dotClass: 'bg-slate-400',
+      badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
+    }
+  }
+
+  const elapsedMs = Date.now() - new Date(lastActiveAt).getTime()
+  if (elapsedMs > 15 * 60 * 1000) {
+    return {
+      label: 'Offline',
+      dotClass: 'bg-slate-400',
+      badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
+    }
+  }
+
+  if (availability === 'AWAY' || elapsedMs > 5 * 60 * 1000) {
+    return {
+      label: 'Away',
+      dotClass: 'bg-amber-500',
+      badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+    }
+  }
+
+  return {
+    label: 'Online',
+    dotClass: 'bg-emerald-500',
+    badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  }
+}
+
+function formatLastLogin(date: Date | null): string {
+  if (!date) return 'Never'
+  return new Date(date).toLocaleString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  })
+}
+
 export default async function AdminPage() {
   const users = await prisma.user.findMany({
     orderBy: { createdAt: 'desc' }
@@ -36,6 +87,7 @@ export default async function AdminPage() {
                   <TableHead>Email</TableHead>
                   <TableHead>Role</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead>Last Login</TableHead>
                   <TableHead>Joined</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
@@ -43,12 +95,14 @@ export default async function AdminPage() {
               <TableBody>
                 {users.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="text-center py-6 text-[var(--color-slate-custom)]">
+                    <TableCell colSpan={8} className="text-center py-6 text-[var(--color-slate-custom)]">
                       No users found.
                     </TableCell>
                   </TableRow>
                 ) : (
-                  users.map((user) => (
+                  users.map((user) => {
+                    const avail = getEffectiveAvailability(user.availability, user.lastActiveAt)
+                    return (
                     <TableRow key={user.id}>
                       <TableCell className="font-medium">{user.fullName}</TableCell>
                       <TableCell className="text-xs font-semibold text-amber-800">
@@ -77,6 +131,17 @@ export default async function AdminPage() {
                           {user.isActive ? 'Active' : 'Disabled'}
                         </Badge>
                       </TableCell>
+                      <TableCell>
+                        <div className="flex flex-col gap-1">
+                          <Badge variant="outline" className={`w-fit inline-flex items-center gap-1.5 text-[11px] font-semibold ${avail.badgeClass}`}>
+                            <span className={`h-1.5 w-1.5 rounded-full ${avail.dotClass}`} />
+                            {avail.label}
+                          </Badge>
+                          <span className="font-mono text-[11px] text-[var(--color-slate-custom)]">
+                            {formatLastLogin(user.lastLoginAt || user.lastActiveAt)}
+                          </span>
+                        </div>
+                      </TableCell>
                       <TableCell className="font-mono text-xs">{formatDate(user.createdAt)}</TableCell>
                       <TableCell className="text-right">
                         <UserRowActions user={{
@@ -89,7 +154,8 @@ export default async function AdminPage() {
                         }} />
                       </TableCell>
                     </TableRow>
-                  ))
+                    )
+                  })
                 )}
               </TableBody>
             </Table>
