@@ -149,12 +149,12 @@ export const columns: ColumnDef<any, TicketWithCustomer, any>[] = [
           variant="outline"
           className={
             upper === 'PENDING'
-              ? 'bg-amber-100 text-amber-800 border-amber-300 font-bold text-[11px]'
+              ? 'rounded-full px-2.5 py-0.5 bg-amber-50 text-amber-700 border-amber-200 font-semibold text-[11px]'
               : upper === 'RESOLVED'
-              ? 'bg-[#002868] text-white border-[#002868] font-bold text-[11px]'
+              ? 'rounded-full px-2.5 py-0.5 bg-emerald-50 text-emerald-700 border-emerald-200 font-semibold text-[11px]'
               : upper === 'ON_HOLD' || upper === 'ONHOLD'
-              ? 'bg-sky-100 text-sky-900 border-sky-300 font-bold text-[11px]'
-              : 'bg-gray-100 text-gray-800 border-gray-300 font-bold text-[11px]'
+              ? 'rounded-full px-2.5 py-0.5 bg-sky-50 text-sky-700 border-sky-200 font-semibold text-[11px]'
+              : 'rounded-full px-2.5 py-0.5 bg-slate-100 text-slate-700 border-slate-200 font-semibold text-[11px]'
           }
         >
           {upper === 'ON_HOLD' ? 'ONHOLD' : upper}

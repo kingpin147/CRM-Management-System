@@ -42,10 +42,7 @@ export default async function NewCustomerPage() {
           </Link>
         }
       >
-        <span className="flex items-center gap-2">
-          <ShoppingBag className="h-4 w-4 text-[#F58220]" />
-          Create Sale
-        </span>
+        Create Sale
       </SectionHeader>
 
       <CustomerForm users={users} />

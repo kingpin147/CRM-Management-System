@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { DataTable } from '@/components/ui/data-table'
 import { columns, formatTicketId, type TicketWithCustomer } from './columns'
 import { PAKISTAN_CITIES_AREAS } from '@/lib/pakistan-cities-areas'
-import { FileSpreadsheet, AlertCircle } from 'lucide-react'
+import { FileSpreadsheet, AlertCircle, Search } from 'lucide-react'
 import { SectionHeader } from '@/components/ui/section-header'
 
 interface TicketsViewProps {
@@ -247,7 +247,6 @@ export function TicketsView({ tickets, userRole, initialStatusParam }: TicketsVi
         }
       >
         <span className="flex items-center gap-2">
-          <AlertCircle className="h-4 w-4 text-[#F58220]" />
           {statusTab === 'PENDING' ? 'Pending Complaints' : 'Complaint Management'}
           {statusTab === 'PENDING' && (
             <span className="text-[10px] px-1.5 py-0.5 bg-amber-100 text-amber-900 border border-amber-300 rounded-full font-bold ml-1">
@@ -381,21 +380,23 @@ export function TicketsView({ tickets, userRole, initialStatusParam }: TicketsVi
         <div className="pt-2 grid grid-cols-1 md:grid-cols-3 gap-3 border-t border-slate-100 items-center">
           {/* Search by Customer ID */}
           <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <Input
-              placeholder="Search by Customer ID..."
+              placeholder="Search by Customer ID, Name, CNIC..."
               value={searchCustomerId}
               onChange={(e) => setSearchCustomerId(e.target.value)}
-              className="h-9 text-xs pl-3 border-slate-300 focus-visible:ring-[var(--color-amber)] bg-white"
+              className="h-10 text-xs pl-9 rounded-lg border-slate-200 focus-visible:ring-[var(--color-amber)] bg-white"
             />
           </div>
 
           {/* Search by Ticket No. */}
           <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <Input
               placeholder="Search by Ticket No..."
               value={searchTicketNo}
               onChange={(e) => setSearchTicketNo(e.target.value)}
-              className="h-9 text-xs pl-3 border-slate-300 focus-visible:ring-[var(--color-amber)] bg-white"
+              className="h-10 text-xs pl-9 rounded-lg border-slate-200 focus-visible:ring-[var(--color-amber)] bg-white"
             />
           </div>
 
@@ -411,7 +412,7 @@ export function TicketsView({ tickets, userRole, initialStatusParam }: TicketsVi
             columns={columns} 
             data={filteredTickets} 
             searchKey="ticketNumber" 
-            searchPlaceholder="Filter table results..." 
+            searchPlaceholder="Search ticket #, customer, description..." 
           />
         </CardContent>
       </Card>

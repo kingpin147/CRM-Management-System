@@ -255,34 +255,28 @@ export function InstallerJobsView({
               <h1 className="text-xl sm:text-2xl font-display font-bold text-[#002868] tracking-tight">
                 {viewMode === 'new-jobs' ? 'Assigned Jobs Queue (New Signups)' : 'System Audits Queue (Recurring & Routine)'}
               </h1>
-              <Badge variant="outline" className="bg-amber-100 text-amber-900 border-amber-300 font-bold text-xs">
-                {viewMode === 'new-jobs' ? '⚡ New Onboarding' : '🛡️ Routine & Periodic'}
+              <Badge variant="outline" className="rounded-full bg-amber-50 text-amber-900 border-amber-200 font-semibold text-xs">
+                {viewMode === 'new-jobs' ? 'New Onboarding' : 'Routine & Periodic'}
               </Badge>
             </div>
-            <p className="text-xs text-slate-500 mt-1">
-              {viewMode === 'new-jobs'
-                ? 'Job Queue is strictly for new customer sign-ups: Fill Hardware Specs (Part 2), Initial Audit (Part 3), and Activate NOC.'
-                : 'System Audits are due repeatedly over the customer lifecycle (Quarterly, Half-Yearly, Yearly) or requested On-Demand.'}
-            </p>
           </div>
 
-          {/* Mode Switcher Buttons */}
-          <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 gap-1 shrink-0 w-full sm:w-auto">
+          {/* Mode Switcher Tabs - Clean Underline Style */}
+          <div className="flex items-center border-b border-slate-200 gap-6 shrink-0 w-full sm:w-auto">
             <button
               type="button"
               onClick={() => {
                 setViewMode('new-jobs')
                 setFilterTab('ALL')
               }}
-              className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`flex items-center gap-2 pb-2.5 border-b-2 text-xs font-semibold transition-colors cursor-pointer ${
                 viewMode === 'new-jobs'
-                  ? 'bg-[#135d86] text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                  ? 'border-[#002868] text-[#002868] font-bold'
+                  : 'border-transparent text-slate-500 hover:text-slate-900'
               }`}
             >
-              <Sparkles className="h-3.5 w-3.5 text-amber-300" />
               <span>Assigned Jobs (New Signups)</span>
-              <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-white/20 font-mono">
+              <span className="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 text-slate-700 font-mono">
                 {newJobsTotalCount}
               </span>
             </button>
@@ -293,15 +287,15 @@ export function InstallerJobsView({
                 setViewMode('audits')
                 setFilterTab('ALL')
               }}
-              className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`flex items-center gap-2 pb-2.5 border-b-2 text-xs font-semibold transition-colors cursor-pointer ${
                 viewMode === 'audits'
-                  ? 'bg-[#135d86] text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                  ? 'border-[#002868] text-[#002868] font-bold'
+                  : 'border-transparent text-slate-500 hover:text-slate-900'
               }`}
             >
-              <ShieldCheck className="h-3.5 w-3.5 text-amber-300" />
+              <ShieldCheck className="h-3.5 w-3.5 text-amber-500" />
               <span>System Audits (Recurring)</span>
-              <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-white/20 font-mono">
+              <span className="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 text-slate-700 font-mono">
                 {auditDueCustomers.length}
               </span>
             </button>
@@ -364,7 +358,6 @@ export function InstallerJobsView({
           <div className="flex flex-col sm:flex-row sm:items-center gap-4">
             <div>
               <CardTitle className="text-base font-bold text-[#002868] flex items-center gap-2">
-                {viewMode === 'new-jobs' ? <Sparkles className="h-4 w-4 text-amber-500" /> : <ShieldCheck className="h-4 w-4 text-amber-500" />}
                 {viewMode === 'new-jobs' ? 'Assigned Jobs (New Signups)' : 'Recurring System Audits Queue'} ({filteredCustomers.length})
               </CardTitle>
               <CardDescription className="text-xs text-slate-500">
@@ -374,45 +367,49 @@ export function InstallerJobsView({
               </CardDescription>
             </div>
 
-            {/* Filter Tabs */}
+            {/* Filter Tabs - Clean Underline Style */}
             {!isInstaller && (
-              <div className="flex items-center gap-1 bg-slate-200/70 p-0.5 rounded-lg text-xs font-semibold">
+              <div className="flex items-center gap-5 border-b border-slate-200 text-xs font-medium">
                 <button
                   type="button"
                   onClick={() => setFilterTab('ALL')}
-                  className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                    filterTab === 'ALL' ? 'bg-white text-slate-900 shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'
+                  className={`pb-2 border-b-2 inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    filterTab === 'ALL' ? 'border-[#002868] text-[#002868] font-bold' : 'border-transparent text-slate-500 hover:text-slate-900'
                   }`}
                 >
-                  All ({currentBaseList.length})
+                  <span>All</span>
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-slate-100 text-slate-700 font-mono">{currentBaseList.length}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setFilterTab('PENDING')}
-                  className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                    filterTab === 'PENDING' ? 'bg-amber-500 text-white shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'
+                  className={`pb-2 border-b-2 inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    filterTab === 'PENDING' ? 'border-amber-500 text-amber-700 font-bold' : 'border-transparent text-slate-500 hover:text-slate-900'
                   }`}
                 >
-                  Pending ({viewMode === 'new-jobs' ? newJobsPendingCount : auditPendingCount})
+                  <span>Pending</span>
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-amber-50 text-amber-800 font-mono">{viewMode === 'new-jobs' ? newJobsPendingCount : auditPendingCount}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setFilterTab('COMPLETED')}
-                  className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                    filterTab === 'COMPLETED' ? 'bg-emerald-600 text-white shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'
+                  className={`pb-2 border-b-2 inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    filterTab === 'COMPLETED' ? 'border-emerald-600 text-emerald-700 font-bold' : 'border-transparent text-slate-500 hover:text-slate-900'
                   }`}
                 >
-                  Completed ({viewMode === 'new-jobs' ? (newJobsTotalCount - newJobsPendingCount) : auditCompletedCount})
+                  <span>Completed</span>
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-emerald-50 text-emerald-800 font-mono">{viewMode === 'new-jobs' ? (newJobsTotalCount - newJobsPendingCount) : auditCompletedCount}</span>
                 </button>
                 {viewMode === 'audits' && auditOnDemandCount > 0 && (
                   <button
                     type="button"
                     onClick={() => setFilterTab('ON_DEMAND')}
-                    className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                      filterTab === 'ON_DEMAND' ? 'bg-blue-600 text-white shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'
+                    className={`pb-2 border-b-2 inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                      filterTab === 'ON_DEMAND' ? 'border-blue-600 text-blue-700 font-bold' : 'border-transparent text-slate-500 hover:text-slate-900'
                     }`}
                   >
-                    On-Demand ({auditOnDemandCount})
+                    <span>On-Demand</span>
+                    <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-blue-50 text-blue-800 font-mono">{auditOnDemandCount}</span>
                   </button>
                 )}
               </div>
@@ -420,28 +417,28 @@ export function InstallerJobsView({
           </div>
 
           {/* Search Input */}
-          <div className="w-full sm:w-80 relative">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <div className="w-full sm:w-80 md:w-96 relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <Input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search ID, CRF, name, city, area..."
-              className="pl-9 h-9 text-xs bg-white border-slate-300"
+              placeholder="Search ID, CRF, customer name, city, area..."
+              className="pl-9 h-10 text-xs rounded-lg bg-white border-slate-200 shadow-2xs"
             />
           </div>
         </CardHeader>
 
         <CardContent className="p-0">
           <Table>
-            <TableHeader className="bg-slate-100/90 border-b border-slate-200">
-              <TableRow>
-                <TableHead className="font-bold text-xs text-[#002868] border-r w-24">Customer ID</TableHead>
-                <TableHead className="font-bold text-xs text-[#002868] border-r w-28">CRF #</TableHead>
-                <TableHead className="font-bold text-xs text-[#002868] border-r">Customer Details</TableHead>
-                <TableHead className="font-bold text-xs text-[#002868] border-r">System Specs &amp; Tier</TableHead>
-                <TableHead className="font-bold text-xs text-[#002868] border-r">Address / Installation Site</TableHead>
-                <TableHead className="font-bold text-xs text-[#002868] border-r text-center">Audit Status &amp; Schedule</TableHead>
-                <TableHead className="text-right font-bold text-xs text-[#002868] w-64">Job Card &amp; Actions</TableHead>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="w-24">Customer ID</TableHead>
+                <TableHead className="w-28">CRF #</TableHead>
+                <TableHead>Customer Details</TableHead>
+                <TableHead>System Specs &amp; Tier</TableHead>
+                <TableHead>Address / Installation Site</TableHead>
+                <TableHead className="text-center">Audit Status &amp; Schedule</TableHead>
+                <TableHead className="text-right w-64">Job Card &amp; Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -470,19 +467,19 @@ export function InstallerJobsView({
                   ].filter(Boolean).join(', ')
 
                   return (
-                    <TableRow key={c.id} className="hover:bg-slate-50 border-b text-xs">
+                    <TableRow key={c.id} className="text-xs">
                       {/* Customer ID */}
-                      <TableCell className="font-mono font-bold text-slate-900 border-r">
+                      <TableCell className="font-mono font-bold text-slate-900">
                         {customerIdDisplay}
                       </TableCell>
 
                       {/* CRF # */}
-                      <TableCell className="font-mono text-amber-700 font-semibold border-r">
+                      <TableCell className="font-mono text-amber-700 font-semibold">
                         {crfDisplay}
                       </TableCell>
 
                       {/* Customer Details & Assigned Installer */}
-                      <TableCell className="border-r">
+                      <TableCell>
                         <span className="font-bold text-slate-900 block">{c.fullName}</span>
                         <span className="text-[11px] text-slate-500 font-mono block">{c.contactNumber}</span>
                         
@@ -577,7 +574,7 @@ export function InstallerJobsView({
                               title="Open exact site pin in Google Maps"
                             >
                               <MapPin className="h-2.5 w-2.5 text-amber-600" />
-                              <span>{c.coordinates ? '📍 GPS Map Pin' : '📍 Open Site Map'}</span>
+                              <span>{c.coordinates ? 'GPS Map Pin' : 'Open Site Map'}</span>
                             </a>
                           </div>
                         </div>
@@ -587,8 +584,8 @@ export function InstallerJobsView({
                       <TableCell className="border-r text-center">
                         <div className="space-y-1 inline-flex flex-col items-center">
                           {onDemandAudit && onDemandAudit.status === 'PENDING' ? (
-                            <Badge variant="outline" className="bg-blue-100 text-blue-900 border-blue-400 font-bold text-[10px] shadow-2xs">
-                              ⚡ On-Demand Request
+                            <Badge variant="outline" className="rounded-full bg-blue-50 text-blue-900 border-blue-200 font-semibold text-[10px] shadow-2xs">
+                              On-Demand Request
                             </Badge>
                           ) : hasAuditCompleted ? (
                             <Badge variant="outline" className="bg-emerald-50 text-emerald-800 border-emerald-300 font-bold text-[11px] inline-flex items-center gap-1">
@@ -621,13 +618,13 @@ export function InstallerJobsView({
                           <div className="flex items-center gap-1.5">
                             <Link href={`/dashboard/customers/${c.id}`}>
                               <Button
-                                variant="outline"
-                                size="sm"
-                                className="h-7 text-xs border-slate-300 text-slate-700 hover:bg-slate-100 font-semibold gap-1 px-2"
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 rounded-full text-slate-500 hover:text-[#002868] hover:bg-slate-100 cursor-pointer"
                                 title="View Customer Profile"
+                                aria-label="View Customer Profile"
                               >
-                                <Eye className="h-3 w-3 text-slate-600" />
-                                View
+                                <Eye className="h-4 w-4" />
                               </Button>
                             </Link>
 

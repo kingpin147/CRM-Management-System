@@ -57,7 +57,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
     <tr
       data-slot="table-row"
       className={cn(
-        "border-b border-[var(--color-line)]/60 transition-colors hover:bg-[var(--color-paper)]/80 has-aria-expanded:bg-[var(--color-paper)] data-[state=selected]:bg-[var(--color-paper)]",
+        "border-b border-slate-100 transition-colors hover:bg-slate-50/70 has-aria-expanded:bg-slate-50 data-[state=selected]:bg-blue-50/70 hover:data-[state=selected]:bg-blue-50/90",
         className
       )}
       {...props}
@@ -70,7 +70,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        "h-10 px-3 text-left align-middle font-bold whitespace-nowrap text-xs text-slate-800 bg-[var(--color-paper)]/50 [&:has([role=checkbox])]:pr-0",
+        "h-11 px-3.5 text-left align-middle font-semibold whitespace-nowrap text-xs text-slate-600 bg-slate-50/90 border-b border-slate-200/80 [&:has([role=checkbox])]:pr-0",
         className
       )}
       {...props}
@@ -83,7 +83,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
     <td
       data-slot="table-cell"
       className={cn(
-        "p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0",
+        "px-3.5 py-3.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0",
         className
       )}
       {...props}

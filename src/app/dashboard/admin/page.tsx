@@ -171,13 +171,13 @@ export default async function AdminPage() {
                     const avail = getEffectiveAvailability(user.availability, user.lastActiveAt)
                     return (
                     <TableRow key={user.id}>
-                      <TableCell className="font-medium">{user.fullName}</TableCell>
+                      <TableCell className="font-bold text-slate-900">{user.fullName}</TableCell>
                       <TableCell className="text-xs font-semibold text-amber-800">
                         {user.designation || '—'}
                       </TableCell>
                       <TableCell className="text-xs">{user.email}</TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="bg-[var(--color-paper)] text-[var(--color-ink)] border-[var(--color-line)] font-semibold text-xs">
+                        <Badge variant="outline" className="rounded-full px-2.5 py-0.5 bg-slate-50 text-slate-700 border-slate-200 font-semibold text-xs">
                           {user.role === 'SUPER_ADMIN' ? 'Super Admin' :
                            user.role === 'SALES_MANAGER' ? 'Account Manager' :
                            user.role === 'SALES' ? 'Account Executive' :
@@ -190,10 +190,10 @@ export default async function AdminPage() {
                       <TableCell>
                         <Badge 
                           variant="outline" 
-                          className={user.isActive 
-                            ? "bg-[#002868] text-white border-[#002868]" 
-                            : "bg-red-50 text-red-700 border-red-200"
-                          }
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${user.isActive 
+                            ? "bg-emerald-50 text-emerald-700 border-emerald-200" 
+                            : "bg-rose-50 text-rose-700 border-rose-200"
+                          }`}
                         >
                           {user.isActive ? 'Active' : 'Disabled'}
                         </Badge>

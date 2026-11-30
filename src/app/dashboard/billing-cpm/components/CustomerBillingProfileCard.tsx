@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { User, ExternalLink, ChevronDown, ChevronUp, History } from 'lucide-react'
 
 import { SectionHeader } from '@/components/ui/section-header'
+import { formatDate } from '@/lib/utils'
 
 type CustomerBillingData = {
   id: string
@@ -61,14 +62,9 @@ export function CustomerBillingProfileCard({ customer }: { customer: CustomerBil
       <Card className="shadow-sm border-slate-200 overflow-hidden bg-white">
         <SectionHeader
           leftAction={
-            <div className="flex items-center gap-2">
-              <div className="h-7 w-7 rounded-full bg-amber-500 text-white flex items-center justify-center font-bold text-xs shrink-0">
-                <User className="h-4 w-4" />
-              </div>
-              <Badge variant="outline" className="font-mono text-[10px] bg-slate-100 text-slate-700 border-slate-200">
-                ID: {customer.customerCode}
-              </Badge>
-            </div>
+            <Badge variant="outline" className="font-mono text-[10px] bg-slate-100 text-slate-700 border-slate-200">
+              ID: {customer.customerCode}
+            </Badge>
           }
           action={
             <div className="flex items-center gap-2 shrink-0">
@@ -197,35 +193,35 @@ export function CustomerBillingProfileCard({ customer }: { customer: CustomerBil
             {showLedger && (
               <div className="mt-3 bg-white rounded-lg border border-slate-200 overflow-hidden animate-in fade-in-50">
                 <Table>
-                  <TableHeader className="bg-slate-100/80">
-                    <TableRow>
-                      <TableHead className="text-[11px] font-bold text-slate-700 py-2">Date</TableHead>
-                      <TableHead className="text-[11px] font-bold text-slate-700 py-2">Ref #</TableHead>
-                      <TableHead className="text-[11px] font-bold text-slate-700 py-2">Description</TableHead>
-                      <TableHead className="text-[11px] font-bold text-slate-700 text-right py-2">Debit (Rs.)</TableHead>
-                      <TableHead className="text-[11px] font-bold text-slate-700 text-right py-2">Credit (Rs.)</TableHead>
-                      <TableHead className="text-[11px] font-bold text-slate-700 text-right py-2">Balance (Rs.)</TableHead>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="text-[11px]">Date</TableHead>
+                      <TableHead className="text-[11px]">Ref #</TableHead>
+                      <TableHead className="text-[11px]">Description</TableHead>
+                      <TableHead className="text-[11px] text-right">Debit (Rs.)</TableHead>
+                      <TableHead className="text-[11px] text-right">Credit (Rs.)</TableHead>
+                      <TableHead className="text-[11px] text-right">Balance (Rs.)</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {customer.recentLedger.map((le, idx) => (
-                      <TableRow key={le.id || idx} className="hover:bg-slate-50/80">
-                        <TableCell className="text-xs font-mono text-slate-600 py-2">
-                          {new Date(le.date).toLocaleDateString()}
+                      <TableRow key={le.id || idx}>
+                        <TableCell className="text-xs font-mono text-slate-600 whitespace-nowrap">
+                          {formatDate(le.date)}
                         </TableCell>
-                        <TableCell className="text-xs font-mono font-semibold text-slate-800 py-2">
+                        <TableCell className="text-xs font-mono font-semibold text-slate-800">
                           {le.refNumber || '—'}
                         </TableCell>
-                        <TableCell className="text-xs text-slate-700 py-2">
+                        <TableCell className="text-xs text-slate-700">
                           {le.narration}
                         </TableCell>
-                        <TableCell className="text-xs font-mono text-right text-rose-600 font-semibold py-2">
+                        <TableCell className="text-xs font-mono text-right tabular-nums text-rose-600 font-semibold">
                           {le.debit > 0 ? le.debit.toLocaleString() : '—'}
                         </TableCell>
-                        <TableCell className="text-xs font-mono text-right text-emerald-600 font-semibold py-2">
+                        <TableCell className="text-xs font-mono text-right tabular-nums text-emerald-600 font-semibold">
                           {le.credit > 0 ? le.credit.toLocaleString() : '—'}
                         </TableCell>
-                        <TableCell className="text-xs font-mono font-bold text-right py-2 text-slate-900">
+                        <TableCell className="text-xs font-mono font-bold text-right tabular-nums text-slate-900">
                           {le.balance.toLocaleString()}
                         </TableCell>
                       </TableRow>

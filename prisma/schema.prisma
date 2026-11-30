@@ -79,6 +79,13 @@ model Customer {
 
   assignedInstallerId String?
   assignedInstaller   User?   @relation("CustomerAssignedInstaller", fields: [assignedInstallerId], references: [id])
+
+  @@index([status])
+  @@index([city])
+  @@index([accountExecutiveId])
+  @@index([assignedInstallerId])
+  @@index([signupDate])
+  @@index([contactNumber])
 }
 
 enum CustomerType {

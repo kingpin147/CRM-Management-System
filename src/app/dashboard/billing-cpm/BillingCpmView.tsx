@@ -36,10 +36,7 @@ export function BillingCpmView({
   return (
     <div className="space-y-6 animate-reveal">
       <SectionHeader>
-        <span className="flex items-center gap-2">
-          <CreditCard className="h-4 w-4 text-[#F58220]" />
-          {getTabLabel()}
-        </span>
+        {getTabLabel()}
       </SectionHeader>
 
       {/* Active Tab Content */}

@@ -13,6 +13,7 @@ import { Search, Loader2, CheckCircle2, AlertTriangle, User, Phone, MapPin, File
 import { searchCustomerForBilling, createDebitCreditNote, postTransaction, deleteTransaction } from '../actions'
 import { CustomerBillingProfileCard } from './CustomerBillingProfileCard'
 import { CustomerSearchAutoSuggest } from './CustomerSearchAutoSuggest'
+import { formatDate } from '@/lib/utils'
 
 type UnpostedTransaction = {
   id: string
@@ -139,8 +140,7 @@ export function DebitCreditNoteTab({
       {/* 1. Customer Search */}
       <Card className="border-line shadow-xs overflow-visible relative z-30">
         <CardHeader className="pb-3">
-          <CardTitle className="text-base font-bold text-[var(--color-graphite)] flex items-center gap-2">
-            <Search className="h-4 w-4 text-[var(--color-amber)]" />
+          <CardTitle className="text-base font-bold text-[var(--color-graphite)]">
             1. Select Customer for Debit / Credit Note Entry
           </CardTitle>
           <CardDescription className="text-xs">
@@ -151,7 +151,7 @@ export function DebitCreditNoteTab({
           <CustomerSearchAutoSuggest
             onSelectCustomer={(id) => handleSearch(id)}
             isSearchingCustomer={isSearching}
-            placeholder="Search and select customer by Name, ID (9484), Phone, CRF #, CNIC..."
+            placeholder="Search and select customer by Name, ID (e.g. 101), Phone, CRF #, CNIC..."
           />
 
           {searchError && (
@@ -170,8 +170,7 @@ export function DebitCreditNoteTab({
       {customer && (
         <Card className="border-line shadow-xs">
           <CardHeader className="pb-3 border-b border-line">
-            <CardTitle className="text-base font-bold text-[var(--color-graphite)] flex items-center gap-2">
-              <FileText className="h-4 w-4 text-[var(--color-amber)]" />
+            <CardTitle className="text-base font-bold text-[var(--color-graphite)]">
               2. Debit / Credit Note Entry
             </CardTitle>
             <CardDescription className="text-xs">
@@ -290,8 +289,7 @@ export function DebitCreditNoteTab({
         <CardHeader className="pb-3 border-b border-line">
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="text-base font-bold text-[var(--color-graphite)] flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-sky-600" />
+              <CardTitle className="text-base font-bold text-[var(--color-graphite)]">
                 3. Transaction Approval (Unposted Notes Queue)
               </CardTitle>
               <CardDescription className="text-xs">
@@ -306,74 +304,77 @@ export function DebitCreditNoteTab({
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <Table>
-              <TableHeader className="bg-[var(--color-paper)]">
-                <TableRow className="border-b border-line text-xs">
-                  <TableHead className="font-bold">Date</TableHead>
-                  <TableHead className="font-bold">Customer ID</TableHead>
-                  <TableHead className="font-bold">Customer Name</TableHead>
-                  <TableHead className="font-bold">Note Type</TableHead>
-                  <TableHead className="font-bold">Description</TableHead>
-                  <TableHead className="font-bold text-right">Amount</TableHead>
-                  <TableHead className="font-bold">Account Executive</TableHead>
-                  <TableHead className="font-bold text-center">Status</TableHead>
-                  <TableHead className="font-bold text-right">Actions</TableHead>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent text-xs">
+                  <TableHead>Date</TableHead>
+                  <TableHead>Customer ID</TableHead>
+                  <TableHead>Customer Name</TableHead>
+                  <TableHead>Note Type</TableHead>
+                  <TableHead>Description</TableHead>
+                  <TableHead className="text-right">Amount</TableHead>
+                  <TableHead>Account Executive</TableHead>
+                  <TableHead className="text-center">Status</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {unpostedNotes.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="h-28 text-center text-xs text-[var(--color-slate-custom)]">
+                    <TableCell colSpan={9} className="h-28 text-center text-xs text-[var(--color-slate-custom)]">
                       No unposted debit/credit notes pending approval.
                     </TableCell>
                   </TableRow>
                 ) : (
                   unpostedNotes.map((note) => (
-                    <TableRow key={note.id} className="hover:bg-slate-50/50 text-xs">
-                      <TableCell className="font-mono text-slate-600">
-                        {note.createdAt ? new Date(note.createdAt).toLocaleDateString() : '—'}
+                    <TableRow key={note.id} className="text-xs">
+                      <TableCell className="font-mono text-slate-600 whitespace-nowrap">
+                        {formatDate(note.createdAt)}
                       </TableCell>
                       <TableCell className="font-mono font-bold text-[var(--color-ink)]">
                         {note.customerCode}
                       </TableCell>
-                      <TableCell className="font-semibold text-gray-900">{note.customerName}</TableCell>
+                      <TableCell className="font-bold text-slate-900">{note.customerName}</TableCell>
                       <TableCell>
                         <Badge 
                           variant="outline" 
-                          className={note.type === 'DEBIT' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${note.type === 'DEBIT' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}`}
                         >
                           {note.type === 'DEBIT' ? 'Debit Note' : 'Credit Note'}
                         </Badge>
                       </TableCell>
                       <TableCell className="max-w-[200px] truncate text-slate-700">{note.description}</TableCell>
-                      <TableCell className={`font-mono font-bold text-right ${note.type === 'DEBIT' ? 'text-rose-600' : 'text-emerald-600'}`}>
+                      <TableCell className={`font-mono font-bold text-right tabular-nums ${note.type === 'DEBIT' ? 'text-rose-600' : 'text-emerald-600'}`}>
                         Rs. {note.amount.toLocaleString()}
                       </TableCell>
                       <TableCell className="text-slate-600">{note.accountExecutive}</TableCell>
                       <TableCell className="text-center">
-                        <Badge variant="outline" className="bg-amber-50 text-amber-800 border-amber-300 font-semibold text-[10px]">
+                        <Badge variant="outline" className="rounded-full px-2.5 py-0.5 bg-amber-50 text-amber-800 border-amber-200 font-semibold text-[10px]">
                           Unposted
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                        <div className="flex items-center justify-end gap-1">
                           <Button
-                            size="sm"
+                            size="icon"
+                            variant="ghost"
                             onClick={() => handlePost(note.id)}
                             disabled={actionId === note.id}
-                            className="h-7 px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] rounded-md gap-1"
+                            className="h-8 w-8 rounded-full text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 cursor-pointer"
+                            title="Post Note"
+                            aria-label="Post Note"
                           >
-                            {actionId === note.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}
-                            Post
+                            {actionId === note.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
                           </Button>
                           <Button
-                            size="sm"
-                            variant="destructive"
+                            size="icon"
+                            variant="ghost"
                             onClick={() => handleDelete(note.id)}
                             disabled={actionId === note.id}
-                            className="h-7 px-2.5 text-[11px] rounded-md gap-1"
+                            className="h-8 w-8 rounded-full text-rose-600 hover:text-rose-700 hover:bg-rose-50 cursor-pointer"
+                            title="Delete Note"
+                            aria-label="Delete Note"
                           >
-                            <Trash2 className="h-3 w-3" />
-                            Delete
+                            <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
                       </TableCell>

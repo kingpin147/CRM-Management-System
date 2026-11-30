@@ -145,8 +145,7 @@ export function BulkStatusChangeTab() {
         <CardHeader className="pb-3 border-b border-line">
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="text-base font-bold text-[var(--color-graphite)] flex items-center gap-2">
-                <Layers className="h-4 w-4 text-[var(--color-amber)]" />
+              <CardTitle className="text-base font-bold text-[var(--color-graphite)]">
                 Bulk Customer Status Change (Multi-ID Search)
               </CardTitle>
               <CardDescription className="text-xs">
@@ -162,7 +161,7 @@ export function BulkStatusChangeTab() {
           <div className="space-y-1.5">
             <Label className="text-xs font-semibold text-slate-700">Paste Customer IDs:</Label>
             <Textarea
-              placeholder="e.g.&#10;9484&#10;1001&#10;1002&#10;1003"
+              placeholder="e.g.&#10;101&#10;102&#10;103&#10;104"
               rows={4}
               value={pastedIds}
               onChange={(e) => setPastedIds(e.target.value)}
@@ -196,9 +195,9 @@ export function BulkStatusChangeTab() {
                 variant="outline"
                 size="sm"
                 onClick={handleExportCsv}
-                className="h-9 text-xs font-semibold gap-1.5 text-slate-700 border-line"
+                className="h-9 px-4 rounded-full text-xs font-semibold gap-1.5 text-slate-700 border-slate-300 bg-white hover:bg-slate-50 shadow-2xs cursor-pointer"
               >
-                <Download className="h-4 w-4 text-emerald-600" />
+                <Download className="h-3.5 w-3.5 text-emerald-600" />
                 Export on Excel / CSV
               </Button>
             )}
@@ -227,11 +226,11 @@ export function BulkStatusChangeTab() {
                 </CardDescription>
               </div>
 
-              {/* Select Status & Process Button Controls (Exact Layout as Client Mockup) */}
-              <div className="flex flex-wrap items-center gap-2 bg-slate-50 p-1.5 rounded-xl border border-line">
+              {/* Select Status & Process Button Controls */}
+              <div className="flex flex-wrap items-center gap-2.5 bg-slate-50/80 px-3 py-1.5 rounded-full border border-slate-200">
                 <div className="w-48">
                   <Select value={targetStatus} onValueChange={(val) => val && setTargetStatus(val as CustomerStatus)}>
-                    <SelectTrigger className="h-9 text-xs font-bold bg-white border-line">
+                    <SelectTrigger className="h-8 text-xs font-semibold bg-white border-slate-200 rounded-full">
                       <SelectValue placeholder="Select Status" />
                     </SelectTrigger>
                     <SelectContent>
@@ -246,9 +245,9 @@ export function BulkStatusChangeTab() {
                 <Button
                   onClick={handleProcess}
                   disabled={isProcessing || selectedIds.size === 0}
-                  className="h-9 px-5 bg-[var(--color-ink)] hover:bg-black text-white font-bold text-xs gap-1.5 shadow-xs"
+                  className="h-8 px-4 rounded-full bg-[#002868] hover:bg-[#001d4a] text-white font-semibold text-xs gap-1.5 border border-[#002868] shadow-2xs cursor-pointer"
                 >
-                  {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+                  {isProcessing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
                   Process Status Change ({selectedIds.size})
                 </Button>
               </div>
@@ -265,8 +264,8 @@ export function BulkStatusChangeTab() {
 
             <div className="overflow-x-auto">
               <Table>
-                <TableHeader className="bg-[var(--color-paper)]">
-                  <TableRow className="border-b border-line text-xs">
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent text-xs">
                     <TableHead className="w-12 text-center">
                       <button
                         type="button"
@@ -275,22 +274,22 @@ export function BulkStatusChangeTab() {
                         title="Select All"
                       >
                         {selectedIds.size === customers.length && customers.length > 0 ? (
-                          <CheckSquare className="h-4 w-4 text-[var(--color-amber)]" />
+                          <CheckSquare className="h-4 w-4 text-blue-600" />
                         ) : (
                           <Square className="h-4 w-4 text-slate-400" />
                         )}
                       </button>
                     </TableHead>
-                    <TableHead className="font-bold">Customer ID</TableHead>
-                    <TableHead className="font-bold">CRF #</TableHead>
-                    <TableHead className="font-bold">Customer Name</TableHead>
-                    <TableHead className="font-bold">Contact #</TableHead>
-                    <TableHead className="font-bold">Sub Area</TableHead>
-                    <TableHead className="font-bold">Area</TableHead>
-                    <TableHead className="font-bold">City</TableHead>
-                    <TableHead className="font-bold">Package</TableHead>
-                    <TableHead className="font-bold text-right">Amount</TableHead>
-                    <TableHead className="font-bold text-center">Status</TableHead>
+                    <TableHead>Customer ID</TableHead>
+                    <TableHead>CRF #</TableHead>
+                    <TableHead>Customer Name</TableHead>
+                    <TableHead>Contact #</TableHead>
+                    <TableHead>Sub Area</TableHead>
+                    <TableHead>Area</TableHead>
+                    <TableHead>City</TableHead>
+                    <TableHead>Package</TableHead>
+                    <TableHead className="text-right">Amount</TableHead>
+                    <TableHead className="text-center">Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -299,7 +298,8 @@ export function BulkStatusChangeTab() {
                     return (
                       <TableRow 
                         key={c.id} 
-                        className={`text-xs cursor-pointer hover:bg-slate-50/50 ${isSelected ? 'bg-amber-500/5' : ''}`}
+                        data-state={isSelected ? 'selected' : undefined}
+                        className="text-xs cursor-pointer"
                         onClick={() => toggleSelect(c.id)}
                       >
                         <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>
@@ -309,7 +309,7 @@ export function BulkStatusChangeTab() {
                             className="cursor-pointer inline-flex items-center justify-center"
                           >
                             {isSelected ? (
-                              <CheckSquare className="h-4 w-4 text-[var(--color-amber)]" />
+                              <CheckSquare className="h-4 w-4 text-blue-600" />
                             ) : (
                               <Square className="h-4 w-4 text-slate-400" />
                             )}
@@ -321,27 +321,27 @@ export function BulkStatusChangeTab() {
                         <TableCell className="font-mono font-medium text-slate-600">
                           {c.crfNumber || '—'}
                         </TableCell>
-                        <TableCell className="font-semibold text-gray-900">{c.fullName}</TableCell>
+                        <TableCell className="font-bold text-slate-900">{c.fullName}</TableCell>
                         <TableCell className="font-mono text-slate-600">{c.contactNumber}</TableCell>
                         <TableCell className="text-slate-600">{c.subArea}</TableCell>
                         <TableCell className="text-slate-600">{c.area}</TableCell>
                         <TableCell className="font-medium text-slate-800">{c.city}</TableCell>
                         <TableCell>
-                          <Badge variant="outline" className="bg-slate-100 text-slate-800 text-[10px]">
+                          <Badge variant="outline" className="rounded-full bg-slate-50 text-slate-700 border-slate-200 text-[10px] px-2.5 py-0.5">
                             {c.packageTier}
                           </Badge>
                         </TableCell>
-                        <TableCell className="font-mono font-bold text-right text-slate-900">
+                        <TableCell className="font-mono font-bold text-right tabular-nums text-slate-900">
                           Rs. {c.totalAmount.toLocaleString()}
                         </TableCell>
                         <TableCell className="text-center">
                           <Badge 
                             variant="outline" 
-                            className={`text-[10px] font-semibold ${
-                              c.status === 'CONNECTION_ACTIVE' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' :
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                              c.status === 'CONNECTION_ACTIVE' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
                               c.status === 'TEMPORARY_BLOCKED' ? 'bg-amber-50 text-amber-800 border-amber-200' :
                               c.status === 'NON_PAYMENT_BLOCKED' ? 'bg-purple-50 text-purple-800 border-purple-200' :
-                              'bg-rose-50 text-rose-800 border-rose-200'
+                              'bg-rose-50 text-rose-700 border-rose-200'
                             }`}
                           >
                             {c.status.replace(/_/g, ' ')}

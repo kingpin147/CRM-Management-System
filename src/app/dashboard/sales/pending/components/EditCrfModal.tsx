@@ -547,7 +547,7 @@ export function EditCrfModal({
         <div className="space-y-6 py-4">
           {/* Section 1: Customer Personal & Contact Details */}
           <div className="space-y-3">
-            <SectionHeader leftAction={<User className="h-4 w-4 text-amber-600" />}>
+            <SectionHeader>
               1. Customer Personal &amp; Address Details
             </SectionHeader>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
@@ -666,7 +666,7 @@ export function EditCrfModal({
 
           {/* Section 2: Package Pricing & Payment Setup */}
           <div className="space-y-3">
-            <SectionHeader leftAction={<Zap className="h-4 w-4 text-amber-600" />}>
+            <SectionHeader>
               2. Package Selection &amp; Billing Calculation
             </SectionHeader>
             <div className={`grid grid-cols-1 sm:grid-cols-2 ${isCustomCapacity ? 'md:grid-cols-3 lg:grid-cols-6' : 'md:grid-cols-4'} gap-3`}>
@@ -926,14 +926,13 @@ export function EditCrfModal({
 
           {/* Section 3: Full Solar Hardware & Technical Specifications */}
           <div className="space-y-4">
-            <SectionHeader leftAction={<Wrench className="h-4 w-4 text-amber-600" />}>
+            <SectionHeader>
               3. Solar Hardware &amp; Technical Specifications
             </SectionHeader>
 
             {/* 3.1 Utility Connection */}
             <div className="p-3.5 bg-slate-50/60 rounded-xl border border-slate-200 space-y-2.5">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#002868] uppercase tracking-wider">
-                <Zap className="h-3.5 w-3.5 text-amber-600" />
+              <div className="text-xs font-bold text-[#002868] uppercase tracking-wider">
                 3.1 Utility Grid &amp; Meter Connection
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-3">

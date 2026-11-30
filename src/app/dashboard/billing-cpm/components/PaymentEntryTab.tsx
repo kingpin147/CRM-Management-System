@@ -13,6 +13,7 @@ import { Search, Loader2, CheckCircle2, AlertTriangle, User, Phone, MapPin, Cred
 import { searchCustomerForBilling, createPaymentEntry, postTransaction, deleteTransaction } from '../actions'
 import { CustomerBillingProfileCard } from './CustomerBillingProfileCard'
 import { CustomerSearchAutoSuggest } from './CustomerSearchAutoSuggest'
+import { formatDate } from '@/lib/utils'
 
 type UnpostedPayment = {
   id: string
@@ -139,8 +140,7 @@ export function PaymentEntryTab({
       {/* 1. Customer Search */}
       <Card className="border-line shadow-xs overflow-visible relative z-30">
         <CardHeader className="pb-3">
-          <CardTitle className="text-base font-bold text-[var(--color-graphite)] flex items-center gap-2">
-            <Search className="h-4 w-4 text-[var(--color-amber)]" />
+          <CardTitle className="text-base font-bold text-[var(--color-graphite)]">
             1. Select Customer for Payment Entry
           </CardTitle>
           <CardDescription className="text-xs">
@@ -151,7 +151,7 @@ export function PaymentEntryTab({
           <CustomerSearchAutoSuggest
             onSelectCustomer={(id) => handleSearch(id)}
             isSearchingCustomer={isSearching}
-            placeholder="Search and select customer by Name, ID (9484), Phone, CRF #, CNIC..."
+            placeholder="Search and select customer by Name, ID (e.g. 101), Phone, CRF #, CNIC..."
           />
 
           {searchError && (
@@ -170,8 +170,7 @@ export function PaymentEntryTab({
       {customer && (
         <Card className="border-line shadow-xs">
           <CardHeader className="pb-3 border-b border-line">
-            <CardTitle className="text-base font-bold text-[var(--color-graphite)] flex items-center gap-2">
-              <CreditCard className="h-4 w-4 text-[var(--color-amber)]" />
+            <CardTitle className="text-base font-bold text-[var(--color-graphite)]">
               2. Payment Entry
             </CardTitle>
             <CardDescription className="text-xs">
@@ -293,8 +292,7 @@ export function PaymentEntryTab({
         <CardHeader className="pb-3 border-b border-line">
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="text-base font-bold text-[var(--color-graphite)] flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-emerald-600" />
+              <CardTitle className="text-base font-bold text-[var(--color-graphite)]">
                 3. Payment Approval Queue (Unposted Payments)
               </CardTitle>
               <CardDescription className="text-xs">
@@ -309,71 +307,74 @@ export function PaymentEntryTab({
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <Table>
-              <TableHeader className="bg-[var(--color-paper)]">
-                <TableRow className="border-b border-line text-xs">
-                  <TableHead className="font-bold">Date</TableHead>
-                  <TableHead className="font-bold">Customer ID</TableHead>
-                  <TableHead className="font-bold">Customer Name</TableHead>
-                  <TableHead className="font-bold">Payment Mode</TableHead>
-                  <TableHead className="font-bold">Reference / Description</TableHead>
-                  <TableHead className="font-bold text-right">Amount</TableHead>
-                  <TableHead className="font-bold">Account Executive</TableHead>
-                  <TableHead className="font-bold text-center">Status</TableHead>
-                  <TableHead className="font-bold text-right">Actions</TableHead>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent text-xs">
+                  <TableHead>Date</TableHead>
+                  <TableHead>Customer ID</TableHead>
+                  <TableHead>Customer Name</TableHead>
+                  <TableHead>Payment Mode</TableHead>
+                  <TableHead>Reference / Description</TableHead>
+                  <TableHead className="text-right">Amount</TableHead>
+                  <TableHead>Account Executive</TableHead>
+                  <TableHead className="text-center">Status</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {unpostedPayments.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="h-28 text-center text-xs text-[var(--color-slate-custom)]">
+                    <TableCell colSpan={9} className="h-28 text-center text-xs text-[var(--color-slate-custom)]">
                       No unposted payments pending approval.
                     </TableCell>
                   </TableRow>
                 ) : (
                   unpostedPayments.map((p) => (
-                    <TableRow key={p.id} className="hover:bg-slate-50/50 text-xs">
-                      <TableCell className="font-mono text-slate-600">
-                        {p.createdAt ? new Date(p.createdAt).toLocaleDateString() : '—'}
+                    <TableRow key={p.id} className="text-xs">
+                      <TableCell className="font-mono text-slate-600 whitespace-nowrap">
+                        {formatDate(p.createdAt)}
                       </TableCell>
                       <TableCell className="font-mono font-bold text-[var(--color-ink)]">
                         {p.customerCode}
                       </TableCell>
-                      <TableCell className="font-semibold text-gray-900">{p.customerName}</TableCell>
+                      <TableCell className="font-bold text-slate-900">{p.customerName}</TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="bg-sky-50 text-sky-800 border-sky-200">
+                        <Badge variant="outline" className="rounded-full px-2.5 py-0.5 bg-sky-50 text-sky-700 border-sky-200 text-[11px] font-semibold">
                           {p.mode}
                         </Badge>
                       </TableCell>
                       <TableCell className="max-w-[200px] truncate text-slate-700">{p.description}</TableCell>
-                      <TableCell className="font-mono font-bold text-right text-emerald-600">
+                      <TableCell className="font-mono font-bold text-right tabular-nums text-emerald-600">
                         Rs. {p.amount.toLocaleString()}
                       </TableCell>
                       <TableCell className="text-slate-600">{p.accountExecutive}</TableCell>
                       <TableCell className="text-center">
-                        <Badge variant="outline" className="bg-amber-50 text-amber-800 border-amber-300 font-semibold text-[10px]">
+                        <Badge variant="outline" className="rounded-full px-2.5 py-0.5 bg-amber-50 text-amber-800 border-amber-200 font-semibold text-[10px]">
                           Unposted
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                        <div className="flex items-center justify-end gap-1">
                           <Button
-                            size="sm"
+                            size="icon"
+                            variant="ghost"
                             onClick={() => handlePost(p.id)}
                             disabled={actionId === p.id}
-                            className="h-7 px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] rounded-md gap-1"
+                            className="h-8 w-8 rounded-full text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 cursor-pointer"
+                            title="Post Payment"
+                            aria-label="Post Payment"
                           >
-                            {actionId === p.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}
-                            Post
+                            {actionId === p.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
                           </Button>
                           <Button
-                            size="sm"
-                            variant="destructive"
+                            size="icon"
+                            variant="ghost"
                             onClick={() => handleDelete(p.id)}
                             disabled={actionId === p.id}
-                            className="h-7 px-2.5 text-[11px] rounded-md gap-1"
+                            className="h-8 w-8 rounded-full text-rose-600 hover:text-rose-700 hover:bg-rose-50 cursor-pointer"
+                            title="Delete Payment"
+                            aria-label="Delete Payment"
                           >
-                            <Trash2 className="h-3 w-3" />
-                            Delete
+                            <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
                       </TableCell>

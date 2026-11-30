@@ -3,7 +3,7 @@ import prisma from '@/lib/prisma';
 import { z } from 'zod';
 
 const querySchema = z.object({
-  limit: z.string().optional().default('20'),
+  limit: z.string().optional().default('200'),
   offset: z.string().optional().default('0'),
   customerId: z.string().optional(),
   type: z.string().optional(),
@@ -18,8 +18,10 @@ export async function GET(request: NextRequest) {
     const params = Object.fromEntries(searchParams);
     const query = querySchema.parse(params);
 
-    const limit = parseInt(query.limit);
-    const offset = parseInt(query.offset);
+    const parsedLimit = parseInt(query.limit, 10);
+    const limit = Math.min(Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : 200, 200);
+    const parsedOffset = parseInt(query.offset, 10);
+    const offset = Number.isFinite(parsedOffset) && parsedOffset >= 0 ? parsedOffset : 0;
 
     // Build where clause
     const where: any = {
@@ -92,8 +94,8 @@ export async function GET(request: NextRequest) {
       logs: logs.map(log => ({
         id: log.id,
         customerId: log.customerId,
-        customerCode: log.customer.customerCode,
-        customerName: log.customer.fullName,
+        customerCode: log.customer?.customerCode || '—',
+        customerName: log.customer?.fullName || 'Direct / Broadcast',
         recipient: log.recipient,
         type: log.type,
         messageBody: log.messageBody,

@@ -8,6 +8,7 @@ import { createClient } from '@/utils/supabase/server'
 import { redirect } from 'next/navigation'
 import { GlobalPaymentDialog } from './GlobalPaymentDialog'
 import { formatDate } from '@/lib/utils'
+import { Eye } from 'lucide-react'
 
 export default async function LedgerPage() {
   const supabase = await createClient()
@@ -81,10 +82,10 @@ export default async function LedgerPage() {
         <CardContent>
           <Table>
             <TableHeader>
-              <TableRow>
+              <TableRow className="hover:bg-transparent">
                 <TableHead>Date</TableHead>
                 <TableHead>Customer</TableHead>
-                <TableHead>Amount</TableHead>
+                <TableHead className="text-right">Amount</TableHead>
                 <TableHead>Method</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Action</TableHead>
@@ -100,25 +101,33 @@ export default async function LedgerPage() {
               ) : (
                 transactions.map((tx) => (
                   <TableRow key={tx.id}>
-                    <TableCell className="font-mono text-sm">{formatDate(tx.createdAt)}</TableCell>
-                    <TableCell className="font-medium">{tx.customer.fullName}</TableCell>
-                    <TableCell>PKR {Number(tx.amount).toLocaleString()}</TableCell>
-                    <TableCell>{tx.paymentMethod}</TableCell>
+                    <TableCell className="font-mono text-xs text-slate-600 whitespace-nowrap">{formatDate(tx.createdAt)}</TableCell>
+                    <TableCell className="font-bold text-slate-900">{tx.customer.fullName}</TableCell>
+                    <TableCell className="text-right font-mono font-semibold tabular-nums text-slate-900">PKR {Number(tx.amount).toLocaleString()}</TableCell>
+                    <TableCell className="text-slate-600">{tx.paymentMethod}</TableCell>
                     <TableCell>
                       <Badge 
                         variant="outline" 
-                        className={
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                           tx.status === 'PAID' 
-                            ? 'bg-[#002868] text-white border-[#002868]'
-                            : 'bg-amber-100 text-amber-900 border-amber-300'
-                        }
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-amber-50 text-amber-800 border-amber-200'
+                        }`}
                       >
                         {tx.status}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
                       <Link href={`/dashboard/customers/${tx.customerId}`}>
-                        <Button variant="ghost" size="sm">View Customer</Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 rounded-full text-slate-500 hover:text-[#002868] hover:bg-slate-100 cursor-pointer"
+                          title="View Customer"
+                          aria-label="View Customer"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
                       </Link>
                     </TableCell>
                   </TableRow>

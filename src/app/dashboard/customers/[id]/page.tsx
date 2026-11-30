@@ -1197,9 +1197,6 @@ export default async function CustomerDetailPage({
           <div className="space-y-6">
             <Card className="shadow-sm border-slate-200 overflow-hidden bg-white">
               <SectionHeader
-                leftAction={
-                  <ClipboardCheck className="h-4 w-4 text-amber-500 shrink-0" />
-                }
                 action={
                   <div className="flex items-center gap-2">
                     <a
@@ -1377,9 +1374,6 @@ export default async function CustomerDetailPage({
             {/* Chronological System Audit History Table (Image 1 & 2 Workflow) */}
             <Card className="shadow-sm border-slate-200 overflow-hidden bg-white">
               <SectionHeader
-                leftAction={
-                  <ClipboardCheck className="h-4 w-4 text-amber-500 shrink-0" />
-                }
                 action={
                   <Link href="/dashboard/installer/jobs?view=audits">
                     <Button size="sm" className="bg-[#135d86] hover:bg-[#002868] text-white font-bold text-xs gap-1.5 shadow-2xs cursor-pointer">
@@ -1870,9 +1864,6 @@ export default async function CustomerDetailPage({
         {activeTab === 'history' && (
           <Card className="shadow-sm border-slate-200 overflow-hidden bg-white">
             <SectionHeader
-              leftAction={
-                <HistoryIcon className="h-4 w-4 text-amber-500 shrink-0" />
-              }
               action={
                 <Badge variant="outline" className="bg-[#f26522]/10 text-[#f26522] border-[#f26522]/30 text-xs font-medium">
                   Permanent Retention Record
@@ -2003,11 +1994,7 @@ export default async function CustomerDetailPage({
         {/* 7. SMS History Tab */}
         {activeTab === 'sms-history' && (
           <Card className="shadow-sm border-slate-200 overflow-hidden bg-white">
-            <SectionHeader
-              leftAction={
-                <MessageSquare className="h-4 w-4 text-emerald-600 shrink-0" />
-              }
-            >
+            <SectionHeader>
               WhatsApp Communication History
             </SectionHeader>
 
@@ -2090,12 +2077,7 @@ export default async function CustomerDetailPage({
         {/* 8. Email History Tab */}
         {activeTab === 'email-history' && (
           <Card className="shadow-sm border-slate-200 overflow-hidden bg-white">
-            <SectionHeader
-              leftAction={
-                <Mail className="h-4 w-4 text-amber-500 shrink-0" />
-              }
-              
-            >
+            <SectionHeader>
               Email Communication History
             </SectionHeader>
 

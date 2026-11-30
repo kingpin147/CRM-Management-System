@@ -311,41 +311,46 @@ export function SalesLeadForm({ recentLeads = [] }: { recentLeads?: any[] }) {
           </SectionHeader>
           <CardContent className="p-0">
             <Table>
-              <TableHeader className="bg-slate-50 border-b border-slate-200">
-                <TableRow>
-                  <TableHead className="font-bold text-xs text-[#002868]">Customer ID</TableHead>
-                  <TableHead className="font-bold text-xs text-[#002868]">Customer Name</TableHead>
-                  <TableHead className="font-bold text-xs text-[#002868]">Contact #</TableHead>
-                  <TableHead className="font-bold text-xs text-[#002868]">City</TableHead>
-                  <TableHead className="font-bold text-xs text-[#002868]">System Size</TableHead>
-                  <TableHead className="font-bold text-xs text-[#002868]">Lead Source</TableHead>
-                  <TableHead className="font-bold text-xs text-[#002868]">Created Date</TableHead>
-                  <TableHead className="font-bold text-xs text-[#002868] text-right">Actions</TableHead>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>Customer ID</TableHead>
+                  <TableHead>Customer Name</TableHead>
+                  <TableHead>Contact #</TableHead>
+                  <TableHead>City</TableHead>
+                  <TableHead>System Size</TableHead>
+                  <TableHead>Lead Source</TableHead>
+                  <TableHead>Created Date</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {recentLeads.map((item: any) => (
-                  <TableRow key={item.id} className="hover:bg-slate-50 border-b text-xs">
+                  <TableRow key={item.id} className="text-xs">
                     <TableCell className="font-mono font-bold text-slate-800">{item.customerCode}</TableCell>
                     <TableCell className="font-bold text-slate-900">{item.fullName}</TableCell>
                     <TableCell className="font-mono text-slate-700">{item.contactNumber}</TableCell>
                     <TableCell className="text-slate-700">{item.city}</TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="bg-sky-50 text-sky-900 border-sky-300 font-semibold">
+                      <Badge variant="outline" className="rounded-full px-2.5 py-0.5 bg-sky-50 text-sky-800 border-sky-200 font-semibold">
                         {item.packagePlan?.systemSizeKw || item.solarSystem?.inverterSize || '10 kW'}
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="bg-amber-50 text-amber-900 border-amber-300 font-semibold">
+                      <Badge variant="outline" className="rounded-full px-2.5 py-0.5 bg-amber-50 text-amber-800 border-amber-200 font-semibold">
                         {item.tickets?.[0]?.source || 'Website'}
                       </Badge>
                     </TableCell>
-                    <TableCell className="font-mono text-slate-600">{formatDateTime(item.createdAt || item.signupDate)}</TableCell>
+                    <TableCell className="font-mono text-slate-600 whitespace-nowrap">{formatDateTime(item.createdAt || item.signupDate)}</TableCell>
                     <TableCell className="text-right">
                       <Link href={`/dashboard/customers/${item.id}?tab=complaints`}>
-                        <Button size="sm" variant="outline" className="h-7 text-xs font-semibold hover:bg-slate-100">
-                          <Eye className="w-3.5 h-3.5 mr-1 text-slate-600" />
-                          View Complaints
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-8 w-8 rounded-full text-slate-500 hover:text-[#002868] hover:bg-slate-100 cursor-pointer"
+                          title="View Complaints"
+                          aria-label="View Complaints"
+                        >
+                          <Eye className="w-4 h-4" />
                         </Button>
                       </Link>
                     </TableCell>

@@ -280,7 +280,6 @@ export function PackageFormDialog({
             : "w-full shadow-md bg-[#135d86] hover:bg-[#f16232] text-white font-bold"
           }
         >
-          <Zap className="h-3.5 w-3.5 text-amber-600" />
           {buttonLabel}
         </Button>
       } />

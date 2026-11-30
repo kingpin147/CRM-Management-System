@@ -3,9 +3,15 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Search, Loader2, User, Phone, MapPin, X, Check } from 'lucide-react'
+import { Search, Loader2, X, Check } from 'lucide-react'
 import { searchCustomersAutoSuggest } from '../actions'
+
+function getInitials(name: string): string {
+  const parts = (name || '').trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return 'CU'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return (parts[0][0] + parts[1][0]).toUpperCase()
+}
 
 interface CustomerSuggestion {
   id: string
@@ -134,7 +140,7 @@ export function CustomerSearchAutoSuggest({
             }}
             onKeyDown={handleKeyDown}
             placeholder={placeholder}
-            className="pl-10 pr-9 h-10 text-sm bg-white border border-slate-300 rounded-lg focus-visible:border-amber-500 focus-visible:ring-2 focus-visible:ring-amber-500/20 focus-visible:outline-none shadow-2xs font-medium text-slate-900 transition-all hover:border-slate-400"
+            className="pl-10 pr-9 h-10 text-sm font-sans bg-white border border-slate-200 rounded-lg focus-visible:border-[#0F2942] focus-visible:ring-2 focus-visible:ring-[#0F2942]/10 focus-visible:outline-none shadow-2xs font-medium text-slate-900 transition-all hover:border-slate-300"
           />
 
           {query && (
@@ -174,8 +180,8 @@ export function CustomerSearchAutoSuggest({
 
       {/* Auto-suggest Dropdown Overlay */}
       {isOpen && (
-        <div className="absolute left-0 top-full mt-1.5 min-w-full w-max max-w-2xl bg-white border border-slate-300 rounded-xl shadow-2xl z-[100] max-h-96 overflow-y-auto divide-y divide-slate-100 animate-in fade-in slide-in-from-top-2 duration-150">
-          <div className="px-3.5 py-2 bg-slate-50 text-[11px] font-bold text-slate-500 uppercase tracking-wider flex justify-between items-center sticky top-0 z-10 border-b border-slate-200">
+        <div className="absolute left-0 top-full mt-1.5 min-w-full w-max max-w-2xl bg-white border border-slate-200/90 rounded-xl shadow-xl z-[100] max-h-96 overflow-y-auto divide-y divide-slate-100 font-sans animate-in fade-in slide-in-from-top-2 duration-150">
+          <div className="px-3.5 py-2 bg-slate-50/90 text-[11px] font-semibold text-slate-500 uppercase tracking-wider flex justify-between items-center sticky top-0 z-10 border-b border-slate-100">
             <span>Matching Customers ({suggestions.length})</span>
             <span className="text-[10px] font-normal text-slate-400">Use ↑ ↓ to navigate</span>
           </div>
@@ -189,63 +195,49 @@ export function CustomerSearchAutoSuggest({
               const isSelected = idx === selectedIndex
               const custIdDisplay = c.customerCode?.replace(/\D/g, '') || c.customerCode
               const crfDisplay = c.crfNumber || `CRF-${custIdDisplay}`
+              const initials = getInitials(c.fullName)
+              const isActive = c.status === 'CONNECTION_ACTIVE'
 
               return (
                 <div
                   key={c.id}
                   onClick={() => handleSelect(c)}
                   onMouseEnter={() => setSelectedIndex(idx)}
-                  className={`px-3.5 py-2.5 cursor-pointer transition-colors flex items-center justify-between gap-3 ${
-                    isSelected ? 'bg-slate-100/90 text-[#002868]' : 'hover:bg-slate-50 text-slate-800'
+                  className={`px-3.5 py-2.5 cursor-pointer transition-colors flex items-center justify-between gap-4 ${
+                    isSelected ? 'bg-slate-100/80' : 'hover:bg-slate-50'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${
-                      isSelected ? 'bg-[#002868] text-white' : 'bg-amber-100 text-amber-900'
+                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-semibold text-xs shrink-0 transition-colors ${
+                      isSelected ? 'bg-[#0F2942] text-white' : 'bg-slate-100 text-[#0F2942]'
                     }`}>
-                      <User className="h-4 w-4" />
+                      {initials}
                     </div>
 
-                    <div className="min-w-0 space-y-0.5">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-bold text-xs text-slate-900 whitespace-normal">{c.fullName}</span>
-                        <Badge variant="outline" className="bg-slate-100 text-slate-800 border-slate-300 font-mono text-[10px]">
-                          ID: {custIdDisplay}
-                        </Badge>
-                        <Badge variant="outline" className="bg-amber-50 text-amber-900 border-amber-200 font-mono text-[10px]">
-                          {crfDisplay}
-                        </Badge>
+                    <div className="min-w-0">
+                      <div className="font-semibold text-sm text-slate-900 truncate">
+                        {c.fullName}
                       </div>
-
-                      <div className="flex items-center gap-3 text-[11px] text-slate-500 font-medium flex-wrap">
-                        <span className="flex items-center gap-1 font-mono">
-                          <Phone className="h-3 w-3 text-slate-400 shrink-0" />
-                          {c.contactNumber}
-                        </span>
-                        {c.city && (
-                          <span className="flex items-center gap-1">
-                            <MapPin className="h-3 w-3 text-slate-400 shrink-0" />
-                            {c.city}
-                          </span>
-                        )}
+                      <div className="font-mono text-xs text-slate-500 truncate mt-0.5">
+                        #{custIdDisplay} • {crfDisplay} • {c.contactNumber}{c.city ? ` • ${c.city}` : ''}
                       </div>
                     </div>
                   </div>
 
                   <div className="shrink-0 flex items-center gap-2">
                     {c.status && (
-                      <Badge 
-                        variant="outline" 
-                        className={
-                          c.status === 'CONNECTION_ACTIVE'
-                            ? 'bg-emerald-100 text-emerald-900 border-emerald-300 text-[10px] font-bold'
-                            : 'bg-amber-100 text-amber-950 border-amber-300 text-[10px] font-bold'
-                        }
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-md text-[11px] font-medium px-2 py-0.5 border ${
+                          isActive
+                            ? 'bg-emerald-50 text-[#059669] border-emerald-200/80'
+                            : 'bg-amber-50 text-[#D97706] border-amber-200/80'
+                        }`}
                       >
+                        <span className={`w-[5px] h-[5px] rounded-full ${isActive ? 'bg-[#059669]' : 'bg-[#D97706]'}`} />
                         {c.status.replace(/_/g, ' ')}
-                      </Badge>
+                      </span>
                     )}
-                    {isSelected && <Check className="h-4 w-4 text-[#002868]" />}
+                    {isSelected && <Check className="h-4 w-4 text-[#0F2942]" />}
                   </div>
                 </div>
               )

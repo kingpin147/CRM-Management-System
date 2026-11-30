@@ -77,6 +77,20 @@ function formatCrf(crf?: string | null, code?: string | null): string {
   return ''
 }
 
+function getReportStatusBadgeClass(status?: string | null): string {
+  const s = (status || '').toUpperCase()
+  if (s === 'CONNECTION_ACTIVE' || s === 'ACTIVE' || s === 'POSTED') {
+    return 'rounded-full px-2.5 py-0.5 text-[11px] font-semibold bg-emerald-50 text-emerald-700 border-emerald-200'
+  }
+  if (s.includes('PENDING') || s === 'TEMPORARY_BLOCKED' || s === 'SIGNUP_GENERATED') {
+    return 'rounded-full px-2.5 py-0.5 text-[11px] font-semibold bg-amber-50 text-amber-800 border-amber-200'
+  }
+  if (s.includes('BLOCKED') || s.includes('DISCONNECTION')) {
+    return 'rounded-full px-2.5 py-0.5 text-[11px] font-semibold bg-rose-50 text-rose-700 border-rose-200'
+  }
+  return 'rounded-full px-2.5 py-0.5 text-[11px] font-semibold bg-slate-100 text-slate-700 border-slate-200'
+}
+
 function getInverterSerials(c: CustomerRecord): string[] {
   if (c.solarSystem?.inverterSerials && Array.isArray(c.solarSystem.inverterSerials) && c.solarSystem.inverterSerials.length > 0) {
     return c.solarSystem.inverterSerials.filter(Boolean)
@@ -1361,16 +1375,13 @@ export function ReportsView({
               <Button onClick={handleReset} variant="ghost" size="sm" className="h-7 text-xs text-white hover:bg-white/20 font-semibold gap-1 px-2 cursor-pointer">
                 <RotateCcw className="h-3.5 w-3.5" /> Reset Filters
               </Button>
-              <Button onClick={handleExportExcel} className="h-8 text-xs bg-[#135d86] hover:bg-[#f16232] text-white font-bold shadow-xs gap-1.5 px-3 cursor-pointer">
+              <Button onClick={handleExportExcel} className="h-8 rounded-full text-xs bg-[#135d86] hover:bg-[#f16232] text-white font-bold shadow-xs gap-1.5 px-3.5 cursor-pointer">
                 <FileSpreadsheet className="h-3.5 w-3.5" /> Export to Excel
               </Button>
             </div>
           }
         >
-          <span className="flex items-center gap-2">
-            <FileSpreadsheet className="h-4 w-4 text-[#F58220]" />
-            {currentTabObj.label}
-          </span>
+          {currentTabObj.label}
         </SectionHeader>
 
         <CardContent className="p-6 space-y-6">
@@ -1548,8 +1559,8 @@ export function ReportsView({
           {/* Search bar & Action Buttons */}
           <div className={`flex flex-col md:flex-row ${(isBrandReport || activeCategory === 'SALES' || activeCategory === 'RECEIVABLE' || activeCategory === 'ADJUSTMENT' || activeCategory === 'STATUS' || activeCategory === 'REGISTER' || activeCategory === 'SALES_INCENTIVE' || activeCategory === 'OM_INCENTIVE' || activeCategory === 'CONNECTIVITY') ? 'justify-end' : 'justify-between'} items-stretch md:items-center gap-3 pt-4 border-t border-gray-100`}>
             {!isBrandReport && activeCategory !== 'REGISTER' && (activeCategory !== 'SALES' && activeCategory !== 'CONNECTIVITY') && activeCategory !== 'RECEIVABLE' && activeCategory !== 'STATUS' && activeCategory !== 'ADJUSTMENT' && activeCategory !== 'SALES_INCENTIVE' && activeCategory !== 'OM_INCENTIVE' && (
-              <div className="relative flex-1 max-w-md">
-                <Search className="absolute left-3 top-2.5 h-4 w-4 text-[var(--color-slate-custom)]" />
+              <div className="relative flex-1 max-w-lg">
+                <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                 <Input
                   placeholder={activeCategory === 'PAYMENTS' ? 'Search by Customer ID...' : 'Search Customer ID, Name, Contact, CNIC...'}
                   value={searchQuery}
@@ -1557,7 +1568,7 @@ export function ReportsView({
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') handleSearch()
                   }}
-                  className="pl-9 text-xs h-10 border-[var(--color-line)] bg-slate-50/60 focus:bg-white"
+                  className="pl-9 text-xs h-10 rounded-lg border-slate-200 bg-white shadow-2xs"
                 />
               </div>
             )}
@@ -1735,15 +1746,15 @@ export function ReportsView({
               {/* INCENTIVE DISBURSEMENT REPORTS */}
               {['SALES_INCENTIVE', 'OM_INCENTIVE'].includes(activeCategory) && (
                 <React.Fragment key={activeCategory}>
-                  <TableHeader className="bg-[var(--color-paper)]">
-                    <TableRow>
-                      <TableHead className="font-bold text-xs">{activeCategory === 'SALES_INCENTIVE' ? 'Account Executive' : 'Installer / O & M Executive'}</TableHead>
-                      <TableHead className="font-bold text-xs text-right">Number of {activeCategory === 'SALES_INCENTIVE' ? 'Sales' : 'Audits'}</TableHead>
-                      <TableHead className="font-bold text-xs text-right">Incentive Amount</TableHead>
-                      <TableHead className="font-bold text-xs text-right">25% of 2nd Last month</TableHead>
-                      <TableHead className="font-bold text-xs text-right">25% of Last month</TableHead>
-                      <TableHead className="font-bold text-xs text-right">50% Incentive Of Selected Month</TableHead>
-                      <TableHead className="font-bold text-xs text-right">Total Incentive</TableHead>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead>{activeCategory === 'SALES_INCENTIVE' ? 'Account Executive' : 'Installer / O & M Executive'}</TableHead>
+                      <TableHead className="text-right">Number of {activeCategory === 'SALES_INCENTIVE' ? 'Sales' : 'Audits'}</TableHead>
+                      <TableHead className="text-right">Incentive Amount</TableHead>
+                      <TableHead className="text-right">25% of 2nd Last month</TableHead>
+                      <TableHead className="text-right">25% of Last month</TableHead>
+                      <TableHead className="text-right">50% Incentive Of Selected Month</TableHead>
+                      <TableHead className="text-right">Total Incentive</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -1754,14 +1765,14 @@ export function ReportsView({
                     ) : (
                       <>
                         {incentiveRows.map((row) => (
-                          <TableRow key={row.name} className="text-xs hover:bg-slate-50">
-                            <TableCell className="font-semibold text-slate-800">{row.name}</TableCell>
-                            <TableCell className="text-right font-medium">{row.numberOfSales}</TableCell>
-                            <TableCell className="text-right font-mono">PKR {Math.round(row.incentiveAmount).toLocaleString()}</TableCell>
-                            <TableCell className="text-right font-mono">PKR {Math.round(row.secondLastMonth).toLocaleString()}</TableCell>
-                            <TableCell className="text-right font-mono">PKR {Math.round(row.lastMonth).toLocaleString()}</TableCell>
-                            <TableCell className="text-right font-mono">PKR {Math.round(row.selectedMonth).toLocaleString()}</TableCell>
-                            <TableCell className="text-right font-mono font-bold text-[#002868]">PKR {Math.round(row.totalIncentive).toLocaleString()}</TableCell>
+                          <TableRow key={row.name} className="text-xs">
+                            <TableCell className="font-bold text-slate-900">{row.name}</TableCell>
+                            <TableCell className="text-right font-mono tabular-nums font-medium">{row.numberOfSales}</TableCell>
+                            <TableCell className="text-right font-mono tabular-nums">PKR {Math.round(row.incentiveAmount).toLocaleString()}</TableCell>
+                            <TableCell className="text-right font-mono tabular-nums">PKR {Math.round(row.secondLastMonth).toLocaleString()}</TableCell>
+                            <TableCell className="text-right font-mono tabular-nums">PKR {Math.round(row.lastMonth).toLocaleString()}</TableCell>
+                            <TableCell className="text-right font-mono tabular-nums">PKR {Math.round(row.selectedMonth).toLocaleString()}</TableCell>
+                            <TableCell className="text-right font-mono tabular-nums font-bold text-[#002868]">PKR {Math.round(row.totalIncentive).toLocaleString()}</TableCell>
                           </TableRow>
                         ))}
 
@@ -1814,16 +1825,16 @@ export function ReportsView({
               {/* BILLING REPORT TABLE */}
               {activeCategory === 'BILLING' && (
                 <>
-                  <TableHeader className="bg-[var(--color-paper)]">
-                    <TableRow className="border-b border-gray-200">
-                      <TableHead rowSpan={2} className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Account Executive Name</TableHead>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead rowSpan={2}>Account Executive Name</TableHead>
                       {['Target', 'Adjustment', 'Revised Target', 'Payment Collection', 'Balance', '%age'].map((group) => (
-                        <TableHead key={group} colSpan={7} className="font-bold text-xs text-[var(--color-graphite)] text-center whitespace-nowrap border-l border-gray-300">{group}</TableHead>
+                        <TableHead key={group} colSpan={7} className="text-center border-l border-slate-200">{group}</TableHead>
                       ))}
                     </TableRow>
-                    <TableRow className="border-b border-gray-200">
+                    <TableRow className="hover:bg-transparent">
                       {['Target', 'Adjustment', 'Revised Target', 'Payment Collection', 'Balance', '%age'].flatMap((group) => billingColumns.map((column) => (
-                        <TableHead key={`${group}-${column}`} className="font-bold text-[10px] text-[var(--color-graphite)] text-center whitespace-nowrap border-l border-gray-200">{column}</TableHead>
+                        <TableHead key={`${group}-${column}`} className="text-[10px] text-right border-l border-slate-200">{column}</TableHead>
                       )))}
                     </TableRow>
                   </TableHeader>
@@ -1841,17 +1852,17 @@ export function ReportsView({
                         ['Balance', row.balance],
                       ]
                       return (
-                        <TableRow key={row.name} className="hover:bg-[var(--color-paper)]/50 text-xs">
-                          <TableCell className="font-semibold text-[var(--color-graphite)] whitespace-nowrap">{row.name}</TableCell>
+                        <TableRow key={row.name} className="text-xs">
+                          <TableCell className="font-bold text-slate-900 whitespace-nowrap">{row.name}</TableCell>
                           {groups.flatMap(([groupName, group]) => billingColumns.map((column) => {
                             const metric = billingMetric(group, column)
-                            return <TableCell key={`${groupName}-${column}`} className="text-right font-mono whitespace-nowrap">{column === 'House' ? metric.houses : Math.round(metric.amount).toLocaleString()}</TableCell>
+                            return <TableCell key={`${groupName}-${column}`} className="text-right font-mono tabular-nums whitespace-nowrap">{column === 'House' ? metric.houses : Math.round(metric.amount).toLocaleString()}</TableCell>
                           }))}
                           {billingColumns.map((column) => {
                             const total = row.target.total.amount
                             const balance = row.balance.total.amount
                             const percentage = total > 0 ? (balance / total) * 100 : 0
-                            return <TableCell key={`percentage-${column}`} className="text-right font-mono whitespace-nowrap">{column === 'House' ? row.target.total.houses : `${percentage.toFixed(2)}%`}</TableCell>
+                            return <TableCell key={`percentage-${column}`} className="text-right font-mono tabular-nums whitespace-nowrap">{column === 'House' ? row.target.total.houses : `${percentage.toFixed(2)}%`}</TableCell>
                           })}
                         </TableRow>
                       )
@@ -1863,26 +1874,26 @@ export function ReportsView({
               {/* 1. CUSTOMER STATUS REPORT TABLE */}
               {activeCategory === 'STATUS' && (
                 <>
-                  <TableHeader className="bg-[var(--color-paper)]">
-                    <TableRow className="border-b border-gray-200">
-                      <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Customer ID</TableHead>
-                      <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Customer Name</TableHead>
-                      <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Customer Address</TableHead>
-                      <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Contact #</TableHead>
-                      <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">House #</TableHead>
-                      <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Block</TableHead>
-                      <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Street #</TableHead>
-                      <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Sub Area</TableHead>
-                      <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Area</TableHead>
-                      <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">City</TableHead>
-                      <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Account Executive Name</TableHead>
-                      <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Installer Name</TableHead>
-                      <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">System Type:</TableHead>
-                      <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Monitoring Time</TableHead>
-                      <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Customer Package</TableHead>
-                      <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Activation</TableHead>
-                      <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">New Status</TableHead>
-                      <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Status</TableHead>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead>Customer ID</TableHead>
+                      <TableHead>Customer Name</TableHead>
+                      <TableHead>Customer Address</TableHead>
+                      <TableHead>Contact #</TableHead>
+                      <TableHead>House #</TableHead>
+                      <TableHead>Block</TableHead>
+                      <TableHead>Street #</TableHead>
+                      <TableHead>Sub Area</TableHead>
+                      <TableHead>Area</TableHead>
+                      <TableHead>City</TableHead>
+                      <TableHead>Account Executive Name</TableHead>
+                      <TableHead>Installer Name</TableHead>
+                      <TableHead>System Type</TableHead>
+                      <TableHead>Monitoring Time</TableHead>
+                      <TableHead>Customer Package</TableHead>
+                      <TableHead>Activation</TableHead>
+                      <TableHead>New Status</TableHead>
+                      <TableHead>Status</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -1900,13 +1911,13 @@ export function ReportsView({
                       </TableRow>
                     ) : (
                       filteredCustomers.map((c) => (
-                        <TableRow key={c.id} className="hover:bg-[var(--color-paper)]/50 text-xs">
+                        <TableRow key={c.id} className="text-xs">
                           <TableCell className="font-mono font-bold text-[var(--color-ink)] whitespace-nowrap">
                             <Link href={`/dashboard/customers/${c.id}`} className="hover:underline text-amber-900">
                               {formatCustomerId(c.customerCode || c.id)}
                             </Link>
                           </TableCell>
-                          <TableCell className="font-semibold text-gray-900 whitespace-nowrap">{c.fullName}</TableCell>
+                          <TableCell className="font-bold text-slate-900 whitespace-nowrap">{c.fullName}</TableCell>
                           <TableCell className="text-gray-600 max-w-xs truncate">{c.address}</TableCell>
                           <TableCell className="font-mono whitespace-nowrap">
                             <div>{c.contactNumber}</div>
@@ -1923,7 +1934,7 @@ export function ReportsView({
                           <TableCell className="whitespace-nowrap font-medium">{c.packagePlan?.systemSizeKw || c.solarSystem?.inverterSize || '-'}</TableCell>
                           <TableCell className="whitespace-nowrap text-gray-700">{c.packagePlan?.monitoringTime || '-'}</TableCell>
                           <TableCell className="whitespace-nowrap">
-                            <Badge variant="outline" className="bg-amber-50 text-amber-950 border-amber-200 font-semibold">
+                            <Badge variant="outline" className="rounded-full px-2.5 py-0.5 bg-amber-50 text-amber-900 border-amber-200 font-semibold">
                               {c.packagePlan?.packageTier || 'Basic'}
                             </Badge>
                           </TableCell>
@@ -1934,7 +1945,7 @@ export function ReportsView({
                             {c.status ? c.status.replace(/_/g, ' ') : '-'}
                           </TableCell>
                           <TableCell className="whitespace-nowrap">
-                            <Badge variant="outline" className="bg-[#002868] text-white border-[#002868] font-semibold">
+                            <Badge variant="outline" className={getReportStatusBadgeClass(c.status)}>
                               {c.status ? c.status.replace(/_/g, ' ') : '-'}
                             </Badge>
                           </TableCell>
@@ -1949,14 +1960,14 @@ export function ReportsView({
             {activeCategory === 'CONNECTIVITY' && (
               <>
                 <TableHeader className="bg-[#002868] text-white">
-                  <TableRow className="border-b border-[#001d4a] font-bold text-xs">
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">Opening Balance (Active Customers)</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">New Sale (Active)</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">Number Of Temp blocked</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">Number Of Perm Blocked</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">Non Payment Blocked</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">Total Blocked</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap text-emerald-300">Net Active Customers</TableHead>
+                  <TableRow className="border-b border-[#001d4a] font-bold text-xs hover:bg-transparent">
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Opening Balance (Active Customers)</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">New Sale (Active)</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Number Of Temp blocked</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Number Of Perm Blocked</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Non Payment Blocked</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Total Blocked</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-emerald-300 text-right">Net Active Customers</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody className="bg-white">
@@ -1967,14 +1978,14 @@ export function ReportsView({
                       </TableCell>
                     </TableRow>
                   ) : (
-                    <TableRow className="hover:bg-slate-50 text-sm font-bold text-slate-800">
-                      <TableCell className="font-mono">{connectivityData.openingBalance}</TableCell>
-                      <TableCell className="font-mono text-emerald-700">{connectivityData.newSale}</TableCell>
-                      <TableCell className="font-mono">{connectivityData.tempBlocked}</TableCell>
-                      <TableCell className="font-mono">{connectivityData.permBlocked}</TableCell>
-                      <TableCell className="font-mono">{connectivityData.nonPaymentBlocked}</TableCell>
-                      <TableCell className="font-mono text-rose-700">{connectivityData.totalBlocked}</TableCell>
-                      <TableCell className="font-mono text-lg text-emerald-700">{connectivityData.netActive}</TableCell>
+                    <TableRow className="text-sm font-bold text-slate-800">
+                      <TableCell className="text-right font-mono tabular-nums">{connectivityData.openingBalance}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums text-emerald-700">{connectivityData.newSale}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">{connectivityData.tempBlocked}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">{connectivityData.permBlocked}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">{connectivityData.nonPaymentBlocked}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums text-rose-700">{connectivityData.totalBlocked}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums text-lg text-emerald-700">{connectivityData.netActive}</TableCell>
                     </TableRow>
                   )}
                 </TableBody>
@@ -1986,34 +1997,34 @@ export function ReportsView({
               <>
                 {/* Target totals and account executive performance */}
                 <TableHeader className="bg-[#002868] text-white border-b-2 border-[#f26522]">
-                  <TableRow className="bg-slate-50 border-b border-slate-200 text-xs">
+                  <TableRow className="bg-slate-50 border-b border-slate-200 text-xs hover:bg-slate-50">
                     <TableCell className="font-extrabold text-[#002868] whitespace-nowrap">Target Summary</TableCell>
-                    <TableCell className="font-extrabold text-slate-900">{aeTotals.salesTarget}</TableCell>
-                    <TableCell className="font-extrabold text-emerald-700">{aeTotals.newSaleActive}</TableCell>
-                    <TableCell>{aeTotals.tempBlocked}</TableCell>
-                    <TableCell>{aeTotals.permBlocked}</TableCell>
-                    <TableCell>{aeTotals.nonPaymentBlocked}</TableCell>
-                    <TableCell className="font-extrabold text-rose-700">{aeTotals.totalBlocked}</TableCell>
-                    <TableCell className="font-extrabold text-amber-800">{aeTotals.balanceTarget}</TableCell>
-                    <TableCell className="font-extrabold text-blue-800">{aeTotals.salesTarget > 0 ? ((aeTotals.newSaleActive / aeTotals.salesTarget) * 100).toFixed(1) : '0.0'}%</TableCell>
-                    <TableCell className="font-extrabold text-right text-slate-900">PKR {Math.round(aeTotals.amountPayable).toLocaleString()}</TableCell>
-                    <TableCell className="font-extrabold text-right text-emerald-800">PKR {Math.round(aeTotals.paidAmount).toLocaleString()}</TableCell>
+                    <TableCell className="text-right font-mono tabular-nums font-extrabold text-slate-900">{aeTotals.salesTarget}</TableCell>
+                    <TableCell className="text-right font-mono tabular-nums font-extrabold text-emerald-700">{aeTotals.newSaleActive}</TableCell>
+                    <TableCell className="text-right font-mono tabular-nums text-slate-800">{aeTotals.tempBlocked}</TableCell>
+                    <TableCell className="text-right font-mono tabular-nums text-slate-800">{aeTotals.permBlocked}</TableCell>
+                    <TableCell className="text-right font-mono tabular-nums text-slate-800">{aeTotals.nonPaymentBlocked}</TableCell>
+                    <TableCell className="text-right font-mono tabular-nums font-extrabold text-rose-700">{aeTotals.totalBlocked}</TableCell>
+                    <TableCell className="text-right font-mono tabular-nums font-extrabold text-amber-800">{aeTotals.balanceTarget}</TableCell>
+                    <TableCell className="text-right font-mono tabular-nums font-extrabold text-blue-800">{aeTotals.salesTarget > 0 ? ((aeTotals.newSaleActive / aeTotals.salesTarget) * 100).toFixed(1) : '0.0'}%</TableCell>
+                    <TableCell className="font-extrabold text-right font-mono tabular-nums text-slate-900">PKR {Math.round(aeTotals.amountPayable).toLocaleString()}</TableCell>
+                    <TableCell className="font-extrabold text-right font-mono tabular-nums text-emerald-800">PKR {Math.round(aeTotals.paidAmount).toLocaleString()}</TableCell>
                   </TableRow>
-                  <TableRow className="border-b border-[#001d4a] font-bold text-xs">
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">Account Executive</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">Sales Target</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">New Sale (Active)</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">Number Of Temp blocked</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">Number Of Perm Blocked</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">Non Payment Blocked</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">Total Blocked</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">Balance Target</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">Achieved in % Age</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap text-right">Amount Payable</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap text-right">Paid Amount</TableHead>
+                  <TableRow className="border-b border-[#001d4a] font-bold text-xs hover:bg-transparent">
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Account Executive</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Sales Target</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">New Sale (Active)</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Number Of Temp blocked</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Number Of Perm Blocked</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Non Payment Blocked</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Total Blocked</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Balance Target</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Achieved in % Age</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Amount Payable</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Paid Amount</TableHead>
                   </TableRow>
                 </TableHeader>
-                <TableBody className="bg-white divide-y divide-slate-200">
+                <TableBody className="bg-white">
                   {aeSummaryList.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={11} className="h-20 text-center text-sm text-[var(--color-slate-custom)]">
@@ -2029,7 +2040,7 @@ export function ReportsView({
                     return (
                       <React.Fragment key={ae.name}>
                         <TableRow
-                          className="hover:bg-slate-50 text-xs font-semibold text-slate-800 cursor-pointer"
+                          className="text-xs font-semibold text-slate-800 cursor-pointer"
                           onClick={() => setExpandedAE(isExpanded ? null : ae.name)}
                         >
                           <TableCell className="font-bold text-[#002868] whitespace-nowrap">
@@ -2038,38 +2049,38 @@ export function ReportsView({
                               {ae.name}
                             </span>
                           </TableCell>
-                      <TableCell className="font-semibold">{ae.salesTarget}</TableCell>
-                      <TableCell className="font-semibold text-emerald-700">{ae.newSaleActive}</TableCell>
-                      <TableCell>{ae.tempBlocked}</TableCell>
-                      <TableCell>{ae.permBlocked}</TableCell>
-                      <TableCell>{ae.nonPaymentBlocked}</TableCell>
-                      <TableCell className="font-semibold text-rose-700">{ae.totalBlocked}</TableCell>
-                      <TableCell className="font-semibold text-amber-800">{ae.balanceTarget}</TableCell>
-                      <TableCell className="font-semibold text-blue-800">{ae.achievedPct.toFixed(1)}%</TableCell>
-                      <TableCell className="font-mono text-right">PKR {Math.round(ae.amountPayable).toLocaleString()}</TableCell>
-                      <TableCell className="font-mono text-right text-emerald-800">PKR {Math.round(ae.paidAmount).toLocaleString()}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums font-semibold">{ae.salesTarget}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums font-semibold text-emerald-700">{ae.newSaleActive}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">{ae.tempBlocked}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">{ae.permBlocked}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">{ae.nonPaymentBlocked}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums font-semibold text-rose-700">{ae.totalBlocked}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums font-semibold text-amber-800">{ae.balanceTarget}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums font-semibold text-blue-800">{ae.achievedPct.toFixed(1)}%</TableCell>
+                      <TableCell className="font-mono tabular-nums text-right">PKR {Math.round(ae.amountPayable).toLocaleString()}</TableCell>
+                      <TableCell className="font-mono tabular-nums text-right text-emerald-800">PKR {Math.round(ae.paidAmount).toLocaleString()}</TableCell>
                         </TableRow>
                         {isExpanded && (
                           <TableRow className="bg-slate-50/70">
                             <TableCell colSpan={11} className="p-0">
                               <Table className="min-w-[1100px]">
-                                <TableHeader className="bg-[var(--color-paper)]">
-                                  <TableRow>
+                                <TableHeader>
+                                  <TableRow className="hover:bg-transparent">
                                     {['Customer ID', 'CRF #', 'Customer Name', 'Address', 'Contact Number', 'City', 'System Type', 'Package', 'Billing Type', 'Customer Type', 'Amount Payable', 'Paid Amount', 'Sign up Created Date', 'Activation Date'].map((heading) => (
-                                      <TableHead key={heading} className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">{heading}</TableHead>
+                                      <TableHead key={heading} className={heading.includes('Amount') ? 'text-right' : ''}>{heading}</TableHead>
                                     ))}
                                   </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                   {aeCustomers.map((c) => (
-                                    <TableRow key={c.id} className="hover:bg-white text-xs">
+                                    <TableRow key={c.id} className="text-xs">
                           <TableCell className="font-mono font-bold text-[var(--color-ink)] whitespace-nowrap">
                             <Link href={`/dashboard/customers/${c.id}`} className="hover:underline text-amber-900">
                               {formatCustomerId(c.customerCode || c.id)}
                             </Link>
                           </TableCell>
                           <TableCell className="whitespace-nowrap font-mono">{formatCrf(c.crfNumber, c.customerCode) || '—'}</TableCell>
-                          <TableCell className="font-semibold text-gray-900 whitespace-nowrap">{c.fullName}</TableCell>
+                          <TableCell className="font-bold text-slate-900 whitespace-nowrap">{c.fullName}</TableCell>
                           <TableCell className="text-gray-600 max-w-xs truncate">{c.address}</TableCell>
                           <TableCell className="font-mono whitespace-nowrap">
                             <div>{c.contactNumber}</div>
@@ -2078,20 +2089,20 @@ export function ReportsView({
                           <TableCell className="font-semibold whitespace-nowrap">{c.city}</TableCell>
                           <TableCell className="whitespace-nowrap font-medium">{c.packagePlan?.systemSizeKw || c.solarSystem?.inverterSize || '-'}</TableCell>
                           <TableCell className="whitespace-nowrap">
-                            <Badge variant="outline" className="bg-amber-50 text-amber-950 border-amber-200 font-semibold">
+                            <Badge variant="outline" className="rounded-full px-2.5 py-0.5 bg-amber-50 text-amber-900 border-amber-200 font-semibold">
                               {c.packagePlan?.packageTier || 'Basic'}
                             </Badge>
                           </TableCell>
                           <TableCell className="whitespace-nowrap">{c.packagePlan?.billingType || 'Monthly'}</TableCell>
                           <TableCell className="whitespace-nowrap">
-                            <Badge variant="outline" className="bg-[#002868] text-white border-[#002868] font-semibold text-[10px]">
+                            <Badge variant="outline" className="rounded-full px-2.5 py-0.5 bg-slate-50 text-slate-700 border-slate-200 font-semibold text-[10px]">
                               {c.customerType ? (c.customerType.charAt(0).toUpperCase() + c.customerType.slice(1).toLowerCase()) : 'Residential'}
                             </Badge>
                           </TableCell>
-                          <TableCell className="text-right font-mono font-bold text-slate-900 whitespace-nowrap">
+                          <TableCell className="text-right font-mono tabular-nums font-bold text-slate-900 whitespace-nowrap">
                             PKR {Math.round(Number(c.packagePlan?.totalAmount || 0)).toLocaleString()}
                           </TableCell>
-                          <TableCell className="text-right font-mono font-bold text-emerald-900 whitespace-nowrap">
+                          <TableCell className="text-right font-mono tabular-nums font-bold text-emerald-700 whitespace-nowrap">
                             PKR {Math.round(Number(c.packagePlan?.paidAmount || 0)).toLocaleString()}
                           </TableCell>
                           <TableCell className="whitespace-nowrap font-mono text-gray-600">{formatDate(c.signupDate)}</TableCell>
@@ -2115,36 +2126,36 @@ export function ReportsView({
             {/* 3. CUSTOMER RECEIVABLE TABLE */}
             {activeCategory === 'RECEIVABLE' && (
               <>
-                <TableHeader className="bg-[var(--color-paper)]">
-                  <TableRow className="border-b border-gray-200">
-                    <TableHead rowSpan={2} className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Customer ID</TableHead>
-                    <TableHead rowSpan={2} className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Customer Name</TableHead>
-                    <TableHead rowSpan={2} className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Customer Address</TableHead>
-                    <TableHead rowSpan={2} className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Contact #</TableHead>
-                    <TableHead rowSpan={2} className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">House #</TableHead>
-                    <TableHead rowSpan={2} className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Block</TableHead>
-                    <TableHead rowSpan={2} className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Street #</TableHead>
-                    <TableHead rowSpan={2} className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Sub Area</TableHead>
-                    <TableHead rowSpan={2} className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Area</TableHead>
-                    <TableHead rowSpan={2} className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Account Executive</TableHead>
-                    <TableHead rowSpan={2} className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">City</TableHead>
-                    <TableHead rowSpan={2} className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Package</TableHead>
-                    <TableHead rowSpan={2} className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Customer Type</TableHead>
-                    <TableHead rowSpan={2} className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">System Type:</TableHead>
-                    <TableHead rowSpan={2} className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Billing Type</TableHead>
-                    <TableHead rowSpan={2} className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Monitoring Time</TableHead>
-                    <TableHead rowSpan={2} className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Customer Status</TableHead>
-                    <TableHead rowSpan={2} className="font-bold text-xs text-emerald-950 bg-[#86efac]/35 whitespace-nowrap border-l border-emerald-200">Adjustment / Credit-Debit</TableHead>
-                    <TableHead colSpan={4} className="font-bold text-xs text-emerald-950 bg-[#86efac]/35 text-center whitespace-nowrap border-x border-emerald-200">Arrears Breakdown</TableHead>
-                    <TableHead rowSpan={2} className="font-bold text-xs text-[var(--color-graphite)] text-right whitespace-nowrap">Current</TableHead>
-                    <TableHead rowSpan={2} className="font-bold text-xs text-emerald-950 bg-[#86efac]/35 text-right whitespace-nowrap border-x border-emerald-200">Payment</TableHead>
-                    <TableHead rowSpan={2} className="font-bold text-xs text-[var(--color-graphite)] text-right whitespace-nowrap">Balance Amount</TableHead>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead rowSpan={2}>Customer ID</TableHead>
+                    <TableHead rowSpan={2}>Customer Name</TableHead>
+                    <TableHead rowSpan={2}>Customer Address</TableHead>
+                    <TableHead rowSpan={2}>Contact #</TableHead>
+                    <TableHead rowSpan={2}>House #</TableHead>
+                    <TableHead rowSpan={2}>Block</TableHead>
+                    <TableHead rowSpan={2}>Street #</TableHead>
+                    <TableHead rowSpan={2}>Sub Area</TableHead>
+                    <TableHead rowSpan={2}>Area</TableHead>
+                    <TableHead rowSpan={2}>Account Executive</TableHead>
+                    <TableHead rowSpan={2}>City</TableHead>
+                    <TableHead rowSpan={2}>Package</TableHead>
+                    <TableHead rowSpan={2}>Customer Type</TableHead>
+                    <TableHead rowSpan={2}>System Type</TableHead>
+                    <TableHead rowSpan={2}>Billing Type</TableHead>
+                    <TableHead rowSpan={2}>Monitoring Time</TableHead>
+                    <TableHead rowSpan={2}>Customer Status</TableHead>
+                    <TableHead rowSpan={2} className="text-emerald-950 bg-emerald-50/70 border-l border-emerald-200">Adjustment / Credit-Debit</TableHead>
+                    <TableHead colSpan={4} className="text-emerald-950 bg-emerald-50/70 text-center border-x border-emerald-200">Arrears Breakdown</TableHead>
+                    <TableHead rowSpan={2} className="text-right">Current</TableHead>
+                    <TableHead rowSpan={2} className="text-emerald-950 bg-emerald-50/70 text-right border-x border-emerald-200">Payment</TableHead>
+                    <TableHead rowSpan={2} className="text-right">Balance Amount</TableHead>
                   </TableRow>
-                  <TableRow className="border-b border-gray-200 bg-[var(--color-paper)]">
-                    <TableHead className="font-bold text-xs text-emerald-950 bg-[#86efac]/35 text-right whitespace-nowrap border-l border-emerald-200">Arrears 90 Days</TableHead>
-                    <TableHead className="font-bold text-xs text-emerald-950 bg-[#86efac]/35 text-right whitespace-nowrap">Arrears 60 Days</TableHead>
-                    <TableHead className="font-bold text-xs text-emerald-950 bg-[#86efac]/35 text-right whitespace-nowrap">Arrears 30 Days</TableHead>
-                    <TableHead className="font-bold text-xs text-emerald-950 bg-[#86efac]/35 text-right whitespace-nowrap border-r border-emerald-200">Total Arrears</TableHead>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="text-emerald-950 bg-emerald-50/70 text-right border-l border-emerald-200">Arrears 90 Days</TableHead>
+                    <TableHead className="text-emerald-950 bg-emerald-50/70 text-right">Arrears 60 Days</TableHead>
+                    <TableHead className="text-emerald-950 bg-emerald-50/70 text-right">Arrears 30 Days</TableHead>
+                    <TableHead className="text-emerald-950 bg-emerald-50/70 text-right border-r border-emerald-200">Total Arrears</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -2164,13 +2175,13 @@ export function ReportsView({
                     filteredCustomers.map((c) => {
                       const fin = computeCustomerFinancials(c, appliedFilters.invoiceMonth)
                       return (
-                        <TableRow key={c.id} className="hover:bg-[var(--color-paper)]/50 text-xs">
+                        <TableRow key={c.id} className="text-xs">
                           <TableCell className="font-mono font-bold text-[var(--color-ink)] whitespace-nowrap">
                             <Link href={`/dashboard/customers/${c.id}`} className="hover:underline text-amber-900">
                               {formatCustomerId(c.customerCode || c.id)}
                             </Link>
                           </TableCell>
-                          <TableCell className="font-semibold text-gray-900 whitespace-nowrap">{c.fullName}</TableCell>
+                          <TableCell className="font-bold text-slate-900 whitespace-nowrap">{c.fullName}</TableCell>
                           <TableCell className="text-gray-600 max-w-xs truncate">{c.address}</TableCell>
                           <TableCell className="font-mono whitespace-nowrap">
                             <div>{c.contactNumber}</div>
@@ -2184,12 +2195,12 @@ export function ReportsView({
                           <TableCell className="whitespace-nowrap text-gray-700">{c.accountExecutive?.fullName || c.accountExecutiveName || '-'}</TableCell>
                           <TableCell className="font-semibold whitespace-nowrap">{c.city}</TableCell>
                           <TableCell className="whitespace-nowrap">
-                            <Badge variant="outline" className="bg-amber-50 text-amber-950 border-amber-200 font-semibold">
+                            <Badge variant="outline" className="rounded-full px-2.5 py-0.5 bg-amber-50 text-amber-900 border-amber-200 font-semibold">
                               {c.packagePlan?.packageTier || 'Basic'}
                             </Badge>
                           </TableCell>
                           <TableCell className="whitespace-nowrap">
-                            <Badge variant="outline" className="bg-[#002868] text-white border-[#002868] font-semibold text-[10px]">
+                            <Badge variant="outline" className="rounded-full px-2.5 py-0.5 bg-slate-50 text-slate-700 border-slate-200 font-semibold text-[10px]">
                               {c.customerType ? (c.customerType.charAt(0).toUpperCase() + c.customerType.slice(1).toLowerCase()) : 'Residential'}
                             </Badge>
                           </TableCell>
@@ -2197,32 +2208,32 @@ export function ReportsView({
                           <TableCell className="whitespace-nowrap">{c.packagePlan?.billingType || 'Monthly'}</TableCell>
                           <TableCell className="whitespace-nowrap text-gray-700">{c.packagePlan?.monitoringTime || 'Hybrid'}</TableCell>
                           <TableCell className="whitespace-nowrap">
-                            <Badge variant="outline" className="bg-[#002868] text-white border-[#002868] font-semibold text-[10px]">
+                            <Badge variant="outline" className={getReportStatusBadgeClass(c.status)}>
                               {c.status ? c.status.replace(/_/g, ' ') : 'Active'}
                             </Badge>
                           </TableCell>
-                          <TableCell className="font-mono text-xs font-semibold whitespace-nowrap bg-emerald-50/70 border-l border-emerald-100 text-slate-800">
+                          <TableCell className="font-mono text-xs font-semibold whitespace-nowrap bg-emerald-50/40 border-l border-emerald-100 text-slate-800">
                             {fin.adjustmentText}
                           </TableCell>
-                          <TableCell className="text-right font-mono font-medium text-slate-700 whitespace-nowrap bg-emerald-50/70 border-l border-emerald-100">
+                          <TableCell className="text-right font-mono tabular-nums font-medium text-slate-700 whitespace-nowrap bg-emerald-50/40 border-l border-emerald-100">
                             PKR {fin.arrears90.toLocaleString()}
                           </TableCell>
-                          <TableCell className="text-right font-mono font-medium text-slate-700 whitespace-nowrap bg-emerald-50/70">
+                          <TableCell className="text-right font-mono tabular-nums font-medium text-slate-700 whitespace-nowrap bg-emerald-50/40">
                             PKR {fin.arrears60.toLocaleString()}
                           </TableCell>
-                          <TableCell className="text-right font-mono font-medium text-slate-700 whitespace-nowrap bg-emerald-50/70">
+                          <TableCell className="text-right font-mono tabular-nums font-medium text-slate-700 whitespace-nowrap bg-emerald-50/40">
                             PKR {fin.arrears30.toLocaleString()}
                           </TableCell>
-                          <TableCell className="text-right font-mono font-medium text-slate-700 whitespace-nowrap bg-emerald-50/70 border-r border-emerald-100">
+                          <TableCell className="text-right font-mono tabular-nums font-medium text-slate-700 whitespace-nowrap bg-emerald-50/40 border-r border-emerald-100">
                             PKR {fin.totalArrears.toLocaleString()}
                           </TableCell>
-                          <TableCell className="text-right font-mono font-medium text-slate-900 whitespace-nowrap">
+                          <TableCell className="text-right font-mono tabular-nums font-medium text-slate-900 whitespace-nowrap">
                             PKR {fin.current.toLocaleString()}
                           </TableCell>
-                          <TableCell className="text-right font-mono font-bold text-emerald-900 bg-emerald-50/80 whitespace-nowrap border-x border-emerald-100">
+                          <TableCell className="text-right font-mono tabular-nums font-bold text-emerald-800 bg-emerald-50/50 whitespace-nowrap border-x border-emerald-100">
                             PKR {fin.paymentCollection.toLocaleString()}
                           </TableCell>
-                          <TableCell className={`text-right font-mono font-bold whitespace-nowrap ${fin.balanceAmount > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
+                          <TableCell className={`text-right font-mono tabular-nums font-bold whitespace-nowrap ${fin.balanceAmount > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
                             PKR {fin.balanceAmount.toLocaleString()}
                           </TableCell>
                         </TableRow>
@@ -2236,18 +2247,18 @@ export function ReportsView({
             {/* 4. ADJUSTMENT REPORT TABLE */}
             {activeCategory === 'ADJUSTMENT' && (
               <>
-                <TableHeader className="bg-[var(--color-paper)]">
-                  <TableRow className="border-b border-gray-200">
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Customer ID</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">CRF #</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Customer Name</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">City</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Account Executive Name</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Package Type</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Billing Type</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Adjustment Debit/Credit</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Description</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Activation Date</TableHead>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead>Customer ID</TableHead>
+                    <TableHead>CRF #</TableHead>
+                    <TableHead>Customer Name</TableHead>
+                    <TableHead>City</TableHead>
+                    <TableHead>Account Executive Name</TableHead>
+                    <TableHead>Package Type</TableHead>
+                    <TableHead>Billing Type</TableHead>
+                    <TableHead className="text-right">Adjustment Debit/Credit</TableHead>
+                    <TableHead>Description</TableHead>
+                    <TableHead>Activation Date</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -2271,7 +2282,7 @@ export function ReportsView({
                         ? `PKR ${Math.round(le.debit).toLocaleString()} Debit`
                         : `PKR ${Math.round(le.credit).toLocaleString()} Credit`
                       return (
-                        <TableRow key={`${c.id}-${le.id}`} className="hover:bg-[var(--color-paper)]/50 text-xs">
+                        <TableRow key={`${c.id}-${le.id}`} className="text-xs">
                           <TableCell className="font-mono font-bold text-[var(--color-ink)] whitespace-nowrap">
                             <Link href={`/dashboard/customers/${c.id}`} className="hover:underline text-amber-900">
                               {formatCustomerId(c.customerCode || c.id)}
@@ -2280,14 +2291,14 @@ export function ReportsView({
                           <TableCell className="font-mono font-semibold text-gray-700 whitespace-nowrap">
                             {formatCrf(c.crfNumber, c.customerCode)}
                           </TableCell>
-                          <TableCell className="font-semibold text-gray-900 whitespace-nowrap">{c.fullName}</TableCell>
+                          <TableCell className="font-bold text-slate-900 whitespace-nowrap">{c.fullName}</TableCell>
                           <TableCell className="whitespace-nowrap">{c.city}</TableCell>
                           <TableCell className="whitespace-nowrap text-gray-700">
                             {c.accountExecutive?.fullName || c.accountExecutiveName || '-'}
                           </TableCell>
                           <TableCell className="whitespace-nowrap">{c.packagePlan?.packageTier || '-'}</TableCell>
                           <TableCell className="whitespace-nowrap">{c.packagePlan?.billingType || '-'}</TableCell>
-                          <TableCell className={`font-mono font-bold whitespace-nowrap ${isDebit ? 'text-rose-700' : 'text-emerald-700'}`}>
+                          <TableCell className={`text-right font-mono tabular-nums font-bold whitespace-nowrap ${isDebit ? 'text-rose-700' : 'text-emerald-700'}`}>
                             {adjustmentDisplay}
                           </TableCell>
                           <TableCell className="text-gray-700 max-w-xs truncate">{le.narration}</TableCell>
@@ -2309,21 +2320,21 @@ export function ReportsView({
             {/* 5. PAYMENTS REPORT TABLE */}
             {activeCategory === 'PAYMENTS' && (
               <>
-                <TableHeader className="bg-[var(--color-paper)]">
-                  <TableRow className="border-b border-gray-200">
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Customer ID</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">CRF #</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Customer Name</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Customer Address</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Area</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">City</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Payment Receipt #</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)] text-right whitespace-nowrap">Payment Amount</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Payment Description</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Payment Mode</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Payment Status</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Payment Date</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)] whitespace-nowrap">Payment Updated By</TableHead>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead>Customer ID</TableHead>
+                    <TableHead>CRF #</TableHead>
+                    <TableHead>Customer Name</TableHead>
+                    <TableHead>Customer Address</TableHead>
+                    <TableHead>Area</TableHead>
+                    <TableHead>City</TableHead>
+                    <TableHead>Payment Receipt #</TableHead>
+                    <TableHead className="text-right">Payment Amount</TableHead>
+                    <TableHead>Payment Description</TableHead>
+                    <TableHead>Payment Mode</TableHead>
+                    <TableHead>Payment Status</TableHead>
+                    <TableHead>Payment Date</TableHead>
+                    <TableHead>Payment Updated By</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -2341,7 +2352,7 @@ export function ReportsView({
                     </TableRow>
                   ) : (
                     filteredPaymentRows.map(({ customer: c, transaction: t }) => (
-                      <TableRow key={`${c.id}-${t.id}`} className="hover:bg-[var(--color-paper)]/50 text-xs">
+                      <TableRow key={`${c.id}-${t.id}`} className="text-xs">
                         <TableCell className="font-mono font-bold text-[var(--color-ink)] whitespace-nowrap">
                           <Link href={`/dashboard/customers/${c.id}`} className="hover:underline text-amber-900">
                             {formatCustomerId(c.customerCode || c.id)}
@@ -2350,24 +2361,24 @@ export function ReportsView({
                         <TableCell className="font-mono font-semibold text-gray-700 whitespace-nowrap">
                           {formatCrf(c.crfNumber, c.customerCode)}
                         </TableCell>
-                        <TableCell className="font-semibold text-gray-900 whitespace-nowrap">{c.fullName}</TableCell>
+                        <TableCell className="font-bold text-slate-900 whitespace-nowrap">{c.fullName}</TableCell>
                         <TableCell className="text-gray-600 max-w-xs truncate">{c.address}</TableCell>
                         <TableCell className="whitespace-nowrap">{c.area || '-'}</TableCell>
                         <TableCell className="font-semibold whitespace-nowrap">{c.city}</TableCell>
                         <TableCell className="font-mono text-gray-700 whitespace-nowrap">{t.refNumber || '-'}</TableCell>
-                        <TableCell className="text-right font-mono font-bold text-emerald-700 whitespace-nowrap">
+                        <TableCell className="text-right font-mono tabular-nums font-bold text-emerald-700 whitespace-nowrap">
                           PKR {Math.round(t.amount).toLocaleString()}
                         </TableCell>
                         <TableCell className="text-gray-600 max-w-xs truncate">{t.description || '-'}</TableCell>
                         <TableCell className="whitespace-nowrap">
-                          <Badge variant="outline" className="bg-slate-50 text-slate-800 border-slate-300 font-semibold text-[10px]">
+                          <Badge variant="outline" className="rounded-full px-2.5 py-0.5 bg-slate-50 text-slate-700 border-slate-200 font-semibold text-[10px]">
                             {t.paymentMethod}
                           </Badge>
                         </TableCell>
                         <TableCell className="whitespace-nowrap">
                           <Badge
                             variant="outline"
-                            className={`font-semibold text-[10px] ${
+                            className={`rounded-full px-2.5 py-0.5 font-semibold text-[10px] ${
                               (t.status || '').toLowerCase() === 'posted'
                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                 : 'bg-amber-50 text-amber-700 border-amber-200'
@@ -2390,26 +2401,26 @@ export function ReportsView({
             {/* 6. CUSTOMER REGISTER TABLE */}
             {activeCategory === 'REGISTER' && (
               <>
-                <TableHeader className="bg-[var(--color-paper)]">
-                  <TableRow className="border-b border-gray-200">
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)]">Customer ID</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)]">CRF #</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)]">Customer Name</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)]">Customer Address</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)]">Contact #</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)]">Email Address</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)]">Sub Area</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)]">Area</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)]">City</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)]">Sign up date</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)]">Activation Date</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)]">Package</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)]">Customer Type</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)]">System Type:</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)]">Billing Type</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)]">Monitoring Time</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)]">Current Status</TableHead>
-                    <TableHead className="font-bold text-xs text-[var(--color-graphite)]">Sign Up Created by</TableHead>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead>Customer ID</TableHead>
+                    <TableHead>CRF #</TableHead>
+                    <TableHead>Customer Name</TableHead>
+                    <TableHead>Customer Address</TableHead>
+                    <TableHead>Contact #</TableHead>
+                    <TableHead>Email Address</TableHead>
+                    <TableHead>Sub Area</TableHead>
+                    <TableHead>Area</TableHead>
+                    <TableHead>City</TableHead>
+                    <TableHead>Sign up date</TableHead>
+                    <TableHead>Activation Date</TableHead>
+                    <TableHead>Package</TableHead>
+                    <TableHead>Customer Type</TableHead>
+                    <TableHead>System Type</TableHead>
+                    <TableHead>Billing Type</TableHead>
+                    <TableHead>Monitoring Time</TableHead>
+                    <TableHead>Current Status</TableHead>
+                    <TableHead>Sign Up Created by</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -2427,14 +2438,14 @@ export function ReportsView({
                     </TableRow>
                   ) : (
                     filteredCustomers.map((c) => (
-                      <TableRow key={c.id} className="hover:bg-[var(--color-paper)]/50 text-xs">
+                      <TableRow key={c.id} className="text-xs">
                         <TableCell className="font-mono font-bold text-[var(--color-ink)]">
                           <Link href={`/dashboard/customers/${c.id}`} className="hover:underline text-amber-900">
                             {formatCustomerId(c.customerCode || c.id)}
                           </Link>
                         </TableCell>
                         <TableCell className="font-mono font-semibold text-gray-700">{formatCrf(c.crfNumber, c.customerCode) || '—'}</TableCell>
-                        <TableCell className="font-semibold text-gray-900">{c.fullName}</TableCell>
+                        <TableCell className="font-bold text-slate-900">{c.fullName}</TableCell>
                         <TableCell className="text-gray-600 max-w-xs truncate">{c.address}</TableCell>
                          <TableCell className="font-mono">
                            <div>{c.contactNumber}</div>
@@ -2444,13 +2455,13 @@ export function ReportsView({
                         <TableCell>{c.subArea || '-'}</TableCell>
                         <TableCell>{c.area || '-'}</TableCell>
                         <TableCell className="font-semibold">{c.city}</TableCell>
-                        <TableCell className="text-gray-600 font-mono">{formatDate(c.signupDate)}</TableCell>
-                        <TableCell className="text-gray-600 font-mono">
+                        <TableCell className="text-gray-600 font-mono whitespace-nowrap">{formatDate(c.signupDate)}</TableCell>
+                        <TableCell className="text-gray-600 font-mono whitespace-nowrap">
                           {c.activationDate ? formatDate(c.activationDate) : (c.solarSystem?.systemInstallationDate ? formatDate(c.solarSystem.systemInstallationDate) : 'Pending')}
                         </TableCell>
                         <TableCell>{c.packagePlan?.packageTier || 'Basic'}</TableCell>
                         <TableCell>
-                          <Badge variant="outline" className="bg-slate-100 text-slate-800 text-[10px]">
+                          <Badge variant="outline" className="rounded-full px-2.5 py-0.5 bg-slate-50 text-slate-700 border-slate-200 text-[10px]">
                             {c.customerType}
                           </Badge>
                         </TableCell>
@@ -2458,7 +2469,7 @@ export function ReportsView({
                         <TableCell>{c.packagePlan?.billingType || '-'}</TableCell>
                         <TableCell>{c.packagePlan?.monitoringTime || '-'}</TableCell>
                         <TableCell>
-                          <Badge variant="outline" className="bg-[#002868] text-white border-[#002868] font-semibold">
+                          <Badge variant="outline" className={getReportStatusBadgeClass(c.status)}>
                             {c.status.replace(/_/g, ' ')}
                           </Badge>
                         </TableCell>
@@ -2474,28 +2485,28 @@ export function ReportsView({
             {activeCategory === 'SYSTEM_BRANDS' && (
               <>
                 <TableHeader className="bg-[#002868] text-white border-b-2 border-[#f26522]">
-                  <TableRow className="border-b border-[#001d4a] font-bold text-xs">
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">Customer ID</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">Customer Name</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">Customer Address</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">Contact #</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">Sub Area</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">Area</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">Account Executive</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">City</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">Package</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">Customer Type</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">System Type:</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">Billing Type</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">Inverter Brand</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap text-center">No of Inverters</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">Inverter Sr. #</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">Battery Brand</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap text-center">No of Batteries</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">Panel Brand</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap text-center">No of Panels</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap text-right">Total Wattage</TableHead>
-                    <TableHead className="font-extrabold text-xs text-white whitespace-nowrap">Installer Name</TableHead>
+                  <TableRow className="border-b border-[#001d4a] font-bold text-xs hover:bg-transparent">
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Customer ID</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Customer Name</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Customer Address</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Contact #</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Sub Area</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Area</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Account Executive</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">City</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Package</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Customer Type</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">System Type</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Billing Type</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Inverter Brand</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">No of Inverters</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Inverter Sr. #</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Battery Brand</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">No of Batteries</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Panel Brand</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">No of Panels</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Total Wattage</TableHead>
+                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Installer Name</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -2516,13 +2527,13 @@ export function ReportsView({
                       const invSerials = getInverterSerials(c)
                       const firstInvSr = invSerials[0] || c.solarSystem?.inverterSerial || '—'
                       return (
-                        <TableRow key={c.id} className="hover:bg-[var(--color-paper)]/50 text-xs">
+                        <TableRow key={c.id} className="text-xs">
                           <TableCell className="font-mono font-bold text-[var(--color-ink)] whitespace-nowrap">
                             <Link href={`/dashboard/customers/${c.id}`} className="hover:underline text-amber-900">
                               {formatCustomerId(c.customerCode || c.id)}
                             </Link>
                           </TableCell>
-                          <TableCell className="font-semibold text-gray-900 whitespace-nowrap">{c.fullName}</TableCell>
+                          <TableCell className="font-bold text-slate-900 whitespace-nowrap">{c.fullName}</TableCell>
                           <TableCell className="text-gray-600 max-w-xs truncate">{c.address}</TableCell>
                           <TableCell className="font-mono whitespace-nowrap">
                             <div>{c.contactNumber}</div>
@@ -2534,28 +2545,28 @@ export function ReportsView({
                           <TableCell className="whitespace-nowrap font-medium">{c.city}</TableCell>
                           <TableCell className="whitespace-nowrap">{c.packagePlan?.packageTier || 'Basic'}</TableCell>
                           <TableCell className="whitespace-nowrap">
-                            <Badge variant="outline" className="bg-slate-100 text-slate-800 text-[10px]">
+                            <Badge variant="outline" className="rounded-full px-2.5 py-0.5 bg-slate-50 text-slate-700 border-slate-200 text-[10px]">
                               {c.customerType ? (c.customerType.charAt(0).toUpperCase() + c.customerType.slice(1).toLowerCase()) : 'Residential'}
                             </Badge>
                           </TableCell>
                           <TableCell className="whitespace-nowrap">{c.solarSystem?.inverterType || c.packagePlan?.systemSizeKw || c.solarSystem?.inverterSize || '—'}</TableCell>
                           <TableCell className="whitespace-nowrap">{c.packagePlan?.billingType || '—'}</TableCell>
                           <TableCell className="font-bold text-[#002868] whitespace-nowrap">{c.solarSystem?.inverterBrand || '—'}</TableCell>
-                          <TableCell className="font-mono text-center font-bold text-slate-800">
+                          <TableCell className="font-mono tabular-nums text-right font-bold text-slate-800">
                             {c.solarSystem?.noOfInverters || (c.solarSystem?.inverterBrand ? 1 : '—')}
                           </TableCell>
                           <TableCell className="font-mono font-medium text-slate-800 whitespace-nowrap">
                             {firstInvSr}
                           </TableCell>
                           <TableCell className="font-bold text-[#002868] whitespace-nowrap">{c.solarSystem?.batteryBrand || '—'}</TableCell>
-                          <TableCell className="font-mono text-center font-bold text-slate-800">
+                          <TableCell className="font-mono tabular-nums text-right font-bold text-slate-800">
                             {c.solarSystem?.noOfBatteries || (c.solarSystem?.batteryBrand ? 1 : '—')}
                           </TableCell>
                           <TableCell className="font-bold text-[#002868] whitespace-nowrap">{c.solarSystem?.panelBrand || '—'}</TableCell>
-                          <TableCell className="font-mono text-center font-bold text-slate-800">
+                          <TableCell className="font-mono tabular-nums text-right font-bold text-slate-800">
                             {c.solarSystem?.noOfPanels || '—'}
                           </TableCell>
-                          <TableCell className="font-mono text-right font-semibold text-emerald-800 whitespace-nowrap">
+                          <TableCell className="font-mono tabular-nums text-right font-semibold text-emerald-800 whitespace-nowrap">
                             {c.solarSystem?.totalWattage ? `${c.solarSystem.totalWattage} W` : (c.solarSystem?.panelWattage ? `${c.solarSystem.panelWattage} W` : '—')}
                           </TableCell>
                           <TableCell className="whitespace-nowrap">{c.assignedInstaller?.fullName || c.solarSystem?.installerName || '—'}</TableCell>

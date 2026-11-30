@@ -32,8 +32,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         success: false,
-        error: error.message || 'Failed to seed database.',
-        stack: process.env.NODE_ENV === 'development' ? error.stack : undefined,
+        error: 'Failed to seed database.',
       },
       { status: 500 }
     )

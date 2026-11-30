@@ -19,7 +19,7 @@ import { SectionHeader } from '@/components/ui/section-header'
 import { Badge } from '@/components/ui/badge'
 import { updateTicket } from './actions'
 import type { TicketWithCustomer } from './columns'
-import { Eye, Lock } from 'lucide-react'
+import { Eye, Lock, Pencil } from 'lucide-react'
 
 export function TicketUpdateDialog({ ticket }: { ticket: TicketWithCustomer }) {
   const router = useRouter()
@@ -65,16 +65,23 @@ export function TicketUpdateDialog({ ticket }: { ticket: TicketWithCustomer }) {
         render={
           isClosed ? (
             <Button
-              variant="outline"
-              size="sm"
-              className="h-7 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border-slate-300 shadow-2xs inline-flex items-center gap-1"
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 rounded-full text-slate-500 hover:text-[#002868] hover:bg-slate-100 cursor-pointer"
+              title="View Ticket"
+              aria-label="View Ticket"
             >
-              <Eye className="w-3 h-3 text-slate-600" />
-              View
+              <Eye className="w-4 h-4" />
             </Button>
           ) : (
-            <Button variant="outline" size="sm" className="h-7 text-xs font-semibold hover:bg-[var(--color-paper)]">
-              Update
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 rounded-full text-slate-500 hover:text-[#002868] hover:bg-slate-100 cursor-pointer"
+              title="Update Ticket"
+              aria-label="Update Ticket"
+            >
+              <Pencil className="w-4 h-4" />
             </Button>
           )
         }

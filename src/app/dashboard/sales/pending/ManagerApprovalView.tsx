@@ -143,29 +143,27 @@ export function ManagerApprovalView({
           </Badge>
         }
       >
-        <span className="flex items-center gap-2">
-          <ShoppingBag className="h-4 w-4 text-[#F58220]" />
-          Manager Approval Pipeline
-        </span>
+        Manager Approval Pipeline
       </SectionHeader>
 
       {/* Pipeline Table with Filter Tabs & Search */}
       <Card className="shadow-sm border-line bg-white">
-        <CardHeader className="py-4 border-b border-line">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-            {/* Filter Tabs */}
-            <div className="flex items-center gap-1.5 flex-wrap">
+        <CardHeader className="py-4 border-b border-slate-200/80">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            {/* Filter Tabs - Clean Underline Style */}
+            <div className="flex items-center gap-5 border-b border-slate-200 flex-wrap">
               {!isSpecificRole && (
               <button
                 type="button"
                 onClick={() => setSelectedStage('ALL')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                className={`pb-2.5 border-b-2 inline-flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer ${
                   selectedStage === 'ALL'
-                    ? 'bg-[#002868] text-white shadow-xs font-bold'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    ? 'border-[#002868] text-[#002868] font-bold'
+                    : 'border-transparent text-slate-500 hover:text-slate-900'
                 }`}
               >
-                All Stages ({customers.length})
+                <span>All Stages</span>
+                <span className="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 text-slate-700 font-mono">{customers.length}</span>
               </button>
               )}
 
@@ -173,13 +171,14 @@ export function ManagerApprovalView({
               <button
                 type="button"
                 onClick={() => setSelectedStage('STAGE_1')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                className={`pb-2.5 border-b-2 inline-flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer ${
                   selectedStage === 'STAGE_1'
-                    ? 'bg-amber-600 text-white shadow-xs font-bold'
-                    : 'bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100'
+                    ? 'border-amber-600 text-amber-800 font-bold'
+                    : 'border-transparent text-slate-500 hover:text-slate-900'
                 }`}
               >
-                Sales Manager List ({stage1Customers.length})
+                <span>Sales Manager List</span>
+                <span className="px-2 py-0.5 rounded-full text-[11px] bg-amber-50 text-amber-800 font-mono">{stage1Customers.length}</span>
               </button>
               )}
 
@@ -187,13 +186,14 @@ export function ManagerApprovalView({
               <button
                 type="button"
                 onClick={() => setSelectedStage('STAGE_2')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                className={`pb-2.5 border-b-2 inline-flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer ${
                   selectedStage === 'STAGE_2'
-                    ? 'bg-blue-600 text-white shadow-xs font-bold'
-                    : 'bg-blue-50 text-blue-900 border border-blue-200 hover:bg-blue-100'
+                    ? 'border-blue-600 text-blue-800 font-bold'
+                    : 'border-transparent text-slate-500 hover:text-slate-900'
                 }`}
               >
-                Payment Verification ({stage2Customers.length})
+                <span>Payment Verification</span>
+                <span className="px-2 py-0.5 rounded-full text-[11px] bg-blue-50 text-blue-800 font-mono">{stage2Customers.length}</span>
               </button>
               )}
 
@@ -201,25 +201,26 @@ export function ManagerApprovalView({
               <button
                 type="button"
                 onClick={() => setSelectedStage('STAGE_3')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                className={`pb-2.5 border-b-2 inline-flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer ${
                   selectedStage === 'STAGE_3'
-                    ? 'bg-[#002868] text-white shadow-xs font-bold'
-                    : 'bg-sky-50 text-sky-900 border border-sky-200 hover:bg-sky-100'
+                    ? 'border-[#002868] text-[#002868] font-bold'
+                    : 'border-transparent text-slate-500 hover:text-slate-900'
                 }`}
               >
-                O&M Manager List ({stage3Customers.length})
+                <span>O&M Manager List</span>
+                <span className="px-2 py-0.5 rounded-full text-[11px] bg-sky-50 text-sky-800 font-mono">{stage3Customers.length}</span>
               </button>
               )}
             </div>
 
             {/* Search Input */}
-            <div className="relative w-full sm:w-64">
-              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+            <div className="relative w-full sm:w-80">
+              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
               <Input
-                placeholder="Search name, CRF, CNIC, city..."
+                placeholder="Search customer name, CRF, CNIC, city..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-8 text-xs h-8 border-line"
+                className="pl-9 text-xs h-10 rounded-lg border-slate-200 bg-white shadow-2xs"
               />
             </div>
           </div>
@@ -227,16 +228,16 @@ export function ManagerApprovalView({
 
         <CardContent className="p-0">
           <Table>
-            <TableHeader className="bg-slate-50 border-b border-slate-200">
-              <TableRow>
-                <TableHead className="font-bold text-xs text-[#002868]">Customer ID</TableHead>
-                <TableHead className="font-bold text-xs text-[#002868]">CRF #</TableHead>
-                <TableHead className="font-bold text-xs text-[#002868]">Customer Name</TableHead>
-                <TableHead className="font-bold text-xs text-[#002868]">System / Package</TableHead>
-                <TableHead className="font-bold text-xs text-[#002868]">Contact & City</TableHead>
-                <TableHead className="font-bold text-xs text-[#002868]">Current Stage</TableHead>
-                <TableHead className="font-bold text-xs text-[#002868]">Responsible Dept</TableHead>
-                <TableHead className="text-right font-bold text-xs text-[#002868]">Workflow Action</TableHead>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>Customer ID</TableHead>
+                <TableHead>CRF #</TableHead>
+                <TableHead>Customer Name</TableHead>
+                <TableHead>System / Package</TableHead>
+                <TableHead>Contact & City</TableHead>
+                <TableHead>Current Stage</TableHead>
+                <TableHead>Responsible Dept</TableHead>
+                <TableHead className="text-right">Workflow Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -257,7 +258,7 @@ export function ManagerApprovalView({
                   const isSubmitting = isSubmittingId === c.id
 
                   return (
-                    <TableRow key={c.id} className="hover:bg-slate-50/80 border-b text-xs">
+                    <TableRow key={c.id} className="text-xs">
                       {/* Column 1: Customer ID (Digits Only) */}
                       <TableCell className="font-mono text-xs font-bold text-[#002868]">
                         <Link href={`/dashboard/customers/${c.id}`} className="hover:underline font-bold text-[#002868]">
@@ -304,11 +305,11 @@ export function ManagerApprovalView({
                       <TableCell className="text-xs">
                         <Badge 
                           variant="outline"
-                          className={
-                            isStage1 ? 'bg-amber-100 text-amber-950 border-amber-300 font-bold' :
-                            isStage2 ? 'bg-blue-100 text-blue-950 border-blue-300 font-bold' :
-                            'bg-sky-100 text-sky-950 border-sky-300 font-bold'
-                          }
+                          className={`rounded-full px-2.5 py-0.5 ${
+                            isStage1 ? 'bg-amber-50 text-amber-800 border-amber-200 font-semibold' :
+                            isStage2 ? 'bg-blue-50 text-blue-800 border-blue-200 font-semibold' :
+                            'bg-sky-50 text-sky-800 border-sky-200 font-semibold'
+                          }`}
                         >
                           {isStage1 ? 'Pending on Sales' : isStage2 ? 'Pending for Payment Verification' : 'Pending for O&M'}
                         </Badge>
@@ -320,7 +321,7 @@ export function ManagerApprovalView({
                           {isStage1 ? 'Sales Manager' : isStage2 ? 'Billing Manager' : 'O&M Manager'}
                         </span>
                         {(c.assignedInstaller?.fullName || c.solarSystem?.installerName) && (
-                          <Badge variant="outline" className="bg-emerald-50 text-emerald-800 border-emerald-300 text-[10px] font-medium mt-0.5">
+                          <Badge variant="outline" className="rounded-full bg-emerald-50 text-emerald-800 border-emerald-200 text-[10px] font-medium mt-0.5 px-2">
                             Assigned: {c.assignedInstaller?.fullName || c.solarSystem?.installerName}
                           </Badge>
                         )}
@@ -332,13 +333,14 @@ export function ManagerApprovalView({
                           {/* 1. Edit / Check CRF Form Button */}
                           <Button
                             type="button"
-                            variant="outline"
-                            size="sm"
+                            variant="ghost"
+                            size="icon"
                             onClick={() => setEditingCustomer(c)}
-                            className="text-xs border-slate-300 text-slate-700 font-semibold gap-1 hover:bg-slate-100 shadow-2xs cursor-pointer"
+                            className="h-8 w-8 rounded-full text-amber-600 hover:text-amber-700 hover:bg-amber-50 cursor-pointer"
+                            title="Check & Edit CRF"
+                            aria-label="Check & Edit CRF"
                           >
-                            <Edit3 className="h-3.5 w-3.5 text-amber-600" />
-                            Check & Edit CRF
+                            <Edit3 className="h-4 w-4" />
                           </Button>
 
                           {/* 2. Direct Stage Approval Button */}

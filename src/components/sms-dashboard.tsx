@@ -10,22 +10,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { formatDateTime } from '@/lib/utils';
 import { 
   Loader2, 
   Send, 
-  MessageSquare, 
-  Clock, 
   CheckCircle, 
-  XCircle, 
   Upload, 
-  FileText, 
-  Megaphone, 
-  Users, 
-  Image as ImageIcon, 
-  Sparkles, 
   AlertTriangle,
   Play,
-  RotateCcw
+  RotateCcw,
+  Search,
+  RefreshCw,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 
 interface SMSTemplate {
@@ -40,9 +38,14 @@ interface SMSTemplate {
 
 interface SMSLog {
   id: string;
+  customerId?: string;
+  customerCode?: string;
+  customerName?: string;
   recipient: string;
   messageBody: string;
   status: string;
+  errorDetails?: string | null;
+  sentAt?: string | null;
   createdAt: string;
   type: string;
 }
@@ -79,6 +82,11 @@ function cleanAndFormatPakistaniPhone(raw: string): string | null {
 export default function SMSDashboard() {
   const [templates, setTemplates] = useState<Record<string, SMSTemplate>>({});
   const [logs, setLogs] = useState<SMSLog[]>([]);
+  const [logsLoading, setLogsLoading] = useState(false);
+  const [logSearch, setLogSearch] = useState('');
+  const [logPage, setLogPage] = useState(1);
+  const LOGS_PER_PAGE = 10;
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -86,7 +94,6 @@ export default function SMSDashboard() {
   // Form states for Test SMS
   const [selectedTemplate, setSelectedTemplate] = useState('');
   const [customerId, setCustomerId] = useState('');
-  const [customMessage, setCustomMessage] = useState('');
   const [testData, setTestData] = useState({
     invoiceId: '',
     ticketId: '',
@@ -185,10 +192,17 @@ www.energygurus.online`
   };
 
   const loadRecentLogs = async () => {
+    setLogsLoading(true);
     try {
-      // Future log query
+      const response = await fetch('/api/sms/logs?limit=200');
+      const data = await response.json();
+      if (response.ok && Array.isArray(data.logs)) {
+        setLogs(data.logs.slice(0, 200));
+      }
     } catch (err) {
       console.error('Failed to load logs:', err);
+    } finally {
+      setLogsLoading(false);
     }
   };
 
@@ -341,6 +355,7 @@ www.energygurus.online`
 
     setIsBroadcasting(false);
     setSuccess(`Campaign completed! Sent: ${sentAcc}, Failed: ${failedAcc} out of ${total} recipients.`);
+    loadRecentLogs();
   };
 
   const handleStopCampaign = () => {
@@ -349,7 +364,7 @@ www.energygurus.online`
 
   // Test SMS sender
   const sendTestSMS = async () => {
-    const needsCustomerId = ['REGISTRATION', 'SOLAR_REPORT', 'CUSTOM'].includes(selectedTemplate);
+    const needsCustomerId = ['REGISTRATION', 'SOLAR_REPORT'].includes(selectedTemplate);
     if (!selectedTemplate || (needsCustomerId && !customerId)) {
       setError('Please select a template and enter a customer ID or code');
       return;
@@ -394,13 +409,6 @@ www.energygurus.online`
           mtdUnits: testData.solarUnits.mtd,
           ytdUnits: testData.solarUnits.ytd
         };
-      } else if (selectedTemplate === 'CUSTOM') {
-        if (!customMessage) {
-          setError('Custom message is required');
-          setLoading(false);
-          return;
-        }
-        payload.message = customMessage;
       }
 
       const response = await fetch('/api/sms/send', {
@@ -450,6 +458,7 @@ www.energygurus.online`
       ]);
     } finally {
       setLoading(false);
+      loadRecentLogs();
     }
   };
 
@@ -463,6 +472,7 @@ www.energygurus.online`
       const result = await response.json();
       if (result.success) {
         setSuccess(`Bulk reminders processed: ${result.remindersSent} reminders sent.`);
+        loadRecentLogs();
       } else {
         setError('Failed to process bulk reminders');
       }
@@ -475,16 +485,40 @@ www.energygurus.online`
 
   const estimatedPKR = Math.round(parsedRecipients.length * 13);
 
+  const templateEntries = Object.entries(templates);
+  const utilityCount = templateEntries.filter(([, t]) => t.category === 'UTILITY').length;
+  const marketingCount = templateEntries.filter(([, t]) => t.category === 'MARKETING').length;
+
+  const filteredActivityLogs = logs.filter((log) => {
+    if (!logSearch.trim()) return true;
+    const q = logSearch.toLowerCase().trim();
+    return (
+      log.recipient?.toLowerCase().includes(q) ||
+      log.customerName?.toLowerCase().includes(q) ||
+      log.customerCode?.toLowerCase().includes(q) ||
+      log.type?.toLowerCase().includes(q) ||
+      log.status?.toLowerCase().includes(q) ||
+      log.messageBody?.toLowerCase().includes(q) ||
+      log.errorDetails?.toLowerCase().includes(q)
+    );
+  });
+
+  const totalLogPages = Math.max(1, Math.ceil(filteredActivityLogs.length / LOGS_PER_PAGE));
+  const safeLogPage = Math.min(logPage, totalLogPages);
+  const paginatedLogs = filteredActivityLogs.slice(
+    (safeLogPage - 1) * LOGS_PER_PAGE,
+    safeLogPage * LOGS_PER_PAGE
+  );
+
   return (
     <div className="container mx-auto p-4 sm:p-6 space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 flex items-center gap-2">
-            <Megaphone className="h-7 w-7 text-amber-500" />
-            WhatsApp & SMS Communications
+          <h1 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-[#002868]">
+            WhatsApp &amp; SMS Communications
           </h1>
-          <p className="text-sm text-gray-600 mt-1">
+          <p className="text-sm text-slate-600 mt-1">
             Dispatch bulk marketing campaigns, automated utility alerts, and customer notifications.
           </p>
         </div>
@@ -493,7 +527,7 @@ www.energygurus.online`
             onClick={sendBulkReminders} 
             variant="outline"
             disabled={loading || isBroadcasting}
-            className="text-xs font-semibold"
+            className="h-9 px-4 rounded-full text-xs font-semibold border-slate-300 text-[#002868] hover:bg-slate-50 cursor-pointer"
           >
             {loading && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
             Trigger Monthly Due Reminders
@@ -515,54 +549,59 @@ www.energygurus.online`
         </Alert>
       )}
 
-      <Tabs defaultValue="broadcast" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
-          <TabsTrigger value="broadcast" className="font-semibold text-xs sm:text-sm">
-            📢 Marketing Broadcast
+      <Tabs defaultValue="broadcast" className="w-full" onValueChange={(val) => { if (val === 'logs') loadRecentLogs(); }}>
+        <TabsList className="w-full justify-start gap-6 overflow-x-auto">
+          <TabsTrigger value="broadcast" className="text-xs sm:text-sm">
+            Marketing Broadcast
           </TabsTrigger>
-          <TabsTrigger value="test" className="font-semibold text-xs sm:text-sm">
-            ⚡ Single Test Send
+          <TabsTrigger value="test" className="text-xs sm:text-sm">
+            Single Test Send
           </TabsTrigger>
-          <TabsTrigger value="templates" className="font-semibold text-xs sm:text-sm">
-            📋 Templates (14)
+          <TabsTrigger value="templates" className="text-xs sm:text-sm">
+            <span>Templates</span>
+            <span className="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 text-slate-700 font-mono">
+              {templateEntries.length}
+            </span>
           </TabsTrigger>
-          <TabsTrigger value="logs" className="font-semibold text-xs sm:text-sm">
-            📜 Activity Logs
+          <TabsTrigger value="logs" className="text-xs sm:text-sm">
+            <span>Activity Logs</span>
+            <span className="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 text-slate-700 font-mono">
+              {logs.length}
+            </span>
           </TabsTrigger>
         </TabsList>
 
         {/* 1. MARKETING BROADCAST TAB */}
-        <TabsContent value="broadcast" className="space-y-6 pt-2">
+        <TabsContent value="broadcast" className="space-y-6 pt-3">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             
             {/* Left 2 Columns: Number Input & Campaign Config */}
             <div className="lg:col-span-2 space-y-6">
               
               {/* Card 1: Target Mobile Numbers */}
-              <Card className="border shadow-2xs">
+              <Card className="border-line shadow-xs bg-white">
                 <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                      <CardTitle className="text-base font-bold flex items-center gap-2">
-                        <Users className="h-4 w-4 text-amber-500" />
+                      <CardTitle className="text-base font-bold text-[#002868]">
                         1. Target Contact Numbers (1,000 – 1,500 Leads)
                       </CardTitle>
                       <CardDescription className="text-xs">
                         Enter numbers with or without country code. Pakistani formats (0300..., +92300..., 92300...) are automatically normalized.
                       </CardDescription>
                     </div>
-                    <div className="flex bg-gray-100 p-0.5 rounded-lg text-xs font-medium">
+                    <div className="flex items-center gap-4 border-b border-slate-200 text-xs font-medium shrink-0">
                       <button
                         type="button"
                         onClick={() => setBroadcastInputType('paste')}
-                        className={`px-2.5 py-1 rounded-md transition-all ${broadcastInputType === 'paste' ? 'bg-white shadow-2xs text-gray-900 font-bold' : 'text-gray-500'}`}
+                        className={`pb-1.5 border-b-2 transition-colors cursor-pointer ${broadcastInputType === 'paste' ? 'border-[#002868] text-[#002868] font-bold' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
                       >
                         Paste Numbers
                       </button>
                       <button
                         type="button"
                         onClick={() => setBroadcastInputType('file')}
-                        className={`px-2.5 py-1 rounded-md transition-all ${broadcastInputType === 'file' ? 'bg-white shadow-2xs text-gray-900 font-bold' : 'text-gray-500'}`}
+                        className={`pb-1.5 border-b-2 transition-colors cursor-pointer ${broadcastInputType === 'file' ? 'border-[#002868] text-[#002868] font-bold' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
                       >
                         Upload CSV / File
                       </button>
@@ -597,28 +636,28 @@ www.energygurus.online`
                   )}
 
                   {/* Sanitization Stats Bar */}
-                  <div className="bg-gray-50 border rounded-lg p-3 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
+                  <div className="bg-slate-50/80 border border-slate-200 rounded-lg p-3 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
                     <div>
-                      <span className="text-gray-500 block">Valid Unique</span>
-                      <strong className="text-emerald-700 text-sm font-bold font-mono">{parsedRecipients.length}</strong>
+                      <span className="text-slate-500 block">Valid Unique</span>
+                      <strong className="text-[#002868] text-sm font-bold font-mono">{parsedRecipients.length}</strong>
                     </div>
                     <div>
-                      <span className="text-gray-500 block">Duplicates Removed</span>
+                      <span className="text-slate-500 block">Duplicates Removed</span>
                       <strong className="text-amber-700 text-sm font-bold font-mono">{duplicateCount}</strong>
                     </div>
                     <div>
-                      <span className="text-gray-500 block">Invalid Filtered</span>
+                      <span className="text-slate-500 block">Invalid Filtered</span>
                       <strong className="text-rose-700 text-sm font-bold font-mono">{invalidCount}</strong>
                     </div>
                     <div>
-                      <span className="text-gray-500 block">Estimated Meta Cost</span>
-                      <strong className="text-blue-700 text-sm font-bold font-mono">~{estimatedPKR.toLocaleString()} PKR</strong>
+                      <span className="text-slate-500 block">Estimated Meta Cost</span>
+                      <strong className="text-[#002868] text-sm font-bold font-mono">~{estimatedPKR.toLocaleString()} PKR</strong>
                     </div>
                   </div>
 
                   {parsedRecipients.length > 0 && (
-                    <p className="text-[11px] text-gray-500">
-                      Sample preview of first numbers: <span className="font-mono font-semibold text-gray-700">{parsedRecipients.slice(0, 5).join(', ')}</span>
+                    <p className="text-[11px] text-slate-500">
+                      Sample preview of first numbers: <span className="font-mono font-semibold text-slate-700">{parsedRecipients.slice(0, 5).join(', ')}</span>
                       {parsedRecipients.length > 5 && ` (+${parsedRecipients.length - 5} more)`}
                     </p>
                   )}
@@ -626,11 +665,10 @@ www.energygurus.online`
               </Card>
 
               {/* Card 2: Campaign & Flyer Configuration */}
-              <Card className="border shadow-2xs">
+              <Card className="border-line shadow-xs bg-white">
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-base font-bold flex items-center gap-2">
-                    <Sparkles className="h-4 w-4 text-amber-500" />
-                    2. Campaign Message & Pamphlet Snapshot
+                  <CardTitle className="text-base font-bold text-[#002868]">
+                    2. Campaign Message &amp; Pamphlet Snapshot
                   </CardTitle>
                   <CardDescription className="text-xs">
                     Configure the approved Meta marketing template and flyer snapshot.
@@ -667,14 +705,18 @@ www.energygurus.online`
                     </div>
                   </div>
 
-                  {/* Flyer Upload & Snapshot Selection */}
-                  <div className="space-y-2 p-3 bg-gray-50/70 rounded-lg border">
+                  {/* Flyer Upload */}
+                  <div className="space-y-2 p-3.5 bg-slate-50/70 rounded-lg border border-slate-200">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <Label className="text-xs font-semibold flex items-center gap-1.5">
-                        <ImageIcon className="h-3.5 w-3.5 text-blue-600" />
-                        Campaign Flyer / Pamphlet Image
-                      </Label>
-                      <div className="flex items-center gap-2">
+                      <div>
+                        <Label className="text-xs font-semibold text-[#002868]">
+                          Campaign Flyer / Pamphlet Image
+                        </Label>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          Upload a solar flyer image (PNG, JPG, WebP). Attached automatically to the top of each message.
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
                         <input
                           type="file"
                           ref={flyerInputRef}
@@ -688,7 +730,7 @@ www.energygurus.online`
                           size="sm"
                           disabled={isUploadingFlyer || isBroadcasting}
                           onClick={() => flyerInputRef.current?.click()}
-                          className="text-xs font-semibold h-7 px-2.5 bg-white border-blue-200 text-blue-700 hover:bg-blue-50"
+                          className="text-xs font-semibold h-8 px-4 rounded-full bg-white border-slate-300 text-[#002868] hover:bg-slate-50 cursor-pointer"
                         >
                           {isUploadingFlyer ? (
                             <>
@@ -697,44 +739,22 @@ www.energygurus.online`
                             </>
                           ) : (
                             <>
-                              <Upload className="mr-1.5 h-3.5 w-3.5" />
-                              Upload New Flyer
+                              <Upload className="mr-1.5 h-3.5 w-3.5 text-amber-600" />
+                              Upload Flyer
                             </>
                           )}
                         </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          disabled={isBroadcasting}
-                          onClick={() => setPamphletUrl('https://crm.energygurus.online/solar_flyer.png')}
-                          className="text-[11px] text-gray-600 h-7 px-2"
-                        >
-                          Use Default Flyer
-                        </Button>
                       </div>
                     </div>
-
-                    <Input
-                      value={pamphletUrl}
-                      onChange={(e) => setPamphletUrl(e.target.value)}
-                      disabled={isBroadcasting}
-                      placeholder="Public image URL (or upload a file using the button above)"
-                      className="text-xs font-mono bg-white"
-                    />
-                    <p className="text-[11px] text-gray-500">
-                      Upload any solar flyer snapshot (PNG, JPG) or specify a public image URL. Attached automatically to the top of each message.
-                    </p>
                   </div>
 
                   {/* Body Text Editor */}
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <Label className="text-xs font-semibold flex items-center gap-1.5">
-                        <FileText className="h-3.5 w-3.5 text-emerald-600" />
+                      <Label className="text-xs font-semibold text-[#002868]">
                         Promotional Message Body Text
                       </Label>
-                      <span className="text-[11px] font-mono text-gray-500">
+                      <span className="text-[11px] font-mono text-slate-500">
                         {broadcastBodyText.length} / 1024 chars
                       </span>
                     </div>
@@ -786,19 +806,16 @@ www.energygurus.online`
             <div className="space-y-6">
               
               {/* WhatsApp Mock Preview */}
-              <Card className="border shadow-2xs overflow-hidden">
-                <div className="bg-[#075E54] text-white px-4 py-2.5 text-xs font-bold flex items-center justify-between">
-                  <span className="flex items-center gap-1.5">
-                    <MessageSquare className="h-3.5 w-3.5" />
-                    WhatsApp Message Preview
-                  </span>
-                  <span className="text-[10px] bg-emerald-700/60 px-2 py-0.5 rounded-full">Marketing Flyer</span>
+              <Card className="border-line shadow-xs overflow-hidden bg-white">
+                <div className="bg-[#002868] text-white px-4 py-2.5 text-xs font-bold flex items-center justify-between">
+                  <span>WhatsApp Message Preview</span>
+                  <span className="text-[10px] bg-white/15 px-2 py-0.5 rounded-full">Marketing Flyer</span>
                 </div>
-                <CardContent className="p-3 bg-[#E5DDD5]/40 space-y-3">
-                  <div className="bg-white rounded-lg p-2.5 shadow-xs border border-gray-100 max-w-sm mx-auto space-y-2">
+                <CardContent className="p-3 bg-slate-100/70 space-y-3">
+                  <div className="bg-white rounded-lg p-2.5 shadow-xs border border-slate-200 max-w-sm mx-auto space-y-2">
                     {/* Header Image */}
                     {pamphletUrl ? (
-                      <div className="relative rounded-md overflow-hidden bg-gray-100 aspect-16/10 border border-gray-200">
+                      <div className="relative rounded-md overflow-hidden bg-slate-100 aspect-16/10 border border-slate-200">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img 
                           src={pamphletUrl} 
@@ -810,27 +827,27 @@ www.energygurus.online`
                         />
                       </div>
                     ) : (
-                      <div className="h-28 bg-gray-100 rounded-md border border-dashed flex items-center justify-center text-gray-400 text-xs">
+                      <div className="h-28 bg-slate-100 rounded-md border border-dashed flex items-center justify-center text-slate-400 text-xs">
                         [ Pamphlet Snapshot Header ]
                       </div>
                     )}
 
                     {/* Body Text */}
-                    <div className="text-xs text-gray-800 leading-relaxed font-sans whitespace-pre-wrap">
+                    <div className="text-xs text-slate-800 leading-relaxed font-sans whitespace-pre-wrap">
                       {broadcastBodyText}
                     </div>
 
-                    <div className="text-[10px] text-gray-400 text-right">
+                    <div className="text-[10px] text-slate-400 text-right">
                       12:00 PM • Delivered
                     </div>
 
                     {/* Quick Reply Buttons */}
-                    <div className="border-t pt-2 space-y-1.5">
-                      <div className="w-full text-center py-1.5 rounded-md bg-gray-50 border text-blue-600 text-xs font-semibold">
-                        💬 Talk to Sales
+                    <div className="border-t border-slate-100 pt-2 space-y-1.5">
+                      <div className="w-full text-center py-1.5 rounded-md bg-slate-50 border border-slate-200 text-[#002868] text-xs font-semibold">
+                        Talk to Sales
                       </div>
-                      <div className="w-full text-center py-1.5 rounded-md bg-gray-50 border text-blue-600 text-xs font-semibold">
-                        ⭐ Interested
+                      <div className="w-full text-center py-1.5 rounded-md bg-slate-50 border border-slate-200 text-[#002868] text-xs font-semibold">
+                        Interested
                       </div>
                     </div>
                   </div>
@@ -885,18 +902,18 @@ www.energygurus.online`
         </TabsContent>
 
         {/* 2. TEST SMS TAB */}
-        <TabsContent value="test" className="space-y-6 pt-2">
-          <Card>
+        <TabsContent value="test" className="space-y-6 pt-3">
+          <Card className="border-line shadow-xs bg-white">
             <CardHeader>
-              <CardTitle>Send Single Test Message</CardTitle>
-              <CardDescription>
+              <CardTitle className="text-base font-bold text-[#002868]">Send Single Test Message</CardTitle>
+              <CardDescription className="text-xs">
                 Test specific automated notification scenarios on individual customer numbers.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="template">Message Template</Label>
+                  <Label htmlFor="template" className="text-xs font-semibold text-slate-700">Message Template</Label>
                   <Select value={selectedTemplate} onValueChange={(val) => val && setSelectedTemplate(val)}>
                     <SelectTrigger className="mt-1 text-xs">
                       <SelectValue placeholder="Select a template" />
@@ -909,14 +926,13 @@ www.energygurus.online`
                       <SelectItem value="COMPLAINT_REGISTERED">10. Support Ticket Registered</SelectItem>
                       <SelectItem value="COMPLAINT_RESOLVED">11. Ticket Resolved</SelectItem>
                       <SelectItem value="SOLAR_REPORT">12. Solar Performance Report</SelectItem>
-                      <SelectItem value="CUSTOM">Custom Free-form Text</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
                 {(['INVOICE', 'DUE_REMINDER'].includes(selectedTemplate)) ? (
                   <div>
-                    <Label htmlFor="invoiceId">Invoice ID / Number</Label>
+                    <Label htmlFor="invoiceId" className="text-xs font-semibold text-slate-700">Invoice ID / Number</Label>
                     <Input
                       id="invoiceId"
                       value={testData.invoiceId}
@@ -927,7 +943,7 @@ www.energygurus.online`
                   </div>
                 ) : selectedTemplate === 'PAYMENT_RECEIVED' ? (
                   <div>
-                    <Label htmlFor="transactionId">Transaction ID</Label>
+                    <Label htmlFor="transactionId" className="text-xs font-semibold text-slate-700">Transaction ID</Label>
                     <Input
                       id="transactionId"
                       value={testData.transactionId}
@@ -938,7 +954,7 @@ www.energygurus.online`
                   </div>
                 ) : (['COMPLAINT_REGISTERED', 'COMPLAINT_RESOLVED'].includes(selectedTemplate)) ? (
                   <div>
-                    <Label htmlFor="ticketId">Ticket ID / Number</Label>
+                    <Label htmlFor="ticketId" className="text-xs font-semibold text-slate-700">Ticket ID / Number</Label>
                     <Input
                       id="ticketId"
                       value={testData.ticketId}
@@ -949,7 +965,7 @@ www.energygurus.online`
                   </div>
                 ) : (
                   <div>
-                    <Label htmlFor="customerId">Customer ID / Code</Label>
+                    <Label htmlFor="customerId" className="text-xs font-semibold text-slate-700">Customer ID / Code</Label>
                     <Input
                       id="customerId"
                       value={customerId}
@@ -961,20 +977,6 @@ www.energygurus.online`
                 )}
               </div>
 
-              {selectedTemplate === 'CUSTOM' && (
-                <div>
-                  <Label htmlFor="customMessage">Custom Message</Label>
-                  <Textarea
-                    id="customMessage"
-                    value={customMessage}
-                    onChange={(e) => setCustomMessage(e.target.value)}
-                    placeholder="Enter custom text message"
-                    rows={3}
-                    className="mt-1 text-xs"
-                  />
-                </div>
-              )}
-
               <Button 
                 onClick={sendTestSMS} 
                 disabled={
@@ -983,9 +985,9 @@ www.energygurus.online`
                   (['INVOICE', 'DUE_REMINDER'].includes(selectedTemplate) && !testData.invoiceId) ||
                   (selectedTemplate === 'PAYMENT_RECEIVED' && !testData.transactionId) ||
                   (['COMPLAINT_REGISTERED', 'COMPLAINT_RESOLVED'].includes(selectedTemplate) && !testData.ticketId) ||
-                  (['REGISTRATION', 'SOLAR_REPORT', 'CUSTOM'].includes(selectedTemplate) && !customerId)
+                  (['REGISTRATION', 'SOLAR_REPORT'].includes(selectedTemplate) && !customerId)
                 }
-                className="w-full text-xs font-bold"
+                className="w-full bg-[#002868] hover:bg-[#001d4a] text-white text-xs font-bold cursor-pointer"
               >
                 {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
                 Send Test Message
@@ -994,49 +996,49 @@ www.energygurus.online`
           </Card>
         </TabsContent>
 
-        {/* 3. TEMPLATES TAB (Showing all 14 official templates) */}
-        <TabsContent value="templates" className="space-y-6 pt-2">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-gray-500">
-              Showing all <strong>14 WhatsApp templates</strong> configured for Energy Gurus CRM.
+        {/* 3. TEMPLATES TAB */}
+        <TabsContent value="templates" className="space-y-6 pt-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <p className="text-sm text-slate-600">
+              Showing all <strong>{templateEntries.length} WhatsApp templates</strong> configured for Energy Gurus CRM.
             </p>
             <div className="flex items-center gap-2 text-xs">
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-medium">12 UTILITY</span>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 font-medium">2 MARKETING</span>
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">{utilityCount} UTILITY</span>
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold">{marketingCount} MARKETING</span>
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {Object.entries(templates).map(([key, template]) => (
-              <Card key={key} className="flex flex-col justify-between border shadow-2xs hover:shadow-md transition-shadow">
+            {templateEntries.map(([key, template]) => (
+              <Card key={key} className="flex flex-col justify-between border-line shadow-xs bg-white hover:shadow-sm transition-shadow">
                 <CardHeader className="pb-3">
                   <div className="flex items-start justify-between gap-2">
-                    <CardTitle className="text-base font-semibold leading-snug">{template.name}</CardTitle>
+                    <CardTitle className="text-base font-bold text-[#002868] leading-snug">{template.name}</CardTitle>
                     {template.category && (
-                      <Badge className={template.category === 'UTILITY' ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100 shrink-0 text-xs' : 'bg-purple-100 text-purple-800 hover:bg-purple-100 shrink-0 text-xs'}>
+                      <Badge variant="outline" className={template.category === 'UTILITY' ? 'rounded-full px-2.5 py-0.5 bg-emerald-50 text-emerald-700 border-emerald-200 shrink-0 text-[11px] font-semibold' : 'rounded-full px-2.5 py-0.5 bg-amber-50 text-amber-800 border-amber-200 shrink-0 text-[11px] font-semibold'}>
                         {template.category}
                       </Badge>
                     )}
                   </div>
-                  <CardDescription className="text-xs text-gray-500 mt-1">{template.description}</CardDescription>
+                  <CardDescription className="text-xs text-slate-500 mt-1">{template.description}</CardDescription>
                   <div className="flex flex-wrap gap-1.5 pt-2 text-[11px]">
                     {template.metaTemplateName && (
-                      <span className="px-2 py-0.5 rounded bg-gray-100 font-mono text-gray-700 font-medium">
+                      <span className="px-2 py-0.5 rounded bg-slate-100 font-mono text-slate-700 font-medium">
                         Meta: {template.metaTemplateName}
                       </span>
                     )}
                     {template.headerType && (
-                      <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-medium">
+                      <span className="px-2 py-0.5 rounded bg-slate-100 text-[#002868] font-medium">
                         Header: {template.headerType}
                       </span>
                     )}
                   </div>
                 </CardHeader>
                 <CardContent className="pt-0 space-y-2">
-                  <div className="bg-gray-50 p-3 rounded-md border border-gray-100">
-                    <pre className="whitespace-pre-wrap text-xs font-mono text-gray-800 leading-relaxed">{template.sample}</pre>
+                  <div className="bg-slate-50 p-3 rounded-md border border-slate-200/80">
+                    <pre className="whitespace-pre-wrap text-xs font-mono text-slate-800 leading-relaxed">{template.sample}</pre>
                   </div>
                   {template.trigger && (
-                    <p className="text-[11px] text-gray-400 italic">
+                    <p className="text-[11px] text-slate-500 italic">
                       Trigger: {template.trigger}
                     </p>
                   )}
@@ -1046,41 +1048,159 @@ www.energygurus.online`
           </div>
         </TabsContent>
 
-        {/* 4. ACTIVITY LOGS TAB */}
-        <TabsContent value="logs" className="space-y-6 pt-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>Activity Logs</CardTitle>
-              <CardDescription>
-                View delivery receipts and statuses for recent broadcasts.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {broadcastLogs.length === 0 ? (
-                <div className="text-center py-8 text-gray-500 text-xs">
-                  No recent broadcast logs. Launch a campaign from the Marketing Broadcast tab to see live activity here.
+        {/* 4. ACTIVITY LOGS TAB (Max 200 entries, paginated per page) */}
+        <TabsContent value="logs" className="space-y-4 pt-3">
+          <Card className="border-line shadow-xs bg-white overflow-hidden">
+            <CardHeader className="pb-4 border-b border-slate-200/80">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <CardTitle className="text-base font-bold text-[#002868]">Activity Logs</CardTitle>
+                  <CardDescription className="text-xs">
+                    Recent WhatsApp &amp; SMS deliveries and errors (showing up to 200 most recent entries).
+                  </CardDescription>
                 </div>
-              ) : (
-                <div className="space-y-2 max-h-96 overflow-y-auto">
-                  {broadcastLogs.map((log, idx) => (
-                    <div key={idx} className="flex items-center justify-between p-2.5 border rounded-lg text-xs font-mono">
-                      <div className="flex items-center gap-2">
-                        {log.status === 'SENT' ? (
-                          <CheckCircle className="h-4 w-4 text-emerald-600" />
-                        ) : (
-                          <XCircle className="h-4 w-4 text-rose-600" />
-                        )}
-                        <span className="font-bold">{log.phone}</span>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        {log.error && <span className="text-rose-500 text-[11px] truncate max-w-xs">{log.error}</span>}
-                        <span className="text-gray-400 text-[11px]">{log.timestamp}</span>
-                        <Badge className={log.status === 'SENT' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}>
-                          {log.status}
-                        </Badge>
-                      </div>
-                    </div>
-                  ))}
+                <div className="flex items-center gap-2.5 w-full sm:w-auto">
+                  <div className="relative flex-1 sm:w-80">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                    <Input
+                      placeholder="Search recipient, customer, type, or error..."
+                      value={logSearch}
+                      onChange={(e) => {
+                        setLogSearch(e.target.value);
+                        setLogPage(1);
+                      }}
+                      className="pl-9 h-9 text-xs rounded-lg border-slate-200 bg-white shadow-2xs"
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={loadRecentLogs}
+                    disabled={logsLoading}
+                    className="h-9 px-3.5 rounded-full text-xs font-semibold border-slate-300 text-[#002868] hover:bg-slate-50 gap-1.5 cursor-pointer shrink-0"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${logsLoading ? 'animate-spin' : ''}`} />
+                    Refresh
+                  </Button>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead>Date &amp; Time</TableHead>
+                    <TableHead>Customer</TableHead>
+                    <TableHead>Recipient</TableHead>
+                    <TableHead>Type</TableHead>
+                    <TableHead>Message / Error Details</TableHead>
+                    <TableHead className="text-center">Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {logsLoading && logs.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="h-28 text-center text-xs text-slate-500">
+                        <div className="inline-flex items-center gap-2">
+                          <Loader2 className="h-4 w-4 animate-spin text-[#002868]" />
+                          Loading activity logs...
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ) : paginatedLogs.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="h-28 text-center text-xs text-slate-500">
+                        No communication activity logs found.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    paginatedLogs.map((log) => {
+                      const statusUpper = (log.status || '').toUpperCase();
+                      const isSuccess = ['SENT', 'DELIVERED', 'READ'].includes(statusUpper);
+                      const isFailed = statusUpper === 'FAILED';
+                      return (
+                        <TableRow key={log.id} className="text-xs">
+                          <TableCell className="font-mono text-slate-600 whitespace-nowrap">
+                            {formatDateTime(log.createdAt)}
+                          </TableCell>
+                          <TableCell>
+                            <span className="font-bold text-slate-900 block">{log.customerName || 'Direct / Broadcast'}</span>
+                            {log.customerCode && log.customerCode !== '—' && (
+                              <span className="font-mono text-[11px] text-slate-500">ID: {log.customerCode}</span>
+                            )}
+                          </TableCell>
+                          <TableCell className="font-mono text-slate-700 whitespace-nowrap">
+                            {log.recipient}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className="rounded-full px-2.5 py-0.5 bg-slate-50 text-[#002868] border-slate-200 text-[11px] font-semibold">
+                              {log.type}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="max-w-[320px]">
+                            <p className="text-slate-700 truncate" title={log.messageBody}>
+                              {log.messageBody || '—'}
+                            </p>
+                            {log.errorDetails && (
+                              <p className="text-[11px] text-rose-600 font-medium truncate mt-0.5" title={log.errorDetails}>
+                                Error: {log.errorDetails}
+                              </p>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <Badge
+                              variant="outline"
+                              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                isSuccess
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  : isFailed
+                                  ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                  : 'bg-amber-50 text-amber-800 border-amber-200'
+                              }`}
+                            >
+                              {statusUpper}
+                            </Badge>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
+
+              {filteredActivityLogs.length > 0 && (
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-slate-200/80 bg-slate-50/50 text-xs text-slate-600">
+                  <span>
+                    Showing <strong>{(safeLogPage - 1) * LOGS_PER_PAGE + 1}</strong>–<strong>{Math.min(safeLogPage * LOGS_PER_PAGE, filteredActivityLogs.length)}</strong> of <strong>{filteredActivityLogs.length}</strong> entries
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setLogPage((p) => Math.max(1, p - 1))}
+                      disabled={safeLogPage <= 1}
+                      className="h-8 px-3 rounded-full text-xs border-slate-300 text-slate-700 gap-1 cursor-pointer"
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                      Previous
+                    </Button>
+                    <span className="font-mono font-semibold text-slate-700 px-1">
+                      Page {safeLogPage} of {totalLogPages}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setLogPage((p) => Math.min(totalLogPages, p + 1))}
+                      disabled={safeLogPage >= totalLogPages}
+                      className="h-8 px-3 rounded-full text-xs border-slate-300 text-slate-700 gap-1 cursor-pointer"
+                    >
+                      Next
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
                 </div>
               )}
             </CardContent>

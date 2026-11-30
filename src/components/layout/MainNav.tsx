@@ -3,7 +3,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ChevronDown, ShoppingBag, AlertCircle, BarChart3, Users, Settings, Search, CreditCard, Wrench, LayoutDashboard, MessageSquare, CheckCircle2 } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -110,10 +110,7 @@ export function MainNav({
           href="/dashboard/customers" 
           className={linkClass('/dashboard/customers')}
         >
-          <span className="flex items-center gap-1 font-semibold">
-            <Search className="h-3.5 w-3.5 text-[var(--color-amber)] shrink-0" />
-            <span>Customer Search</span>
-          </span>
+          <span className="font-semibold">Customer Search</span>
         </Link>
 
         {/* 1. Sales Tab (Direct Create Sales or Dropdown for Managers) */}
@@ -123,39 +120,27 @@ export function MainNav({
               href="/dashboard/sales/leads" 
               className={linkClass('/dashboard/sales/leads')}
             >
-              <span className="flex items-center gap-1 font-semibold">
-                <ShoppingBag className="h-3.5 w-3.5 text-[var(--color-amber)] shrink-0" />
-                <span>Sales Lead Create</span>
-              </span>
+              <span className="font-semibold">Sales Lead Create</span>
             </Link>
 
             <Link 
               href="/dashboard/customers/new" 
               className={linkClass('/dashboard/customers/new')}
             >
-              <span className="flex items-center gap-1 font-semibold">
-                <ShoppingBag className="h-3.5 w-3.5 text-[var(--color-amber)] shrink-0" />
-                <span>Create Sales</span>
-              </span>
+              <span className="font-semibold">Create Sales</span>
             </Link>
 
             <Link 
               href="/dashboard/installer/jobs?view=new-jobs" 
               className={linkClass('/dashboard/installer/jobs?view=new-jobs')}
             >
-              <span className="flex items-center gap-1 font-semibold">
-                <ShoppingBag className="h-3.5 w-3.5 text-[var(--color-amber)] shrink-0" />
-                <span>Assigned Jobs</span>
-              </span>
+              <span className="font-semibold">Assigned Jobs</span>
             </Link>
           </>
         ) : (canViewApproval || isSuperAdmin || isSalesManager) ? (
           <DropdownMenu>
             <DropdownMenuTrigger className={triggerClass(pathname.startsWith('/dashboard/sales') || pathname === '/dashboard/customers/new')}>
-              <span className="flex items-center gap-1">
-                <ShoppingBag className="h-3.5 w-3.5 text-[var(--color-amber)] shrink-0" />
-                <span>Sales</span>
-              </span>
+              <span>Sales</span>
               <ChevronDown className="h-3 w-3 opacity-70 shrink-0 ml-0.5" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-56 bg-white p-1.5 shadow-lg border-line rounded-xl animate-in fade-in-50 zoom-in-95">
@@ -193,10 +178,7 @@ export function MainNav({
             href="/dashboard/installer/jobs?view=new-jobs" 
             className={linkClass('/dashboard/installer/jobs?view=new-jobs')}
           >
-            <span className="flex items-center gap-1 font-semibold">
-              <CheckCircle2 className="h-3.5 w-3.5 text-[var(--color-amber)] shrink-0" />
-              <span>NOC Activation Queue</span>
-            </span>
+            <span className="font-semibold">NOC Activation Queue</span>
           </Link>
         )}
 
@@ -206,10 +188,7 @@ export function MainNav({
             href="/dashboard/installer/jobs?view=audits" 
             className={linkClass('/dashboard/installer/jobs')}
           >
-            <span className="flex items-center gap-1 font-semibold">
-              <Wrench className="h-3.5 w-3.5 text-[var(--color-amber)] shrink-0" />
-              <span>System Audits</span>
-            </span>
+            <span className="font-semibold">System Audits</span>
           </Link>
         )}
 
@@ -217,10 +196,7 @@ export function MainNav({
         {canViewBilling && (
           <DropdownMenu>
             <DropdownMenuTrigger className={triggerClass(pathname.startsWith('/dashboard/billing-cpm'))}>
-              <span className="flex items-center gap-1">
-                <CreditCard className="h-3.5 w-3.5 text-[var(--color-amber)] shrink-0" />
-                <span>Billing & CPM</span>
-              </span>
+              <span>Billing & CPM</span>
               <ChevronDown className="h-3 w-3 opacity-70 shrink-0 ml-0.5" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-56 bg-white p-1.5 shadow-lg border-line rounded-xl animate-in fade-in-50 zoom-in-95">
@@ -251,10 +227,7 @@ export function MainNav({
         {/* 3. Complaint Management Tab with Sub-menu */}
         <DropdownMenu>
           <DropdownMenuTrigger className={triggerClass(pathname.startsWith('/dashboard/tickets'))}>
-            <span className="flex items-center gap-1">
-              <AlertCircle className="h-3.5 w-3.5 text-[var(--color-amber)] shrink-0" />
-              <span>Complaints</span>
-            </span>
+            <span>Complaints</span>
             <ChevronDown className="h-3 w-3 opacity-70 shrink-0 ml-0.5" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-48 bg-white p-1.5 shadow-lg border-line rounded-xl animate-in fade-in-50 zoom-in-95">
@@ -275,10 +248,7 @@ export function MainNav({
         {canViewReports && (
           <DropdownMenu>
             <DropdownMenuTrigger className={triggerClass(pathname.startsWith('/dashboard/reports'))}>
-              <span className="flex items-center gap-1">
-                <BarChart3 className="h-3.5 w-3.5 text-[var(--color-amber)] shrink-0" />
-                <span>Reports</span>
-              </span>
+              <span>Reports</span>
               <ChevronDown className="h-3 w-3 opacity-70 shrink-0 ml-0.5" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-56 bg-white p-1.5 shadow-lg border-line rounded-xl animate-in fade-in-50 zoom-in-95">
@@ -351,30 +321,21 @@ export function MainNav({
             href="/dashboard/management-dashboard" 
             className={linkClass('/dashboard/management-dashboard')}
           >
-            <span className="flex items-center gap-1 font-semibold">
-              <LayoutDashboard className="h-3.5 w-3.5 text-[var(--color-amber)] shrink-0" />
-              <span>Management Dashboard</span>
-            </span>
+            <span className="font-semibold">Management Dashboard</span>
           </Link>
         )}
 
         {/* Admin Management if Authorized */}
         {canViewAdmin && (
           <Link href="/dashboard/admin" className={linkClass('/dashboard/admin')}>
-            <span className="flex items-center gap-1 font-semibold">
-              <Users className="h-3.5 w-3.5 text-[var(--color-amber)] shrink-0" />
-              <span>User Roles</span>
-            </span>
+            <span className="font-semibold">User Roles</span>
           </Link>
         )}
 
         {/* WhatsApp & SMS Broadcasts if Authorized (Super Admin, Sales Manager, CEO) */}
         {canViewSMS && (
           <Link href="/dashboard/sms" className={linkClass('/dashboard/sms')}>
-            <span className="flex items-center gap-1 font-semibold">
-              <MessageSquare className="h-3.5 w-3.5 text-[var(--color-amber)] shrink-0" />
-              <span>Broadcast & SMS</span>
-            </span>
+            <span className="font-semibold">Broadcast & SMS</span>
           </Link>
         )}
       </nav>
@@ -388,10 +349,7 @@ export function MainNav({
         <p className="px-3 text-xs font-bold text-[var(--color-slate-custom)] uppercase tracking-wider mb-1">Customers</p>
         <div className="space-y-0.5">
           <Link href="/dashboard/customers" className={linkClass('/dashboard/customers')} onClick={onItemClick}>
-            <span className="flex items-center gap-1.5 font-semibold">
-              <Search className="h-4 w-4 text-[var(--color-amber)]" />
-              Customer Search
-            </span>
+            <span className="font-semibold">Customer Search</span>
           </Link>
         </div>
       </div>
@@ -425,10 +383,7 @@ export function MainNav({
           </p>
           <div className="space-y-0.5">
             <Link href="/dashboard/installer/jobs?view=audits" className={linkClass('/dashboard/installer/jobs?view=audits')} onClick={onItemClick}>
-              <span className="flex items-center gap-1.5 font-semibold">
-                <Wrench className="h-4 w-4 text-[var(--color-amber)]" />
-                Recurring System Audits Queue
-              </span>
+              <span className="font-semibold">Recurring System Audits Queue</span>
             </Link>
           </div>
         </div>
@@ -516,10 +471,7 @@ export function MainNav({
           <p className="px-3 text-xs font-bold text-[var(--color-slate-custom)] uppercase tracking-wider mb-1">Executive</p>
           <div className="space-y-0.5">
             <Link href="/dashboard/management-dashboard" className={linkClass('/dashboard/management-dashboard')} onClick={onItemClick}>
-              <span className="flex items-center gap-1.5 font-semibold">
-                <LayoutDashboard className="h-4 w-4 text-[var(--color-amber)]" />
-                Management Dashboard
-              </span>
+              <span className="font-semibold">Management Dashboard</span>
             </Link>
           </div>
         </div>
@@ -530,10 +482,7 @@ export function MainNav({
           <p className="px-3 text-xs font-bold text-[var(--color-slate-custom)] uppercase tracking-wider mb-1">Management</p>
           <div className="space-y-0.5">
             <Link href="/dashboard/admin" className={linkClass('/dashboard/admin')} onClick={onItemClick}>
-              <span className="flex items-center gap-1.5 font-semibold">
-                <Users className="h-4 w-4 text-[var(--color-amber)]" />
-                User Roles
-              </span>
+              <span className="font-semibold">User Roles</span>
             </Link>
           </div>
         </div>
@@ -544,10 +493,7 @@ export function MainNav({
           <p className="px-3 text-xs font-bold text-[var(--color-slate-custom)] uppercase tracking-wider mb-1">Communications</p>
           <div className="space-y-0.5">
             <Link href="/dashboard/sms" className={linkClass('/dashboard/sms')} onClick={onItemClick}>
-              <span className="flex items-center gap-1.5 font-semibold">
-                <MessageSquare className="h-4 w-4 text-[var(--color-amber)]" />
-                Broadcast &amp; SMS
-              </span>
+              <span className="font-semibold">Broadcast &amp; SMS</span>
             </Link>
           </div>
         </div>

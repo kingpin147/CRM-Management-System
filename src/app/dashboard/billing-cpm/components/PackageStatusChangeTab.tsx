@@ -181,19 +181,18 @@ export function PackageStatusChangeTab() {
       {/* 1. Search Box */}
       <Card className="border-line shadow-xs overflow-visible relative z-30">
         <CardHeader className="pb-3">
-          <CardTitle className="text-base font-bold text-[var(--color-graphite)] flex items-center gap-2">
-            <Search className="h-4 w-4 text-[var(--color-amber)]" />
+          <CardTitle className="text-base font-bold text-[var(--color-graphite)]">
             1. Select Customer for Package or Status Modification
           </CardTitle>
           <CardDescription className="text-xs">
-            Enter the Customer ID (e.g. 9484, 1001) to load their active subscription & connection status.
+            Enter the Customer ID (e.g. 101, 102) to load their active subscription &amp; connection status.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <CustomerSearchAutoSuggest
             onSelectCustomer={(id) => handleSearch(id)}
             isSearchingCustomer={isSearching}
-            placeholder="Search and select customer by Name, ID (9484), Phone, CRF #, CNIC..."
+            placeholder="Search and select customer by Name, ID (e.g. 101), Phone, CRF #, CNIC..."
           />
 
           {searchError && (
@@ -212,9 +211,8 @@ export function PackageStatusChangeTab() {
       {customer && (
         <Card className="border-line shadow-xs">
           <CardHeader className="pb-3 border-b border-line">
-            <CardTitle className="text-base font-bold text-[var(--color-graphite)] flex items-center gap-2">
-              <Zap className="h-4 w-4 text-[var(--color-amber)]" />
-              2. Status & Package Configuration
+            <CardTitle className="text-base font-bold text-[var(--color-graphite)]">
+              2. Status &amp; Package Configuration
             </CardTitle>
             <CardDescription className="text-xs">
               Change customer package tier, billing cycle, or connection status. Automated financial debit/credit adjustments will be posted to the ledger accordingly.

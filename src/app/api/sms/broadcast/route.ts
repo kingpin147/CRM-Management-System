@@ -2,6 +2,15 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/utils/supabase/server';
 import prisma from '@/lib/prisma';
 import { sendWhatsAppTemplate, formatWhatsAppPhone } from '@/lib/whatsapp';
+import { z } from 'zod';
+
+const broadcastSchema = z.object({
+  recipients: z.array(z.string()).min(1, 'Recipients array is required and cannot be empty.').max(1500, 'Maximum 1500 recipients per request.'),
+  templateName: z.string().trim().min(1).default('solar_promotional_offer'),
+  headerImage: z.string().url().optional().or(z.literal('')),
+  bodyParams: z.array(z.string()).optional().default([]),
+  campaignName: z.string().trim().max(150).optional().default('Marketing Campaign'),
+});
 
 export const maxDuration = 60; // Allow longer execution for bulk batches
 
@@ -43,18 +52,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const body = await request.json();
-    const {
-      recipients = [],
-      templateName = 'solar_promotional_offer',
-      headerImage,
-      bodyParams = [],
-      campaignName = 'Marketing Campaign'
-    } = body;
-
-    if (!Array.isArray(recipients) || recipients.length === 0) {
-      return NextResponse.json({ error: 'Recipients array is required and cannot be empty.' }, { status: 400 });
+    const rawBody = await request.json();
+    const parsed = broadcastSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || 'Invalid broadcast request payload.' },
+        { status: 400 }
+      );
     }
+
+    const {
+      recipients,
+      templateName,
+      headerImage,
+      bodyParams,
+      campaignName
+    } = parsed.data;
 
     // Format & deduplicate numbers
     const cleanNumbers: string[] = [];
@@ -118,7 +131,7 @@ export async function POST(request: NextRequest) {
   } catch (error: any) {
     console.error('Bulk broadcast API error:', error);
     return NextResponse.json(
-      { error: error.message || 'Internal server error while processing broadcast.' },
+      { error: 'Internal server error while processing broadcast.' },
       { status: 500 }
     );
   }

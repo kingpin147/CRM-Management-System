@@ -125,10 +125,7 @@ export function CustomerSearchForm({
       {/* 6-Field Search Card */}
       <Card className="shadow-sm border-line bg-white overflow-hidden">
         <SectionHeader>
-          <span className="flex items-center gap-2">
-            <Search className="h-4 w-4 text-[#F58220]" />
-            Customer Search
-          </span>
+          Customer Search
         </SectionHeader>
         <CardContent className="pt-6">
           <form onSubmit={(e) => { e.preventDefault(); handleSearch() }} className="space-y-6">
@@ -302,16 +299,16 @@ export function CustomerSearchForm({
           </CardHeader>
           <CardContent className="p-0">
             <Table>
-              <TableHeader className="bg-gray-50/80">
-                <TableRow>
-                  <TableHead className="font-bold text-xs">Customer ID</TableHead>
-                  <TableHead className="font-bold text-xs">CRF #</TableHead>
-                  <TableHead className="font-bold text-xs">Full Name</TableHead>
-                  <TableHead className="font-bold text-xs">Contact Number</TableHead>
-                  <TableHead className="font-bold text-xs">CNIC</TableHead>
-                  <TableHead className="font-bold text-xs">Customer Type</TableHead>
-                  <TableHead className="font-bold text-xs">Status</TableHead>
-                  <TableHead className="text-right font-bold text-xs">Action</TableHead>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>Customer ID</TableHead>
+                  <TableHead>CRF #</TableHead>
+                  <TableHead>Full Name</TableHead>
+                  <TableHead>Contact Number</TableHead>
+                  <TableHead>CNIC</TableHead>
+                  <TableHead>Customer Type</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -335,16 +332,16 @@ export function CustomerSearchForm({
                   </TableRow>
                 ) : (
                   results.map((c) => (
-                    <TableRow key={c.id} className="hover:bg-[var(--color-paper)]/40 transition-colors">
+                    <TableRow key={c.id}>
                       <TableCell className="font-mono text-xs font-semibold text-[var(--color-ink)]">
                         {c.customerCode?.replace(/\D/g, '') || c.customerCode}
                       </TableCell>
                       <TableCell className="font-mono text-xs font-medium text-[var(--color-graphite)]">
                         {c.crfNumber || (c.customerCode ? `CRF-${c.customerCode.replace(/\D/g, '')}` : '—')}
                       </TableCell>
-                      <TableCell className="font-medium text-xs text-[var(--color-ink)]">
+                      <TableCell className="font-bold text-xs text-slate-900">
                         {c.fullName}
-                        {c.email && <span className="block text-[11px] text-gray-400">{c.email}</span>}
+                        {c.email && <span className="block font-normal text-[11px] text-slate-400">{c.email}</span>}
                       </TableCell>
                       <TableCell className="text-xs">
                         <div>{c.contactNumber}</div>
@@ -354,7 +351,7 @@ export function CustomerSearchForm({
                       </TableCell>
                       <TableCell className="font-mono text-xs text-[var(--color-slate-custom)]">{c.cnic}</TableCell>
                       <TableCell className="text-xs">
-                        <Badge variant="outline" className="bg-white text-xs font-medium border-line">
+                        <Badge variant="outline" className="rounded-full bg-slate-50 text-slate-700 text-xs font-medium border-slate-200 px-2.5 py-0.5">
                           {c.customerType}
                         </Badge>
                       </TableCell>
@@ -362,25 +359,25 @@ export function CustomerSearchForm({
                         {(() => {
                           const st = c.status
                           let label = st?.replace(/_/g, ' ')
-                          let style = 'bg-slate-100 text-slate-800 border-slate-200 text-xs font-semibold'
+                          let style = 'rounded-full px-2.5 py-0.5 bg-slate-100 text-slate-700 border-slate-200 text-xs font-semibold'
                           if (st === 'SIGNUP_GENERATED') {
                             label = 'Pending on Sales'
-                            style = 'bg-amber-100 text-amber-950 border-amber-300 text-xs font-semibold'
+                            style = 'rounded-full px-2.5 py-0.5 bg-amber-50 text-amber-800 border-amber-200 text-xs font-semibold'
                           } else if (st === 'PENDING_PAYMENT_VERIFICATION') {
                             label = 'Pending for Payment Verification'
-                            style = 'bg-blue-100 text-blue-950 border-blue-300 text-xs font-semibold'
+                            style = 'rounded-full px-2.5 py-0.5 bg-blue-50 text-blue-800 border-blue-200 text-xs font-semibold'
                           } else if (st === 'PENDING_ACTIVATION') {
                             label = 'Pending for O&M'
-                            style = 'bg-sky-100 text-sky-950 border-sky-300 text-xs font-semibold'
+                            style = 'rounded-full px-2.5 py-0.5 bg-sky-50 text-sky-800 border-sky-200 text-xs font-semibold'
                           } else if (st === 'CONNECTION_ACTIVE') {
                             label = 'Active'
-                            style = 'bg-[#002868] text-white border-[#002868] text-xs font-semibold'
+                            style = 'rounded-full px-2.5 py-0.5 bg-emerald-50 text-emerald-700 border-emerald-200 text-xs font-semibold'
                           } else if (st === 'TEMPORARY_BLOCKED') {
                             label = 'Temporary Blocked'
-                            style = 'bg-amber-100 text-amber-900 border-amber-300 text-xs font-semibold'
+                            style = 'rounded-full px-2.5 py-0.5 bg-amber-50 text-amber-800 border-amber-200 text-xs font-semibold'
                           } else if (st === 'PERMANENT_DISCONNECTION') {
                             label = 'Terminated'
-                            style = 'bg-rose-100 text-rose-800 border-rose-200 text-xs font-semibold'
+                            style = 'rounded-full px-2.5 py-0.5 bg-rose-50 text-rose-700 border-rose-200 text-xs font-semibold'
                           }
                           return (
                             <Badge variant="outline" className={style}>
@@ -391,8 +388,14 @@ export function CustomerSearchForm({
                       </TableCell>
                       <TableCell className="text-right">
                         <Link href={`/dashboard/customers/${c.id}`}>
-                          <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-xs text-[var(--color-amber)] hover:text-[var(--color-ink)]">
-                            <Eye className="h-3.5 w-3.5" /> View Profile
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 rounded-full text-slate-500 hover:text-[#002868] hover:bg-slate-100 cursor-pointer"
+                            title="View Profile"
+                            aria-label="View Profile"
+                          >
+                            <Eye className="h-4 w-4" />
                           </Button>
                         </Link>
                       </TableCell>

@@ -139,7 +139,7 @@ export function GenerateInvoiceDialog({ customerId, packagePlan }: { customerId:
             <div className="p-3 bg-amber-50/80 border border-amber-200 rounded-xl flex items-center justify-between gap-3">
               <div>
                 <div className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
-                  <span>⚡ Mid-Month Billing Proration</span>
+                  <span>Mid-Month Billing Proration</span>
                   <span className="bg-amber-200/90 text-amber-900 text-[10px] px-2 py-0.5 rounded font-mono font-bold">
                     {proratedDays} Days ({proratedStartDateStr} to {proratedEndDateStr})
                   </span>

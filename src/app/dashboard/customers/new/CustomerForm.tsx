@@ -618,7 +618,7 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
             <div className="space-y-6 animate-reveal">
 
               <Card className="shadow-sm border-line bg-white overflow-hidden">
-                <SectionHeader leftAction={<Users className="h-4 w-4 text-[#F58220]" />}>
+                <SectionHeader>
                   1. Customer Details
                 </SectionHeader>
                 <CardContent className="p-6 space-y-6">
@@ -1230,8 +1230,7 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                     </div>
 
                     {/* Informational On-Boarding policy reminder banner */}
-                    <div className="pt-2 border-t border-amber-200/60 flex items-center gap-2 text-[11px] text-amber-900">
-                      <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                    <div className="pt-2 border-t border-amber-200/60 text-[11px] text-amber-900">
                       <span>
                         <strong>On-Boarding Policy:</strong> PKR 3,000/- on sign up (applicable to all packages, not waived on Yearly) + 5% sales tax (PKR 150) = <strong>Total On-Boarding: PKR 3,150</strong>.
                       </span>

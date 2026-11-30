@@ -113,7 +113,7 @@ export function TicketForm({ customers }: { customers: { id: string, fullName: s
                     onSelectCustomer={(selectedId) => {
                       field.onChange(selectedId)
                     }}
-                    placeholder="Search and select customer by Name, ID (9484), Phone, CRF #, CNIC..."
+                    placeholder="Search and select customer by Name, ID (e.g. 101), Phone, CRF #, CNIC..."
                   />
                 </FormControl>
                 {field.value && (

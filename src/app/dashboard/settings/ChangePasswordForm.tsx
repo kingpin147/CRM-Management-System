@@ -33,8 +33,7 @@ export function ChangePasswordForm() {
   return (
     <Card className="shadow-sm border-line">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-lg font-bold text-[var(--color-graphite)]">
-          <KeyRound className="w-5 h-5 text-[var(--color-amber)]" />
+        <CardTitle className="text-lg font-bold text-[var(--color-graphite)]">
           Change Password
         </CardTitle>
         <CardDescription>Update your account password. You will need your current password to make changes.</CardDescription>

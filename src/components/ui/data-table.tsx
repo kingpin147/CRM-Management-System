@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/table'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Search, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react'
 
 interface DataTableProps<TData extends Record<string, any>> {
   columns: ColumnDef<any, TData, any>[]
@@ -89,27 +90,45 @@ export function DataTable<TData extends Record<string, any>>({
   return (
     <div className="min-w-0 w-full">
       <div className="flex items-center py-4">
-        <Input
-          placeholder={searchPlaceholder}
-          value={searchValue}
-          onChange={(event) => setSearchValue(event.target.value)}
-          className="max-w-sm border-[var(--color-line)] focus-visible:ring-[var(--color-amber)]"
-        />
+        <div className="relative w-full sm:w-80 md:w-96">
+          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <Input
+            placeholder={searchPlaceholder}
+            value={searchValue}
+            onChange={(event) => setSearchValue(event.target.value)}
+            className="w-full pl-9 h-10 rounded-lg border-slate-200 bg-white text-sm shadow-2xs focus-visible:ring-[var(--color-amber)]"
+          />
+        </div>
       </div>
-      <div className="rounded-md border border-[var(--color-line)] bg-white overflow-x-auto shadow-sm">
+      <div className="rounded-lg border border-slate-200/80 bg-white overflow-x-auto shadow-xs">
         <Table>
-          <TableHeader className="bg-[var(--color-paper)]">
+          <TableHeader className="bg-slate-50/90">
             {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
+              <TableRow key={headerGroup.id} className="hover:bg-transparent border-slate-200/80">
                 {headerGroup.headers.map((header) => {
+                  const canSort = header.column.getCanSort?.()
+                  const sorted = header.column.getIsSorted?.()
+                  const headerDef = header.column.columnDef.header
                   return (
-                    <TableHead key={header.id} className="text-[var(--color-graphite)] font-semibold">
-                      {header.isPlaceholder
-                        ? null
-                        : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext()
+                    <TableHead key={header.id} className="text-slate-700 font-semibold">
+                      {header.isPlaceholder ? null : canSort && typeof headerDef === 'string' ? (
+                        <button
+                          type="button"
+                          onClick={header.column.getToggleSortingHandler?.()}
+                          className="inline-flex items-center gap-1.5 hover:text-[#002868] transition-colors cursor-pointer select-none"
+                        >
+                          <span>{headerDef}</span>
+                          {sorted === 'asc' ? (
+                            <ArrowUp className="h-3.5 w-3.5 text-blue-600" />
+                          ) : sorted === 'desc' ? (
+                            <ArrowDown className="h-3.5 w-3.5 text-blue-600" />
+                          ) : (
+                            <ArrowUpDown className="h-3.5 w-3.5 text-blue-500/80" />
                           )}
+                        </button>
+                      ) : (
+                        flexRender(headerDef, header.getContext())
+                      )}
                     </TableHead>
                   )
                 })}
@@ -121,8 +140,7 @@ export function DataTable<TData extends Record<string, any>>({
               table.getRowModel().rows.map((row) => (
                 <TableRow
                   key={row.id}
-                  data-state={row.getIsSelected?.() && "selected"}
-                  className="hover:bg-[var(--color-paper)]/50"
+                  data-state={row.getIsSelected?.() ? "selected" : undefined}
                 >
                   {(row.getVisibleCells?.() ?? row.getAllCells?.() ?? []).map((cell: any) => (
                     <TableCell key={cell.id}>
