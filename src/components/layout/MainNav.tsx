@@ -25,6 +25,11 @@ export function MainNav({
   onItemClick?: () => void;
 }) {
   const pathname = usePathname()
+  const [openMobileMenu, setOpenMobileMenu] = React.useState<string | null>(null)
+
+  const toggleMobileMenu = (key: string) => {
+    setOpenMobileMenu((prev) => (prev === key ? null : key))
+  }
 
   const isActive = (path: string) => {
     if (path === '/dashboard/customers') {
@@ -49,10 +54,10 @@ export function MainNav({
   }
 
   const linkClass = (path: string) => {
-    const base = "flex items-center text-xs xl:text-xs 2xl:text-sm font-semibold rounded-md transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer"
+    const base = "flex items-center text-xs xl:text-xs 2xl:text-sm font-semibold rounded-md transition-all duration-200 shrink-0 cursor-pointer"
     const layout = orientation === 'horizontal' 
-      ? "px-1.5 py-1.5 lg:px-2 lg:py-1.5 xl:px-2 xl:py-1.5" 
-      : "px-3 py-2 text-xs w-full block"
+      ? "px-1.5 py-1.5 lg:px-2 lg:py-1.5 xl:px-2 xl:py-1.5 whitespace-nowrap" 
+      : "px-3 py-2 text-xs w-full block whitespace-normal leading-snug"
 
     if (isActive(path)) {
       return `${base} ${layout} bg-[var(--color-amber)]/15 text-[var(--color-ink)] font-semibold shadow-2xs`
@@ -342,89 +347,114 @@ export function MainNav({
     )
   }
 
-  // Mobile / Vertical Orientation
-  return (
-    <div className="space-y-4">
-      <div>
-        <p className="px-3 text-xs font-bold text-[var(--color-slate-custom)] uppercase tracking-wider mb-1">Customers</p>
-        <div className="space-y-0.5">
-          <Link href="/dashboard/customers" className={linkClass('/dashboard/customers')} onClick={onItemClick}>
-            <span className="font-semibold">Customer Search</span>
-          </Link>
-        </div>
+  // Mobile / Vertical Orientation (Compact collapsible sub-menu dropdowns)
+  const renderMobileGroup = (
+    key: string,
+    label: string,
+    active: boolean,
+    children: React.ReactNode
+  ) => {
+    const isOpen = openMobileMenu === key
+    return (
+      <div className="space-y-0.5">
+        <button
+          type="button"
+          onClick={() => toggleMobileMenu(key)}
+          className={triggerClass(active || isOpen)}
+          aria-expanded={isOpen}
+        >
+          <span>{label}</span>
+          <ChevronDown
+            className={`h-3.5 w-3.5 opacity-70 shrink-0 transition-transform duration-200 ${
+              isOpen ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
+        {isOpen && (
+          <div className="ml-3 pl-2.5 border-l border-slate-200 space-y-0.5 py-1">
+            {children}
+          </div>
+        )}
       </div>
+    )
+  }
 
-      <div>
-        <p className="px-3 text-xs font-bold text-[var(--color-slate-custom)] uppercase tracking-wider mb-1">
-          Sales Operations
-        </p>
-        <div className="space-y-0.5">
-          <Link href="/dashboard/sales/leads" className={linkClass('/dashboard/sales/leads')} onClick={onItemClick}>
-            Sales Lead Create
-          </Link>
-          <Link href="/dashboard/customers/new" className={linkClass('/dashboard/customers/new')} onClick={onItemClick}>
-            Create Sales
-          </Link>
-          {canViewApproval && (
-            <Link href="/dashboard/sales/pending" className={linkClass('/dashboard/sales/pending')} onClick={onItemClick}>
-              Manager Approval
+  return (
+    <div className="font-sans space-y-1">
+      <Link href="/dashboard/customers" className={linkClass('/dashboard/customers')} onClick={onItemClick}>
+        <span>Customer Search</span>
+      </Link>
+
+      {(isSalesExec || canViewApproval || isSuperAdmin || isSalesManager) &&
+        renderMobileGroup(
+          'sales',
+          'Sales',
+          pathname.startsWith('/dashboard/sales') || pathname === '/dashboard/customers/new',
+          <>
+            <Link href="/dashboard/sales/leads" className={linkClass('/dashboard/sales/leads')} onClick={onItemClick}>
+              Sales Lead Create
             </Link>
-          )}
-          <Link href="/dashboard/installer/jobs?view=new-jobs" className={linkClass('/dashboard/installer/jobs?view=new-jobs')} onClick={onItemClick}>
-            Assigned Jobs (New Signups)
-          </Link>
-        </div>
-      </div>
+            <Link href="/dashboard/customers/new" className={linkClass('/dashboard/customers/new')} onClick={onItemClick}>
+              Create Sales
+            </Link>
+            {canViewApproval && (
+              <Link href="/dashboard/sales/pending" className={linkClass('/dashboard/sales/pending')} onClick={onItemClick}>
+                Manager Approval
+              </Link>
+            )}
+            <Link href="/dashboard/installer/jobs?view=new-jobs" className={linkClass('/dashboard/installer/jobs?view=new-jobs')} onClick={onItemClick}>
+              Assigned Jobs (New Signups)
+            </Link>
+          </>
+        )}
 
       {canViewSystemAudits && (
-        <div>
-          <p className="px-3 text-xs font-bold text-[var(--color-slate-custom)] uppercase tracking-wider mb-1">
-            System Audits &amp; Operations
-          </p>
-          <div className="space-y-0.5">
-            <Link href="/dashboard/installer/jobs?view=audits" className={linkClass('/dashboard/installer/jobs?view=audits')} onClick={onItemClick}>
-              <span className="font-semibold">Recurring System Audits Queue</span>
-            </Link>
-          </div>
-        </div>
+        <Link href="/dashboard/installer/jobs?view=audits" className={linkClass('/dashboard/installer/jobs?view=audits')} onClick={onItemClick}>
+          <span>System Audits</span>
+        </Link>
       )}
 
-      {canViewBilling && (
-        <div>
-          <p className="px-3 text-xs font-bold text-[var(--color-slate-custom)] uppercase tracking-wider mb-1">Billing & CPM</p>
-          <div className="space-y-0.5">
+      {canViewBilling &&
+        renderMobileGroup(
+          'billing',
+          'Billing & CPM',
+          pathname.startsWith('/dashboard/billing-cpm'),
+          <>
             <Link href="/dashboard/billing-cpm?tab=package-status" className={linkClass('/dashboard/billing-cpm?tab=package-status')} onClick={onItemClick}>
-              Package & Status Change
+              Package &amp; Status Change
             </Link>
             <Link href="/dashboard/billing-cpm?tab=debit-credit" className={linkClass('/dashboard/billing-cpm?tab=debit-credit')} onClick={onItemClick}>
               Debit / Credit Notes
             </Link>
             <Link href="/dashboard/billing-cpm?tab=payments" className={linkClass('/dashboard/billing-cpm?tab=payments')} onClick={onItemClick}>
-              Payment Entry & Approval
+              Payment Entry &amp; Approval
             </Link>
             <Link href="/dashboard/billing-cpm?tab=bulk-status" className={linkClass('/dashboard/billing-cpm?tab=bulk-status')} onClick={onItemClick}>
               Bulk Status Change
             </Link>
-          </div>
-        </div>
-      )}
+          </>
+        )}
 
-      <div>
-        <p className="px-3 text-xs font-bold text-[var(--color-slate-custom)] uppercase tracking-wider mb-1">Complaint Management</p>
-        <div className="space-y-0.5">
+      {renderMobileGroup(
+        'complaints',
+        'Complaints',
+        pathname.startsWith('/dashboard/tickets'),
+        <>
           <Link href="/dashboard/tickets?status=PENDING" className={linkClass('/dashboard/tickets?status=PENDING')} onClick={onItemClick}>
             Pending Complaints
           </Link>
           <Link href="/dashboard/tickets" className={linkClass('/dashboard/tickets')} onClick={onItemClick}>
-            All Tickets & Support
+            All Tickets &amp; Support
           </Link>
-        </div>
-      </div>
+        </>
+      )}
 
-      {canViewReports && (
-        <div>
-          <p className="px-3 text-xs font-bold text-[var(--color-slate-custom)] uppercase tracking-wider mb-1">Reports</p>
-          <div className="space-y-0.5">
+      {canViewReports &&
+        renderMobileGroup(
+          'reports',
+          'Reports',
+          pathname.startsWith('/dashboard/reports'),
+          <>
             <Link href="/dashboard/reports?view=status" className={linkClass('/dashboard/reports?view=status')} onClick={onItemClick}>
               Customer Status Report
             </Link>
@@ -462,45 +492,28 @@ export function MainNav({
                 </Link>
               </>
             )}
-          </div>
-        </div>
-      )}
+          </>
+        )}
 
       {canViewManagementDashboard && (
-        <div>
-          <p className="px-3 text-xs font-bold text-[var(--color-slate-custom)] uppercase tracking-wider mb-1">Executive</p>
-          <div className="space-y-0.5">
-            <Link href="/dashboard/management-dashboard" className={linkClass('/dashboard/management-dashboard')} onClick={onItemClick}>
-              <span className="font-semibold">Management Dashboard</span>
-            </Link>
-          </div>
-        </div>
+        <Link href="/dashboard/management-dashboard" className={linkClass('/dashboard/management-dashboard')} onClick={onItemClick}>
+          <span>Management Dashboard</span>
+        </Link>
       )}
 
       {canViewAdmin && (
-        <div>
-          <p className="px-3 text-xs font-bold text-[var(--color-slate-custom)] uppercase tracking-wider mb-1">Management</p>
-          <div className="space-y-0.5">
-            <Link href="/dashboard/admin" className={linkClass('/dashboard/admin')} onClick={onItemClick}>
-              <span className="font-semibold">User Roles</span>
-            </Link>
-          </div>
-        </div>
+        <Link href="/dashboard/admin" className={linkClass('/dashboard/admin')} onClick={onItemClick}>
+          <span>User Roles</span>
+        </Link>
       )}
 
       {canViewSMS && (
-        <div>
-          <p className="px-3 text-xs font-bold text-[var(--color-slate-custom)] uppercase tracking-wider mb-1">Communications</p>
-          <div className="space-y-0.5">
-            <Link href="/dashboard/sms" className={linkClass('/dashboard/sms')} onClick={onItemClick}>
-              <span className="font-semibold">Broadcast &amp; SMS</span>
-            </Link>
-          </div>
-        </div>
+        <Link href="/dashboard/sms" className={linkClass('/dashboard/sms')} onClick={onItemClick}>
+          <span>Broadcast &amp; SMS</span>
+        </Link>
       )}
 
-      <div>
-        <p className="px-3 text-xs font-bold text-[var(--color-slate-custom)] uppercase tracking-wider mb-1">Account</p>
+      <div className="pt-2 mt-2 border-t border-slate-100">
         <Link href="/dashboard/settings" className={linkClass('/dashboard/settings')} onClick={onItemClick}>
           Settings
         </Link>
