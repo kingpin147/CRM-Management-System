@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
@@ -572,7 +573,7 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
   const AUDIT_STATUSES = ['Excellent', 'Good', 'Fair', 'Service Required', 'Replacement Required', 'None']
 
   return (
-    <div className="space-y-6 relative">
+    <div className="font-sans space-y-6 relative">
       {/* Full-Screen Loading & Processing Overlay Modal */}
       {(uploading || form.formState.isSubmitting) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
@@ -617,11 +618,14 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
           {activeTab === 1 && (
             <div className="space-y-6 animate-reveal">
 
-              <Card className="shadow-sm border-line bg-white overflow-hidden">
-                <SectionHeader>
-                  1. Customer Details
-                </SectionHeader>
+              <Card className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
                 <CardContent className="p-6 space-y-6">
+                  <div className="border-b border-slate-100 pb-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs bg-[#0F2942] text-white shrink-0">1</div>
+                      <h2 className="text-base font-bold text-[#0F2942]">Customer Details</h2>
+                    </div>
+                  </div>
                   <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
                     {/* Customer Name */}
                     <FormField
@@ -671,7 +675,7 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                           <FormLabel className="text-xs font-semibold">Customer Type *</FormLabel>
                           <Select onValueChange={field.onChange} value={field.value || ''}>
                             <FormControl>
-                              <SelectTrigger className={`h-10 text-xs ${fieldState.error ? 'border-red-500 ring-2 ring-red-200 bg-red-50/20' : ''}`}>
+                              <SelectTrigger className={`w-full h-10 rounded-lg border-slate-200 text-sm font-sans ${fieldState.error ? 'border-red-500 ring-2 ring-red-200 bg-red-50/20' : ''}`}>
                                 <SelectValue placeholder="Select Customer Type..." />
                               </SelectTrigger>
                             </FormControl>
@@ -834,7 +838,7 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                             <Input
                               placeholder="e.g. 31.4707, 74.4101 or Maps Link"
                               {...field}
-                              className="h-10 text-xs font-mono bg-white border-amber-300 focus-visible:ring-amber-500"
+                              className="h-10 text-sm font-sans bg-white border-slate-200 rounded-lg focus-visible:border-[#0F2942] focus-visible:ring-2 focus-visible:ring-[#0F2942]/10"
                             />
                           </FormControl>
                         </FormItem>
@@ -916,10 +920,10 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
 
                     {/* Identity & Verification Documents (CNIC / NTN) */}
                     <div className="md:col-span-4 space-y-3 pt-2">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-t border-line pt-3">
-                        <span className="text-xs font-bold text-gray-800 uppercase tracking-wider">Identity & Verification Documents</span>
-                        <span className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md font-medium">
-                          Note: If NTN registration document is attached for companies, CNIC snapshots are optional.
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-t border-slate-100 pt-4">
+                        <span className="text-xs font-semibold text-[#0F2942] uppercase tracking-wider">Identity &amp; Verification Documents</span>
+                        <span className="text-[11px] text-slate-500 font-medium">
+                          Optional if NTN registration document is attached for companies
                         </span>
                       </div>
 
@@ -954,14 +958,12 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
               </Card>
 
               {/* ── Section 2: Package Details ── */}
-              <Card className="shadow-sm border-line bg-white">
+              <Card className="bg-white border border-slate-200 rounded-xl shadow-sm">
                 <CardContent className="p-6 space-y-6">
-                  <div className="border-b border-line pb-3">
+                  <div className="border-b border-slate-100 pb-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs bg-amber-100 text-amber-900">2</div>
-                      <div>
-                        <h2 className="text-lg font-bold text-[var(--color-graphite)]">Package Details</h2>
-                      </div>
+                      <div className="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs bg-[#0F2942] text-white shrink-0">2</div>
+                      <h2 className="text-base font-bold text-[#0F2942]">Package Details</h2>
                     </div>
                   </div>
 
@@ -984,7 +986,7 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                             value={field.value || ''}
                           >
                             <FormControl>
-                              <SelectTrigger className={`h-10 text-xs ${fieldState.error ? 'border-red-500 ring-2 ring-red-200 bg-red-50/20' : ''}`}>
+                              <SelectTrigger className={`w-full h-10 rounded-lg border-slate-200 text-sm font-sans ${fieldState.error ? 'border-red-500 ring-2 ring-red-200 bg-red-50/20' : ''}`}>
                                 <SelectValue placeholder="Select System Capacity..." />
                               </SelectTrigger>
                             </FormControl>
@@ -1056,7 +1058,7 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                           <FormLabel className="text-xs font-semibold">Package *</FormLabel>
                           <Select onValueChange={field.onChange} value={field.value || ''}>
                             <FormControl>
-                              <SelectTrigger className={`h-10 text-xs ${fieldState.error ? 'border-red-500 ring-2 ring-red-200 bg-red-50/20' : ''}`}>
+                              <SelectTrigger className={`w-full h-10 rounded-lg border-slate-200 text-sm font-sans ${fieldState.error ? 'border-red-500 ring-2 ring-red-200 bg-red-50/20' : ''}`}>
                                 <SelectValue placeholder="Select Package Tier..." />
                               </SelectTrigger>
                             </FormControl>
@@ -1080,7 +1082,7 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                           <FormLabel className="text-xs font-semibold">Billing Type *</FormLabel>
                           <Select onValueChange={field.onChange} value={field.value || ''}>
                             <FormControl>
-                              <SelectTrigger className={`h-10 text-xs ${fieldState.error ? 'border-red-500 ring-2 ring-red-200 bg-red-50/20' : ''}`}>
+                              <SelectTrigger className={`w-full h-10 rounded-lg border-slate-200 text-sm font-sans ${fieldState.error ? 'border-red-500 ring-2 ring-red-200 bg-red-50/20' : ''}`}>
                                 <SelectValue placeholder="Select Billing Type..." />
                               </SelectTrigger>
                             </FormControl>
@@ -1106,7 +1108,7 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                           <FormLabel className="text-xs font-semibold">Monitoring Time *</FormLabel>
                           <Select onValueChange={field.onChange} value={field.value || ''}>
                             <FormControl>
-                              <SelectTrigger className={`h-10 text-xs ${fieldState.error ? 'border-red-500 ring-2 ring-red-200 bg-red-50/20' : ''}`}>
+                              <SelectTrigger className={`w-full h-10 rounded-lg border-slate-200 text-sm font-sans ${fieldState.error ? 'border-red-500 ring-2 ring-red-200 bg-red-50/20' : ''}`}>
                                 <SelectValue placeholder="Select Monitoring Coverage..." />
                               </SelectTrigger>
                             </FormControl>
@@ -1174,72 +1176,74 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                   )}
 
                   {/* Package Calculation Breakdown with On-Boarding Charges Breakdown */}
-                  <div className="bg-amber-50/50 p-5 rounded-xl border border-amber-200/80 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-xs font-bold text-amber-950 uppercase tracking-wider">Package Calculation Breakdown</h3>
-                      <span className="text-[11px] font-medium text-amber-900">5% Sales Tax Shown Separately (Subscription &amp; On-Boarding)</span>
+                  <div className="bg-slate-50/90 p-4 rounded-xl border border-slate-200/80 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                      <h3 className="text-xs font-semibold text-[#0F2942] uppercase tracking-wider">Package Calculation Breakdown</h3>
+                      <span className="text-[11px] font-medium text-slate-500">5% Sales Tax Shown Separately (Subscription &amp; On-Boarding)</span>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 text-xs pt-1">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 text-xs pt-1 tabular-nums">
                       <div>
-                        <span className="text-gray-500 block">Base Subscription</span>
-                        <span className="font-mono font-bold text-gray-800">PKR {Math.round(priceAfterDiscount).toLocaleString()}</span>
+                        <span className="text-slate-500 block">Base Subscription</span>
+                        <span className="font-semibold text-slate-900">PKR {Math.round(priceAfterDiscount).toLocaleString()}</span>
                       </div>
                       <div>
-                        <span className="text-gray-500 block">Applied Discount</span>
-                        <span className="font-bold text-amber-800">{discountPct}%</span>
+                        <span className="text-slate-500 block">Applied Discount</span>
+                        <span className="font-semibold text-[#D97706]">{discountPct}%</span>
                       </div>
                       <div>
-                        <span className="text-gray-500 block">Sub. Sales Tax (5%)</span>
-                        <span className="font-mono font-bold text-gray-800">PKR {Math.round(subscriptionSalesTax).toLocaleString()}</span>
-                        <span className="text-[10px] text-gray-400 block">(on subscription)</span>
+                        <span className="text-slate-500 block">Sub. Sales Tax (5%)</span>
+                        <span className="font-semibold text-slate-900">PKR {Math.round(subscriptionSalesTax).toLocaleString()}</span>
+                        <span className="text-[10px] text-slate-400 block">(on subscription)</span>
                       </div>
                       <div>
-                        <span className="text-gray-500 block">On-Boarding Fee</span>
+                        <span className="text-slate-500 block">On-Boarding Fee</span>
                         <div className="flex items-center gap-1.5 mt-0.5">
                           {isOnboardingWaived ? (
-                            <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-300 text-[10px] font-bold px-1.5 py-0">
+                            <Badge variant="outline" className="bg-emerald-50 text-[#059669] border-emerald-200 text-[10px] font-semibold px-1.5 py-0">
                               <Check className="w-3 h-3 mr-0.5" /> Waived (PKR 0)
                             </Badge>
                           ) : (
-                            <span className="font-mono font-bold text-gray-900">PKR {onboardingFee.toLocaleString()}</span>
+                            <span className="font-semibold text-slate-900">PKR {onboardingFee.toLocaleString()}</span>
                           )}
                         </div>
-                        <span className="text-[10px] text-gray-400 block">(without tax)</span>
+                        <span className="text-[10px] text-slate-400 block">(without tax)</span>
                       </div>
                       <div>
-                        <span className="text-gray-500 block">On-Boarding Tax (5%)</span>
+                        <span className="text-slate-500 block">On-Boarding Tax (5%)</span>
                         <div className="flex items-center gap-1.5 mt-0.5">
                           {isOnboardingWaived ? (
-                            <span className="font-mono font-bold text-gray-500">PKR 0</span>
+                            <span className="font-semibold text-slate-400">PKR 0</span>
                           ) : (
-                            <span className="font-mono font-bold text-amber-900">PKR {Math.round(onboardingSalesTax).toLocaleString()}</span>
+                            <span className="font-semibold text-slate-900">PKR {Math.round(onboardingSalesTax).toLocaleString()}</span>
                           )}
                         </div>
-                        <span className="text-[10px] text-gray-400 block">
+                        <span className="text-[10px] text-slate-400 block">
                           {isOnboardingWaived ? '(waived)' : '(5% of PKR 3,000)'}
                         </span>
                       </div>
                       <div>
-                        <span className="text-gray-500 block font-semibold text-gray-700">Total Package Amount</span>
-                        <span className="font-mono font-extrabold text-[var(--color-ink)] text-sm">
+                        <span className="text-slate-700 block font-semibold">Total Package Amount</span>
+                        <span className="font-bold text-[#0F2942] text-sm block mt-0.5">
                           PKR {Math.round(grandTotal).toLocaleString()}
                         </span>
-                        <span className="text-[10px] text-emerald-700 font-medium block">All taxes included</span>
+                        <span className="inline-block mt-1 text-[10px] text-[#0F2942] bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded font-medium">
+                          All taxes included
+                        </span>
                       </div>
                     </div>
 
                     {/* Informational On-Boarding policy reminder banner */}
-                    <div className="pt-2 border-t border-amber-200/60 text-[11px] text-amber-900">
+                    <div className="pt-2.5 border-t border-slate-200/80 text-[11px] text-slate-500">
                       <span>
-                        <strong>On-Boarding Policy:</strong> PKR 3,000/- on sign up (applicable to all packages, not waived on Yearly) + 5% sales tax (PKR 150) = <strong>Total On-Boarding: PKR 3,150</strong>.
+                        <strong className="text-slate-700">On-Boarding Policy:</strong> PKR 3,000/- on sign up (applicable to all packages, not waived on Yearly) + 5% sales tax (PKR 150) = <strong className="text-slate-700">Total On-Boarding: PKR 3,150</strong>.
                       </span>
                     </div>
                   </div>
 
                   {/* Payment Entry Section */}
-                  <div className="bg-white/90 p-4 rounded-xl border border-slate-200 shadow-2xs space-y-3">
-                    <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Payment Entry</h3>
+                  <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-3">
+                    <h3 className="text-xs font-semibold text-[#0F2942] uppercase tracking-wider">Payment Entry</h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                       {/* Amount */}
                       <FormField
@@ -1248,7 +1252,7 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel className="text-xs font-semibold">Amount (PKR)</FormLabel>
-                            <FormControl><Input type="number" placeholder="0" {...field} className="h-10 text-xs font-mono font-bold text-amber-800" /></FormControl>
+                            <FormControl><Input type="number" placeholder="0" {...field} className="h-10 rounded-lg border-slate-200 text-sm font-sans tabular-nums font-semibold text-slate-900" /></FormControl>
                           </FormItem>
                         )}
                       />
@@ -1262,7 +1266,7 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                             <FormLabel className="text-xs font-semibold">Payment Mode</FormLabel>
                             <Select onValueChange={field.onChange} value={field.value || ''}>
                               <FormControl>
-                                <SelectTrigger className="h-10 text-xs">
+                                <SelectTrigger className="w-full h-10 rounded-lg border-slate-200 text-sm font-sans">
                                   <SelectValue placeholder="Select Payment Mode..." />
                                 </SelectTrigger>
                               </FormControl>
@@ -1311,7 +1315,7 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                               value={field.value || 'none'}
                             >
                               <FormControl>
-                                <SelectTrigger className="h-10 text-xs">
+                                <SelectTrigger className="w-full h-10 rounded-lg border-slate-200 text-sm font-sans">
                                   <SelectValue placeholder="Select Account Executive">
                                     {field.value === 'none' || !field.value
                                       ? 'Unassigned / Direct'
@@ -1347,11 +1351,20 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
               </Card>
 
               {/* Submission Option */}
-              <div className="flex items-center justify-end pt-2">
+              <div className="flex items-center justify-end gap-3 pt-2">
+                <Link href="/dashboard/customers">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-10 px-4 text-xs font-medium text-slate-700 border-slate-200 bg-white hover:bg-slate-50 rounded-lg"
+                  >
+                    Cancel
+                  </Button>
+                </Link>
                 <Button
                   type="submit"
                   disabled={uploading || form.formState.isSubmitting}
-                  className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs gap-2 px-8 py-3 h-11 shadow-md cursor-pointer"
+                  className="w-full sm:w-auto bg-[#0F2942] hover:bg-[#0F2942]/90 text-white font-medium text-xs gap-2 px-5 py-2.5 h-10 rounded-lg shadow-sm cursor-pointer"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   Submit Sale for Sales Manager Approval

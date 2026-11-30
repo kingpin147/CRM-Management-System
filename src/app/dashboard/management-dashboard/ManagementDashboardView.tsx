@@ -1,11 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { Card, CardContent } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { LayoutDashboard, Calendar, RefreshCw, TrendingUp, DollarSign, AlertCircle, Building2, CheckCircle2 } from 'lucide-react'
 
 interface ManagementDashboardViewProps {
   initialCustomers: any[]
@@ -262,247 +258,263 @@ export function ManagementDashboardView({
     return val.toLocaleString('en-US')
   }
 
+  const zeroOrTone = (val: number, activeClass: string) =>
+    val === 0 ? 'text-slate-400' : activeClass
+
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Top Filter Bar matching Screenshot 1 */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
-        <div className="flex items-center gap-3">
-          <span className="text-sm font-bold text-slate-800">Filter</span>
-          <div className="inline-flex rounded-lg border border-slate-300 p-1 bg-slate-50">
-            <button
-              type="button"
-              onClick={() => setPeriod('MTD')}
-              className={`px-4 py-1.5 text-xs font-bold rounded-md transition-all ${
-                period === 'MTD'
-                  ? 'bg-[#002868] text-white shadow-xs'
-                  : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200/60'
-              }`}
-            >
-              Month to date
-            </button>
-            <button
-              type="button"
-              onClick={() => setPeriod('YTD')}
-              className={`px-4 py-1.5 text-xs font-bold rounded-md transition-all ${
-                period === 'YTD'
-                  ? 'bg-[#002868] text-white shadow-xs'
-                  : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200/60'
-              }`}
-            >
-              Year to date
-            </button>
-          </div>
+    <div className="font-sans space-y-6 max-w-7xl mx-auto">
+      {/* Unified Top Bar: Title + Segmented Period Toggle */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">
+            Management Dashboard
+          </h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Active View: <span className="font-medium text-slate-700">{period === 'MTD' ? 'Month to date (MTD)' : 'Year to date (YTD)'}</span>
+          </p>
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-slate-600 font-medium">
-          <Calendar className="w-4 h-4 text-amber-500" />
-          <span>
-            Active View: <strong>{period === 'MTD' ? 'Month to date (MTD)' : 'Year to date (YTD)'}</strong>
-          </span>
+        <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100/80 p-1 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setPeriod('MTD')}
+            className={`px-3.5 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
+              period === 'MTD'
+                ? 'bg-[#0F2942] text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Month to date
+          </button>
+          <button
+            type="button"
+            onClick={() => setPeriod('YTD')}
+            className={`px-3.5 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
+              period === 'YTD'
+                ? 'bg-[#0F2942] text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Year to date
+          </button>
         </div>
       </div>
 
-      {/* Main Dashboard Container */}
-      <div className="border-2 border-[#002868] rounded-xl overflow-hidden bg-white shadow-md">
-        {/* Title Header */}
-        <div className="bg-[#002868] text-white py-2.5 px-4 text-center font-bold text-base tracking-wide border-b-2 border-[#002868]">
-          Management Dashboard
+      {/* Top Row: Sales & Billing Bento KPI Cards */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <MetricOverviewCard
+          title="Sales"
+          countLabel="No. of Sign-ups"
+          countValue={salesMetrics.noOfSignups}
+          amountPayable={salesMetrics.amountPayable}
+          collection={salesMetrics.collection}
+          balance={salesMetrics.balance}
+          collectionPct={salesMetrics.collectionPct}
+          formatNumber={formatNumber}
+        />
+        <MetricOverviewCard
+          title="Billing & Accounts Receivable"
+          countLabel="No. of Houses"
+          countValue={billingMetrics.noOfHouses}
+          amountPayable={billingMetrics.amountPayable}
+          collection={billingMetrics.collection}
+          balance={billingMetrics.balance}
+          collectionPct={billingMetrics.collectionPct}
+          formatNumber={formatNumber}
+        />
+      </div>
+
+      {/* Bottom Row: Complaint Details & Revenue Summary */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* 3. COMPLAINT DETAILS CARD (7 cols) */}
+        <div className="lg:col-span-7 bg-white border border-slate-200 border-t-2 border-t-[#0F2942] rounded-xl shadow-sm overflow-hidden">
+          <div className="px-5 pt-4 pb-3 border-b border-slate-100">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#0F2942]">
+              Complaint Details
+            </h2>
+          </div>
+          <Table>
+            <TableHeader className="bg-slate-50/80 border-b border-slate-100">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="font-semibold text-xs text-slate-600 px-5 py-3">Department</TableHead>
+                <TableHead className="font-semibold text-xs text-slate-600 text-right px-4 py-3">No. of Tickets</TableHead>
+                <TableHead className="font-semibold text-xs text-slate-600 text-right px-4 py-3">Resolved</TableHead>
+                <TableHead className="font-semibold text-xs text-slate-600 text-right px-4 py-3">On Hold</TableHead>
+                <TableHead className="font-semibold text-xs text-slate-600 text-right px-4 py-3">Closed</TableHead>
+                <TableHead className="font-semibold text-xs text-slate-600 text-right px-5 py-3">Pending Tickets</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100">
+              {complaintMetrics.stats.map((row) => (
+                <TableRow key={row.department} className="hover:bg-slate-50/60 border-0 text-xs">
+                  <TableCell className="font-medium text-slate-800 px-5 py-3">
+                    {row.department}
+                  </TableCell>
+                  <TableCell className={`text-right tabular-nums font-semibold px-4 py-3 ${zeroOrTone(row.noOfTickets, 'text-[#0F2942]')}`}>
+                    {formatNumber(row.noOfTickets)}
+                  </TableCell>
+                  <TableCell className={`text-right tabular-nums font-semibold px-4 py-3 ${zeroOrTone(row.resolved, 'text-emerald-700')}`}>
+                    {formatNumber(row.resolved)}
+                  </TableCell>
+                  <TableCell className={`text-right tabular-nums font-semibold px-4 py-3 ${zeroOrTone(row.onHold, 'text-slate-700')}`}>
+                    {formatNumber(row.onHold)}
+                  </TableCell>
+                  <TableCell className={`text-right tabular-nums font-semibold px-4 py-3 ${zeroOrTone(row.closed, 'text-slate-700')}`}>
+                    {formatNumber(row.closed)}
+                  </TableCell>
+                  <TableCell className={`text-right tabular-nums font-semibold px-5 py-3 ${zeroOrTone(row.pending, 'text-amber-700')}`}>
+                    {formatNumber(row.pending)}
+                  </TableCell>
+                </TableRow>
+              ))}
+
+              {/* Total Row */}
+              <TableRow className="bg-slate-50 hover:bg-slate-50 font-semibold text-xs border-t border-slate-200">
+                <TableCell className="font-semibold text-[#0F2942] px-5 py-3">
+                  {complaintMetrics.total.department}
+                </TableCell>
+                <TableCell className={`text-right tabular-nums font-semibold px-4 py-3 ${zeroOrTone(complaintMetrics.total.noOfTickets, 'text-[#0F2942]')}`}>
+                  {formatNumber(complaintMetrics.total.noOfTickets)}
+                </TableCell>
+                <TableCell className={`text-right tabular-nums font-semibold px-4 py-3 ${zeroOrTone(complaintMetrics.total.resolved, 'text-emerald-700')}`}>
+                  {formatNumber(complaintMetrics.total.resolved)}
+                </TableCell>
+                <TableCell className={`text-right tabular-nums font-semibold px-4 py-3 ${zeroOrTone(complaintMetrics.total.onHold, 'text-slate-700')}`}>
+                  {formatNumber(complaintMetrics.total.onHold)}
+                </TableCell>
+                <TableCell className={`text-right tabular-nums font-semibold px-4 py-3 ${zeroOrTone(complaintMetrics.total.closed, 'text-slate-700')}`}>
+                  {formatNumber(complaintMetrics.total.closed)}
+                </TableCell>
+                <TableCell className={`text-right tabular-nums font-semibold px-5 py-3 ${zeroOrTone(complaintMetrics.total.pending, 'text-amber-700')}`}>
+                  {formatNumber(complaintMetrics.total.pending)}
+                </TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
         </div>
 
-        <div className="p-4 sm:p-6 space-y-8 bg-white">
-          {/* Top Row: Sales & Billing & Accounts Receivable */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* 1. SALES TABLE */}
-            <div className="border border-[#002868] rounded-lg overflow-hidden shadow-2xs">
-              <div className="bg-[#002868] text-white py-1.5 px-3 text-center font-bold text-xs uppercase tracking-wider">
-                Sales
-              </div>
-              <Table>
-                <TableHeader className="bg-slate-100 border-b border-slate-300">
-                  <TableRow>
-                    <TableHead className="font-bold text-xs text-slate-900 text-center border-r border-slate-300">No. of Sign-ups</TableHead>
-                    <TableHead className="font-bold text-xs text-slate-900 text-center border-r border-slate-300">Amount Payable</TableHead>
-                    <TableHead className="font-bold text-xs text-slate-900 text-center border-r border-slate-300">Collection</TableHead>
-                    <TableHead className="font-bold text-xs text-slate-900 text-center border-r border-slate-300">Balance</TableHead>
-                    <TableHead className="font-bold text-xs text-slate-900 text-center">Collection %</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  <TableRow className="hover:bg-transparent font-medium text-xs">
-                    <TableCell className="text-center font-bold text-slate-900 border-r border-slate-300 py-3">
-                      {formatNumber(salesMetrics.noOfSignups)}
-                    </TableCell>
-                    <TableCell className="text-center font-mono font-bold text-slate-900 border-r border-slate-300 py-3">
-                      {formatNumber(salesMetrics.amountPayable)}
-                    </TableCell>
-                    <TableCell className="text-center font-mono font-bold text-emerald-700 border-r border-slate-300 py-3">
-                      {formatNumber(salesMetrics.collection)}
-                    </TableCell>
-                    <TableCell className="text-center font-mono font-bold text-rose-700 border-r border-slate-300 py-3">
-                      {formatNumber(salesMetrics.balance)}
-                    </TableCell>
-                    <TableCell className="text-center font-bold py-3">
-                      <span className="inline-block px-2 py-0.5 rounded bg-amber-100 text-amber-950 font-bold border border-amber-300">
-                        {salesMetrics.collectionPct}%
-                      </span>
-                    </TableCell>
-                  </TableRow>
-                </TableBody>
-              </Table>
-            </div>
-
-            {/* 2. BILLING & ACCOUNTS RECEIVABLE TABLE */}
-            <div className="border border-[#002868] rounded-lg overflow-hidden shadow-2xs">
-              <div className="bg-[#002868] text-white py-1.5 px-3 text-center font-bold text-xs uppercase tracking-wider">
-                Billing &amp; Accounts Receivable
-              </div>
-              <Table>
-                <TableHeader className="bg-slate-100 border-b border-slate-300">
-                  <TableRow>
-                    <TableHead className="font-bold text-xs text-slate-900 text-center border-r border-slate-300">No. of Houses</TableHead>
-                    <TableHead className="font-bold text-xs text-slate-900 text-center border-r border-slate-300">Amount Payable</TableHead>
-                    <TableHead className="font-bold text-xs text-slate-900 text-center border-r border-slate-300">Collection</TableHead>
-                    <TableHead className="font-bold text-xs text-slate-900 text-center border-r border-slate-300">Balance</TableHead>
-                    <TableHead className="font-bold text-xs text-slate-900 text-center">Collection %</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  <TableRow className="hover:bg-transparent font-medium text-xs">
-                    <TableCell className="text-center font-bold text-slate-900 border-r border-slate-300 py-3">
-                      {formatNumber(billingMetrics.noOfHouses)}
-                    </TableCell>
-                    <TableCell className="text-center font-mono font-bold text-slate-900 border-r border-slate-300 py-3">
-                      {formatNumber(billingMetrics.amountPayable)}
-                    </TableCell>
-                    <TableCell className="text-center font-mono font-bold text-emerald-700 border-r border-slate-300 py-3">
-                      {formatNumber(billingMetrics.collection)}
-                    </TableCell>
-                    <TableCell className="text-center font-mono font-bold text-rose-700 border-r border-slate-300 py-3">
-                      {formatNumber(billingMetrics.balance)}
-                    </TableCell>
-                    <TableCell className="text-center font-bold py-3">
-                      <span className="inline-block px-2 py-0.5 rounded bg-emerald-100 text-emerald-950 font-bold border border-emerald-300">
-                        {billingMetrics.collectionPct}%
-                      </span>
-                    </TableCell>
-                  </TableRow>
-                </TableBody>
-              </Table>
-            </div>
+        {/* 4. REVENUE SUMMARY CARD (5 cols) */}
+        <div className="lg:col-span-5 bg-white border border-slate-200 border-t-2 border-t-[#0F2942] rounded-xl shadow-sm overflow-hidden">
+          <div className="px-5 pt-4 pb-3 border-b border-slate-100">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#0F2942]">
+              Revenue Summary
+            </h2>
           </div>
+          <Table>
+            <TableHeader className="bg-slate-50/80 border-b border-slate-100">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="font-semibold text-xs text-slate-600 px-5 py-3 w-1/2">Description</TableHead>
+                <TableHead className="font-semibold text-xs text-slate-600 text-right px-5 py-3 w-1/2">Collection (PKR)</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100">
+              <TableRow className="hover:bg-slate-50/60 border-0 text-xs">
+                <TableCell className="font-medium text-slate-800 px-5 py-3">
+                  Sales
+                </TableCell>
+                <TableCell className={`text-right tabular-nums font-semibold px-5 py-3 ${zeroOrTone(revenueSummary.sales, 'text-[#0F2942]')}`}>
+                  {formatNumber(revenueSummary.sales)}
+                </TableCell>
+              </TableRow>
 
-          {/* Bottom Row: Complaint Details & Revenue Summary */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* 3. COMPLAINT DETAILS TABLE (7 cols) */}
-            <div className="lg:col-span-7 border border-[#002868] rounded-lg overflow-hidden shadow-2xs">
-              <div className="bg-[#002868] text-white py-1.5 px-3 text-center font-bold text-xs uppercase tracking-wider">
-                Complaint Details
-              </div>
-              <Table>
-                <TableHeader className="bg-slate-100 border-b border-slate-300">
-                  <TableRow>
-                    <TableHead className="font-bold text-xs text-slate-900 border-r border-slate-300">Department</TableHead>
-                    <TableHead className="font-bold text-xs text-slate-900 text-center border-r border-slate-300">No. of Tickets</TableHead>
-                    <TableHead className="font-bold text-xs text-slate-900 text-center border-r border-slate-300">Resolved</TableHead>
-                    <TableHead className="font-bold text-xs text-slate-900 text-center border-r border-slate-300">On Hold</TableHead>
-                    <TableHead className="font-bold text-xs text-slate-900 text-center border-r border-slate-300">Closed</TableHead>
-                    <TableHead className="font-bold text-xs text-slate-900 text-center">Pending Tickets</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {complaintMetrics.stats.map((row) => (
-                    <TableRow key={row.department} className="hover:bg-slate-50 border-b border-slate-200 text-xs">
-                      <TableCell className="font-semibold text-slate-800 border-r border-slate-300 py-2.5">
-                        {row.department}
-                      </TableCell>
-                      <TableCell className="text-center font-mono font-bold text-slate-900 border-r border-slate-300 py-2.5">
-                        {row.noOfTickets}
-                      </TableCell>
-                      <TableCell className="text-center font-mono font-bold text-emerald-700 border-r border-slate-300 py-2.5">
-                        {row.resolved}
-                      </TableCell>
-                      <TableCell className="text-center font-mono font-bold text-sky-700 border-r border-slate-300 py-2.5">
-                        {row.onHold}
-                      </TableCell>
-                      <TableCell className="text-center font-mono font-bold text-slate-600 border-r border-slate-300 py-2.5">
-                        {row.closed}
-                      </TableCell>
-                      <TableCell className="text-center font-mono font-bold text-amber-700 py-2.5">
-                        {row.pending}
-                      </TableCell>
-                    </TableRow>
-                  ))}
+              <TableRow className="hover:bg-slate-50/60 border-0 text-xs">
+                <TableCell className="font-medium text-slate-800 px-5 py-3">
+                  Billing
+                </TableCell>
+                <TableCell className={`text-right tabular-nums font-semibold px-5 py-3 ${zeroOrTone(revenueSummary.billing, 'text-[#0F2942]')}`}>
+                  {formatNumber(revenueSummary.billing)}
+                </TableCell>
+              </TableRow>
 
-                  {/* Total Row */}
-                  <TableRow className="bg-slate-100/90 font-bold text-xs border-t-2 border-[#002868]">
-                    <TableCell className="font-bold text-slate-900 border-r border-slate-300 py-2.5">
-                      {complaintMetrics.total.department}
-                    </TableCell>
-                    <TableCell className="text-center font-mono font-bold text-slate-900 border-r border-slate-300 py-2.5">
-                      {complaintMetrics.total.noOfTickets}
-                    </TableCell>
-                    <TableCell className="text-center font-mono font-bold text-emerald-700 border-r border-slate-300 py-2.5">
-                      {complaintMetrics.total.resolved}
-                    </TableCell>
-                    <TableCell className="text-center font-mono font-bold text-sky-700 border-r border-slate-300 py-2.5">
-                      {complaintMetrics.total.onHold}
-                    </TableCell>
-                    <TableCell className="text-center font-mono font-bold text-slate-700 border-r border-slate-300 py-2.5">
-                      {complaintMetrics.total.closed}
-                    </TableCell>
-                    <TableCell className="text-center font-mono font-bold text-amber-700 py-2.5">
-                      {complaintMetrics.total.pending}
-                    </TableCell>
-                  </TableRow>
-                </TableBody>
-              </Table>
-            </div>
-
-            {/* 4. REVENUE SUMMARY TABLE (5 cols) */}
-            <div className="lg:col-span-5 border border-[#002868] rounded-lg overflow-hidden shadow-2xs">
-              <div className="bg-[#002868] text-white py-1.5 px-3 text-center font-bold text-xs uppercase tracking-wider">
-                Revenue Summary
-              </div>
-              <Table>
-                <TableHeader className="bg-slate-100 border-b border-slate-300">
-                  <TableRow>
-                    <TableHead className="font-bold text-xs text-slate-900 border-r border-slate-300 w-1/2">Description</TableHead>
-                    <TableHead className="font-bold text-xs text-slate-900 text-right w-1/2">Collection (PKR)</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  <TableRow className="hover:bg-slate-50 border-b border-slate-200 text-xs">
-                    <TableCell className="font-semibold text-slate-800 border-r border-slate-300 py-2.5">
-                      Sales
-                    </TableCell>
-                    <TableCell className="text-right font-mono font-bold text-slate-900 py-2.5">
-                      {formatNumber(revenueSummary.sales)}
-                    </TableCell>
-                  </TableRow>
-
-                  <TableRow className="hover:bg-slate-50 border-b border-slate-200 text-xs">
-                    <TableCell className="font-semibold text-slate-800 border-r border-slate-300 py-2.5">
-                      Billing
-                    </TableCell>
-                    <TableCell className="text-right font-mono font-bold text-slate-900 py-2.5">
-                      {formatNumber(revenueSummary.billing)}
-                    </TableCell>
-                  </TableRow>
-
-                  {/* Total Collection Row */}
-                  <TableRow className="bg-slate-100/90 font-bold text-xs border-t-2 border-[#002868]">
-                    <TableCell className="font-bold text-slate-900 border-r border-slate-300 py-2.5">
-                      Total Collection
-                    </TableCell>
-                    <TableCell className="text-right font-mono font-bold text-[#002868] text-sm py-2.5">
-                      {formatNumber(revenueSummary.total)}
-                    </TableCell>
-                  </TableRow>
-                </TableBody>
-              </Table>
-            </div>
-          </div>
+              {/* Total Collection Row */}
+              <TableRow className="bg-slate-50 hover:bg-slate-50 font-semibold text-xs border-t border-slate-200">
+                <TableCell className="font-semibold text-[#0F2942] px-5 py-3">
+                  Total Collection
+                </TableCell>
+                <TableCell className={`text-right tabular-nums font-bold text-sm px-5 py-3 ${zeroOrTone(revenueSummary.total, 'text-[#0F2942]')}`}>
+                  {formatNumber(revenueSummary.total)}
+                </TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
         </div>
+      </div>
+    </div>
+  )
+}
+
+interface MetricOverviewCardProps {
+  title: string
+  countLabel: string
+  countValue: number
+  amountPayable: number
+  collection: number
+  balance: number
+  collectionPct: number
+  formatNumber: (val: number) => string
+}
+
+function MetricOverviewCard({
+  title,
+  countLabel,
+  countValue,
+  amountPayable,
+  collection,
+  balance,
+  collectionPct,
+  formatNumber,
+}: MetricOverviewCardProps) {
+  const clampedPct = Math.max(0, Math.min(100, collectionPct))
+
+  return (
+    <div className="bg-white border border-slate-200 border-t-2 border-t-[#0F2942] rounded-xl p-5 shadow-sm flex flex-col justify-between gap-5">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-[#0F2942]">
+          {title}
+        </h2>
+        <span className="text-[11px] font-medium text-slate-500">PKR</span>
+      </div>
+
+      {/* 4-Metric Stat Grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div>
+          <p className="text-[11px] font-medium text-slate-500">{countLabel}</p>
+          <p className={`mt-1 text-lg font-bold tabular-nums ${countValue === 0 ? 'text-slate-400' : 'text-slate-900'}`}>
+            {formatNumber(countValue)}
+          </p>
+        </div>
+        <div>
+          <p className="text-[11px] font-medium text-slate-500">Amount Payable</p>
+          <p className={`mt-1 text-lg font-bold tabular-nums ${amountPayable === 0 ? 'text-slate-400' : 'text-slate-900'}`}>
+            {formatNumber(amountPayable)}
+          </p>
+        </div>
+        <div>
+          <p className="text-[11px] font-medium text-slate-500">Collection</p>
+          <p className={`mt-1 text-lg font-bold tabular-nums ${collection === 0 ? 'text-slate-400' : 'text-[#0F2942]'}`}>
+            {formatNumber(collection)}
+          </p>
+        </div>
+        <div>
+          <p className="text-[11px] font-medium text-slate-500">Balance</p>
+          <p className={`mt-1 text-lg font-bold tabular-nums ${balance === 0 ? 'text-slate-400' : 'text-amber-700'}`}>
+            {formatNumber(balance)}
+          </p>
+        </div>
+      </div>
+
+      {/* Compact Collection Efficiency Progress Bar */}
+      <div className="pt-3 border-t border-slate-100 flex items-center gap-3">
+        <span className="text-xs font-medium text-slate-600 shrink-0">Collection %</span>
+        <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div
+            className="h-full bg-[#0F2942] rounded-full transition-all duration-300"
+            style={{ width: `${clampedPct}%` }}
+          />
+        </div>
+        <span className={`text-xs font-bold tabular-nums shrink-0 ${clampedPct === 0 ? 'text-slate-400' : 'text-[#0F2942]'}`}>
+          {clampedPct}%
+        </span>
       </div>
     </div>
   )

@@ -2,11 +2,8 @@ import prisma from '@/lib/prisma'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Badge } from '@/components/ui/badge'
 import { UserFormDialog } from './UserFormDialog'
-import { UserRowActions } from './UserRowActions'
-import { formatDate } from '@/lib/utils'
+import { AdminUsersTable, type AdminUserRow } from './AdminUsersTable'
 
 export const dynamic = 'force-dynamic'
 
@@ -129,6 +126,26 @@ export default async function AdminPage() {
     await Promise.all(backfillUpdates)
   }
 
+  const tableRows: AdminUserRow[] = enrichedUsers.map((user) => {
+    const avail = getEffectiveAvailability(user.availability, user.lastActiveAt)
+    const loginDate = user.lastLoginAt || user.lastActiveAt
+    return {
+      id: user.id,
+      fullName: user.fullName,
+      designation: user.designation || '',
+      email: user.email,
+      role: user.role,
+      isActive: user.isActive,
+      availLabel: avail.label,
+      availDotClass: avail.dotClass,
+      availBadgeClass: avail.badgeClass,
+      lastLoginFormatted: formatLastLogin(loginDate),
+      lastLoginTimestamp: loginDate ? new Date(loginDate).getTime() : 0,
+      createdAt: user.createdAt.toISOString(),
+      createdAtTimestamp: user.createdAt.getTime(),
+    }
+  })
+
   return (
     <div className="space-y-6 animate-reveal">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -145,88 +162,7 @@ export default async function AdminPage() {
           <CardDescription>A list of all users authorized to access the CRM.</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="min-w-0 w-full">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Designation</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Last Login</TableHead>
-                  <TableHead>Joined</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {enrichedUsers.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={8} className="text-center py-6 text-[var(--color-slate-custom)]">
-                      No users found.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  enrichedUsers.map((user) => {
-                    const avail = getEffectiveAvailability(user.availability, user.lastActiveAt)
-                    return (
-                    <TableRow key={user.id}>
-                      <TableCell className="font-bold text-slate-900">{user.fullName}</TableCell>
-                      <TableCell className="text-xs font-semibold text-amber-800">
-                        {user.designation || '—'}
-                      </TableCell>
-                      <TableCell className="text-xs">{user.email}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="rounded-full px-2.5 py-0.5 bg-slate-50 text-slate-700 border-slate-200 font-semibold text-xs">
-                          {user.role === 'SUPER_ADMIN' ? 'Super Admin' :
-                           user.role === 'SALES_MANAGER' ? 'Account Manager' :
-                           user.role === 'SALES' ? 'Account Executive' :
-                           user.role === 'OM_MANAGER' ? 'O & M Manager' :
-                           user.role === 'INSTALLATION' ? 'Installer' :
-                           user.role === 'IP_NOC_EXECUTIVE' ? 'NOC Executive' :
-                           user.role.replace(/_/g, ' ')}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge 
-                          variant="outline" 
-                          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${user.isActive 
-                            ? "bg-emerald-50 text-emerald-700 border-emerald-200" 
-                            : "bg-rose-50 text-rose-700 border-rose-200"
-                          }`}
-                        >
-                          {user.isActive ? 'Active' : 'Disabled'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-col gap-1">
-                          <Badge variant="outline" className={`w-fit inline-flex items-center gap-1.5 text-[11px] font-semibold ${avail.badgeClass}`}>
-                            <span className={`h-1.5 w-1.5 rounded-full ${avail.dotClass}`} />
-                            {avail.label}
-                          </Badge>
-                          <span className="font-mono text-[11px] text-[var(--color-slate-custom)]">
-                            {formatLastLogin(user.lastLoginAt || user.lastActiveAt)}
-                          </span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="font-mono text-xs">{formatDate(user.createdAt)}</TableCell>
-                      <TableCell className="text-right">
-                        <UserRowActions user={{
-                          id: user.id,
-                          fullName: user.fullName,
-                          email: user.email,
-                          role: user.role,
-                          designation: user.designation || '',
-                          isActive: user.isActive
-                        }} />
-                      </TableCell>
-                    </TableRow>
-                    )
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </div>
+          <AdminUsersTable users={tableRows} />
         </CardContent>
       </Card>
     </div>

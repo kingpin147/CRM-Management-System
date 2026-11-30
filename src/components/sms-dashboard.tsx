@@ -489,14 +489,27 @@ www.energygurus.online`
   const utilityCount = templateEntries.filter(([, t]) => t.category === 'UTILITY').length;
   const marketingCount = templateEntries.filter(([, t]) => t.category === 'MARKETING').length;
 
+  const getLogSource = (type?: string) => {
+    const t = (type || '').toUpperCase();
+    if (['REPORT', 'DUE_REMINDER', 'OVERDUE_REMINDER', 'INVOICE'].includes(t)) {
+      return { label: 'Cron Job', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' };
+    }
+    if (['MANUAL', 'BROADCAST'].includes(t)) {
+      return { label: 'Manual', badgeClass: 'bg-slate-100 text-[#0F2942] border-slate-200' };
+    }
+    return { label: 'System', badgeClass: 'bg-slate-50 text-slate-700 border-slate-200' };
+  };
+
   const filteredActivityLogs = logs.filter((log) => {
     if (!logSearch.trim()) return true;
     const q = logSearch.toLowerCase().trim();
+    const sourceLabel = getLogSource(log.type).label.toLowerCase();
     return (
       log.recipient?.toLowerCase().includes(q) ||
       log.customerName?.toLowerCase().includes(q) ||
       log.customerCode?.toLowerCase().includes(q) ||
       log.type?.toLowerCase().includes(q) ||
+      sourceLabel.includes(q) ||
       log.status?.toLowerCase().includes(q) ||
       log.messageBody?.toLowerCase().includes(q) ||
       log.errorDetails?.toLowerCase().includes(q)
@@ -1094,6 +1107,7 @@ www.energygurus.online`
                     <TableHead>Customer</TableHead>
                     <TableHead>Recipient</TableHead>
                     <TableHead>Type</TableHead>
+                    <TableHead>Source</TableHead>
                     <TableHead>Message / Error Details</TableHead>
                     <TableHead className="text-center">Status</TableHead>
                   </TableRow>
@@ -1101,7 +1115,7 @@ www.energygurus.online`
                 <TableBody>
                   {logsLoading && logs.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={6} className="h-28 text-center text-xs text-slate-500">
+                      <TableCell colSpan={7} className="h-28 text-center text-xs text-slate-500">
                         <div className="inline-flex items-center gap-2">
                           <Loader2 className="h-4 w-4 animate-spin text-[#002868]" />
                           Loading activity logs...
@@ -1110,7 +1124,7 @@ www.energygurus.online`
                     </TableRow>
                   ) : paginatedLogs.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={6} className="h-28 text-center text-xs text-slate-500">
+                      <TableCell colSpan={7} className="h-28 text-center text-xs text-slate-500">
                         No communication activity logs found.
                       </TableCell>
                     </TableRow>
@@ -1119,6 +1133,7 @@ www.energygurus.online`
                       const statusUpper = (log.status || '').toUpperCase();
                       const isSuccess = ['SENT', 'DELIVERED', 'READ'].includes(statusUpper);
                       const isFailed = statusUpper === 'FAILED';
+                      const source = getLogSource(log.type);
                       return (
                         <TableRow key={log.id} className="text-xs">
                           <TableCell className="font-mono text-slate-600 whitespace-nowrap">
@@ -1136,6 +1151,11 @@ www.energygurus.online`
                           <TableCell>
                             <Badge variant="outline" className="rounded-full px-2.5 py-0.5 bg-slate-50 text-[#002868] border-slate-200 text-[11px] font-semibold">
                               {log.type}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap ${source.badgeClass}`}>
+                              {source.label}
                             </Badge>
                           </TableCell>
                           <TableCell className="max-w-[320px]">

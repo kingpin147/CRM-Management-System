@@ -13,6 +13,16 @@ export async function GET(request: NextRequest) {
     }
 
     const force = request.nextUrl.searchParams.get('force') === 'true';
+
+    // Currently paused until live inverter monitoring data is connected
+    if (process.env.ENABLE_SOLAR_REPORTS_CRON !== 'true' && !force) {
+      return NextResponse.json({
+        success: true,
+        paused: true,
+        message: 'Solar reports cron is currently paused.',
+      });
+    }
+
     const now = new Date();
     const dayOfWeek = now.getDay(); // 0 is Sunday
     const dayOfMonth = now.getDate(); // 1st is monthly

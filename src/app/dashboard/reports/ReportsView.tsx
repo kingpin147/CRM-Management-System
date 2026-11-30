@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { SectionHeader } from '@/components/ui/section-header'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Search, RotateCcw, Zap, Receipt, Users, CheckCircle2, Clock, AlertTriangle, FileSpreadsheet, ChevronDown, Cpu, Battery, Sun } from 'lucide-react'
+import { Search, RotateCcw, Zap, Receipt, Users, CheckCircle2, Clock, AlertTriangle, FileSpreadsheet, ChevronDown, Cpu, Battery, Sun, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react'
 import { formatDate } from '@/lib/utils'
 
 type CustomerRecord = {
@@ -75,6 +75,71 @@ function formatCrf(crf?: string | null, code?: string | null): string {
     if (digits) return `CRF-${digits}`
   }
   return ''
+}
+
+type SortConfig = { key: string; direction: 'asc' | 'desc' } | null
+
+function SortableHead({
+  label,
+  sortKey,
+  sortConfig,
+  onSort,
+  align = 'left',
+  className = '',
+  rowSpan,
+}: {
+  label: string
+  sortKey: string
+  sortConfig: SortConfig
+  onSort: (key: string) => void
+  align?: 'left' | 'right'
+  className?: string
+  rowSpan?: number
+}) {
+  const isActive = sortConfig?.key === sortKey
+  const Icon = isActive ? (sortConfig.direction === 'asc' ? ArrowUp : ArrowDown) : ArrowUpDown
+  return (
+    <TableHead rowSpan={rowSpan} className={`${align === 'right' ? 'text-right' : ''} ${className}`}>
+      <button
+        type="button"
+        onClick={() => onSort(sortKey)}
+        className={`inline-flex items-center gap-1.5 hover:text-slate-900 cursor-pointer transition-colors ${
+          align === 'right' ? 'flex-row-reverse' : ''
+        }`}
+      >
+        <span>{label}</span>
+        <Icon className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-blue-600' : 'text-blue-500/80'}`} />
+      </button>
+    </TableHead>
+  )
+}
+
+function getCustomerSortValue(c: CustomerRecord, key: string): string | number {
+  switch (key) {
+    case 'customerId': return Number(formatCustomerId(c.customerCode || c.id)) || 0
+    case 'crf': return formatCrf(c.crfNumber, c.customerCode)
+    case 'fullName': return c.fullName || ''
+    case 'subArea': return c.subArea || ''
+    case 'area': return c.area || ''
+    case 'city': return c.city || ''
+    case 'ae': return c.accountExecutive?.fullName || c.accountExecutiveName || ''
+    case 'installer': return c.assignedInstaller?.fullName || ''
+    case 'package': return c.packagePlan?.packageTier || ''
+    case 'customerType': return c.customerType || ''
+    case 'systemType': return c.solarSystem?.systemType || ''
+    case 'billingType': return c.packagePlan?.billingType || ''
+    case 'signupDate': return new Date(c.signupDate || 0).getTime()
+    case 'activation': return new Date(c.activationDate || c.solarSystem?.systemInstallationDate || 0).getTime()
+    case 'status': return c.status || ''
+    case 'inverterBrand': return c.solarSystem?.inverterBrand || ''
+    case 'inverterCount': return Number(c.solarSystem?.inverterCount || 0)
+    case 'batteryBrand': return c.solarSystem?.batteryBrand || ''
+    case 'batteryCount': return Number(c.solarSystem?.batteryCount || 0)
+    case 'panelBrand': return c.solarSystem?.panelBrand || ''
+    case 'panelCount': return Number(c.solarSystem?.panelCount || 0)
+    case 'totalWattage': return Number(c.solarSystem?.totalCapacityWatts || 0)
+    default: return ''
+  }
 }
 
 function getReportStatusBadgeClass(status?: string | null): string {
@@ -354,6 +419,36 @@ export function ReportsView({
   })
   // SALES: expanded AE name for drill-down
   const [expandedAE, setExpandedAE] = React.useState<string | null>(null)
+  const [sortConfig, setSortConfig] = React.useState<SortConfig>(null)
+
+  React.useEffect(() => {
+    setSortConfig(null)
+  }, [activeCategory])
+
+  const toggleSort = React.useCallback((key: string) => {
+    setSortConfig((prev) => {
+      if (prev?.key === key) {
+        return { key, direction: prev.direction === 'asc' ? 'desc' : 'asc' }
+      }
+      return { key, direction: 'asc' }
+    })
+  }, [])
+
+  const sortList = React.useCallback(
+    <T,>(items: T[], getVal: (item: T, key: string) => string | number): T[] => {
+      if (!sortConfig) return items
+      const dir = sortConfig.direction === 'asc' ? 1 : -1
+      return [...items].sort((a, b) => {
+        const av = getVal(a, sortConfig.key)
+        const bv = getVal(b, sortConfig.key)
+        if (typeof av === 'number' && typeof bv === 'number') {
+          return (av - bv) * dir
+        }
+        return String(av ?? '').localeCompare(String(bv ?? ''), undefined, { numeric: true }) * dir
+      })
+    },
+    [sortConfig]
+  )
 
   const [appliedFilters, setAppliedFilters] = React.useState<{
     status: string
@@ -609,9 +704,10 @@ export function ReportsView({
           }
         }
 
-        // Search query
-        if ((activeCategory !== 'SALES' && activeCategory !== 'CONNECTIVITY') && activeCategory !== 'RECEIVABLE' && appliedFilters.searchQuery.trim()) {
-          const q = appliedFilters.searchQuery.toLowerCase().trim()
+        // Search query (supports live typing after report is loaded)
+        const activeSearch = (searchQuery || appliedFilters.searchQuery).trim()
+        if (activeCategory !== 'SALES' && activeCategory !== 'CONNECTIVITY' && activeSearch) {
+          const q = activeSearch.toLowerCase()
           const match =
             c.fullName?.toLowerCase().includes(q) ||
             c.customerCode?.toLowerCase().includes(q) ||
@@ -1557,12 +1653,12 @@ export function ReportsView({
           </div>
 
           {/* Search bar & Action Buttons */}
-          <div className={`flex flex-col md:flex-row ${(isBrandReport || activeCategory === 'SALES' || activeCategory === 'RECEIVABLE' || activeCategory === 'ADJUSTMENT' || activeCategory === 'STATUS' || activeCategory === 'REGISTER' || activeCategory === 'SALES_INCENTIVE' || activeCategory === 'OM_INCENTIVE' || activeCategory === 'CONNECTIVITY') ? 'justify-end' : 'justify-between'} items-stretch md:items-center gap-3 pt-4 border-t border-gray-100`}>
-            {!isBrandReport && activeCategory !== 'REGISTER' && (activeCategory !== 'SALES' && activeCategory !== 'CONNECTIVITY') && activeCategory !== 'RECEIVABLE' && activeCategory !== 'STATUS' && activeCategory !== 'ADJUSTMENT' && activeCategory !== 'SALES_INCENTIVE' && activeCategory !== 'OM_INCENTIVE' && (
+          <div className={`flex flex-col md:flex-row ${activeCategory === 'CONNECTIVITY' ? 'justify-end' : 'justify-between'} items-stretch md:items-center gap-3 pt-4 border-t border-gray-100`}>
+            {activeCategory !== 'CONNECTIVITY' && (
               <div className="relative flex-1 max-w-lg">
                 <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                 <Input
-                  placeholder={activeCategory === 'PAYMENTS' ? 'Search by Customer ID...' : 'Search Customer ID, Name, Contact, CNIC...'}
+                  placeholder={activeCategory === 'PAYMENTS' ? 'Search by Customer ID, Name, Receipt #...' : 'Search Customer ID, Name, Contact, Area, City...'}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onKeyDown={(e) => {
@@ -1748,13 +1844,13 @@ export function ReportsView({
                 <React.Fragment key={activeCategory}>
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
-                      <TableHead>{activeCategory === 'SALES_INCENTIVE' ? 'Account Executive' : 'Installer / O & M Executive'}</TableHead>
-                      <TableHead className="text-right">Number of {activeCategory === 'SALES_INCENTIVE' ? 'Sales' : 'Audits'}</TableHead>
-                      <TableHead className="text-right">Incentive Amount</TableHead>
-                      <TableHead className="text-right">25% of 2nd Last month</TableHead>
-                      <TableHead className="text-right">25% of Last month</TableHead>
-                      <TableHead className="text-right">50% Incentive Of Selected Month</TableHead>
-                      <TableHead className="text-right">Total Incentive</TableHead>
+                      <SortableHead label={activeCategory === 'SALES_INCENTIVE' ? 'Account Executive' : 'Installer / O & M Executive'} sortKey="name" sortConfig={sortConfig} onSort={toggleSort} />
+                      <SortableHead label={`Number of ${activeCategory === 'SALES_INCENTIVE' ? 'Sales' : 'Audits'}`} sortKey="numberOfSales" sortConfig={sortConfig} onSort={toggleSort} align="right" />
+                      <SortableHead label="Incentive Amount" sortKey="incentiveAmount" sortConfig={sortConfig} onSort={toggleSort} align="right" />
+                      <SortableHead label="25% of 2nd Last month" sortKey="secondLastMonth" sortConfig={sortConfig} onSort={toggleSort} align="right" />
+                      <SortableHead label="25% of Last month" sortKey="lastMonth" sortConfig={sortConfig} onSort={toggleSort} align="right" />
+                      <SortableHead label="50% Incentive Of Selected Month" sortKey="selectedMonth" sortConfig={sortConfig} onSort={toggleSort} align="right" />
+                      <SortableHead label="Total Incentive" sortKey="totalIncentive" sortConfig={sortConfig} onSort={toggleSort} align="right" />
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -1764,7 +1860,10 @@ export function ReportsView({
                       <TableRow><TableCell colSpan={7} className="h-24 text-center text-xs">No incentive records found matching the selected filters.</TableCell></TableRow>
                     ) : (
                       <>
-                        {incentiveRows.map((row) => (
+                        {sortList(incentiveRows, (r, key) => {
+                          if (key === 'name') return r.name
+                          return Number((r as Record<string, unknown>)[key] ?? 0)
+                        }).map((row) => (
                           <TableRow key={row.name} className="text-xs">
                             <TableCell className="font-bold text-slate-900">{row.name}</TableCell>
                             <TableCell className="text-right font-mono tabular-nums font-medium">{row.numberOfSales}</TableCell>
@@ -1876,24 +1975,24 @@ export function ReportsView({
                 <>
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
-                      <TableHead>Customer ID</TableHead>
-                      <TableHead>Customer Name</TableHead>
+                      <SortableHead label="Customer ID" sortKey="customerId" sortConfig={sortConfig} onSort={toggleSort} align="right" />
+                      <SortableHead label="Customer Name" sortKey="fullName" sortConfig={sortConfig} onSort={toggleSort} />
                       <TableHead>Customer Address</TableHead>
                       <TableHead>Contact #</TableHead>
                       <TableHead>House #</TableHead>
                       <TableHead>Block</TableHead>
                       <TableHead>Street #</TableHead>
-                      <TableHead>Sub Area</TableHead>
-                      <TableHead>Area</TableHead>
-                      <TableHead>City</TableHead>
-                      <TableHead>Account Executive Name</TableHead>
-                      <TableHead>Installer Name</TableHead>
-                      <TableHead>System Type</TableHead>
+                      <SortableHead label="Sub Area" sortKey="subArea" sortConfig={sortConfig} onSort={toggleSort} />
+                      <SortableHead label="Area" sortKey="area" sortConfig={sortConfig} onSort={toggleSort} />
+                      <SortableHead label="City" sortKey="city" sortConfig={sortConfig} onSort={toggleSort} />
+                      <SortableHead label="Account Executive Name" sortKey="ae" sortConfig={sortConfig} onSort={toggleSort} />
+                      <SortableHead label="Installer Name" sortKey="installer" sortConfig={sortConfig} onSort={toggleSort} />
+                      <SortableHead label="System Type" sortKey="systemType" sortConfig={sortConfig} onSort={toggleSort} />
                       <TableHead>Monitoring Time</TableHead>
-                      <TableHead>Customer Package</TableHead>
-                      <TableHead>Activation</TableHead>
+                      <SortableHead label="Customer Package" sortKey="package" sortConfig={sortConfig} onSort={toggleSort} />
+                      <SortableHead label="Activation" sortKey="activation" sortConfig={sortConfig} onSort={toggleSort} />
                       <TableHead>New Status</TableHead>
-                      <TableHead>Status</TableHead>
+                      <SortableHead label="Status" sortKey="status" sortConfig={sortConfig} onSort={toggleSort} />
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -1910,7 +2009,22 @@ export function ReportsView({
                         </TableCell>
                       </TableRow>
                     ) : (
-                      filteredCustomers.map((c) => (
+                      sortList(filteredCustomers, (c, key) => {
+                        switch (key) {
+                          case 'customerId': return Number(formatCustomerId(c.customerCode || c.id)) || 0
+                          case 'fullName': return c.fullName || ''
+                          case 'subArea': return c.subArea || ''
+                          case 'area': return c.area || ''
+                          case 'city': return c.city || ''
+                          case 'ae': return c.accountExecutive?.fullName || c.accountExecutiveName || ''
+                          case 'installer': return c.assignedInstaller?.fullName || ''
+                          case 'systemType': return c.solarSystem?.systemType || ''
+                          case 'package': return c.packagePlan?.packageTier || ''
+                          case 'activation': return new Date(c.activationDate || c.solarSystem?.systemInstallationDate || 0).getTime()
+                          case 'status': return c.status || ''
+                          default: return ''
+                        }
+                      }).map((c) => (
                         <TableRow key={c.id} className="text-xs">
                           <TableCell className="font-mono font-bold text-[var(--color-ink)] whitespace-nowrap">
                             <Link href={`/dashboard/customers/${c.id}`} className="hover:underline text-amber-900">
@@ -1959,15 +2073,15 @@ export function ReportsView({
             {/* 1.5 CONNECTIVITY REPORT SUMMARY */}
             {activeCategory === 'CONNECTIVITY' && (
               <>
-                <TableHeader className="bg-[#002868] text-white">
-                  <TableRow className="border-b border-[#001d4a] font-bold text-xs hover:bg-transparent">
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Opening Balance (Active Customers)</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">New Sale (Active)</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Number Of Temp blocked</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Number Of Perm Blocked</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Non Payment Blocked</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Total Blocked</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-emerald-300 text-right">Net Active Customers</TableHead>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="text-right">Opening Balance (Active Customers)</TableHead>
+                    <TableHead className="text-right">New Sale (Active)</TableHead>
+                    <TableHead className="text-right">Number Of Temp blocked</TableHead>
+                    <TableHead className="text-right">Number Of Perm Blocked</TableHead>
+                    <TableHead className="text-right">Non Payment Blocked</TableHead>
+                    <TableHead className="text-right">Total Blocked</TableHead>
+                    <TableHead className="text-right text-emerald-700">Net Active Customers</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody className="bg-white">
@@ -1995,8 +2109,23 @@ export function ReportsView({
             {/* 2. SALES REPORT TABLES */}
             {activeCategory === 'SALES' && (
               <>
-                {/* Target totals and account executive performance */}
-                <TableHeader className="bg-[#002868] text-white border-b-2 border-[#f26522]">
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <SortableHead label="Account Executive" sortKey="name" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="Sales Target" sortKey="salesTarget" sortConfig={sortConfig} onSort={toggleSort} align="right" />
+                    <SortableHead label="New Sale (Active)" sortKey="newSaleActive" sortConfig={sortConfig} onSort={toggleSort} align="right" />
+                    <SortableHead label="Number Of Temp blocked" sortKey="tempBlocked" sortConfig={sortConfig} onSort={toggleSort} align="right" />
+                    <SortableHead label="Number Of Perm Blocked" sortKey="permBlocked" sortConfig={sortConfig} onSort={toggleSort} align="right" />
+                    <SortableHead label="Non Payment Blocked" sortKey="nonPaymentBlocked" sortConfig={sortConfig} onSort={toggleSort} align="right" />
+                    <SortableHead label="Total Blocked" sortKey="totalBlocked" sortConfig={sortConfig} onSort={toggleSort} align="right" />
+                    <SortableHead label="Balance Target" sortKey="balanceTarget" sortConfig={sortConfig} onSort={toggleSort} align="right" />
+                    <SortableHead label="Achieved in % Age" sortKey="achievedPct" sortConfig={sortConfig} onSort={toggleSort} align="right" />
+                    <SortableHead label="Amount Payable" sortKey="amountPayable" sortConfig={sortConfig} onSort={toggleSort} align="right" />
+                    <SortableHead label="Paid Amount" sortKey="paidAmount" sortConfig={sortConfig} onSort={toggleSort} align="right" />
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="bg-white">
+                  {/* Target totals summary row */}
                   <TableRow className="bg-slate-50 border-b border-slate-200 text-xs hover:bg-slate-50">
                     <TableCell className="font-extrabold text-[#002868] whitespace-nowrap">Target Summary</TableCell>
                     <TableCell className="text-right font-mono tabular-nums font-extrabold text-slate-900">{aeTotals.salesTarget}</TableCell>
@@ -2010,28 +2139,17 @@ export function ReportsView({
                     <TableCell className="font-extrabold text-right font-mono tabular-nums text-slate-900">PKR {Math.round(aeTotals.amountPayable).toLocaleString()}</TableCell>
                     <TableCell className="font-extrabold text-right font-mono tabular-nums text-emerald-800">PKR {Math.round(aeTotals.paidAmount).toLocaleString()}</TableCell>
                   </TableRow>
-                  <TableRow className="border-b border-[#001d4a] font-bold text-xs hover:bg-transparent">
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Account Executive</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Sales Target</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">New Sale (Active)</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Number Of Temp blocked</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Number Of Perm Blocked</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Non Payment Blocked</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Total Blocked</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Balance Target</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Achieved in % Age</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Amount Payable</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Paid Amount</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody className="bg-white">
                   {aeSummaryList.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={11} className="h-20 text-center text-sm text-[var(--color-slate-custom)]">
                         No sales records found matching the selected filters.
                       </TableCell>
                     </TableRow>
-                  ) : aeSummaryList.map((ae) => {
+                  ) : sortList(aeSummaryList, (ae, key) => {
+                    if (key === 'name') return ae.name
+                    if (key === 'achievedPct') return ae.salesTarget > 0 ? (ae.newSaleActive / ae.salesTarget) * 100 : 0
+                    return Number((ae as Record<string, unknown>)[key] ?? 0)
+                  }).map((ae) => {
                     const aeCustomers = filteredCustomers.filter((customer) =>
                       (customer.accountExecutive?.fullName || customer.accountExecutiveName || 'Unassigned') === ae.name
                     )
@@ -2128,24 +2246,24 @@ export function ReportsView({
               <>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    <TableHead rowSpan={2}>Customer ID</TableHead>
-                    <TableHead rowSpan={2}>Customer Name</TableHead>
+                    <SortableHead rowSpan={2} label="Customer ID" sortKey="customerId" sortConfig={sortConfig} onSort={toggleSort} align="right" />
+                    <SortableHead rowSpan={2} label="Customer Name" sortKey="fullName" sortConfig={sortConfig} onSort={toggleSort} />
                     <TableHead rowSpan={2}>Customer Address</TableHead>
                     <TableHead rowSpan={2}>Contact #</TableHead>
                     <TableHead rowSpan={2}>House #</TableHead>
                     <TableHead rowSpan={2}>Block</TableHead>
                     <TableHead rowSpan={2}>Street #</TableHead>
-                    <TableHead rowSpan={2}>Sub Area</TableHead>
-                    <TableHead rowSpan={2}>Area</TableHead>
-                    <TableHead rowSpan={2}>Account Executive</TableHead>
-                    <TableHead rowSpan={2}>City</TableHead>
-                    <TableHead rowSpan={2}>Package</TableHead>
-                    <TableHead rowSpan={2}>Customer Type</TableHead>
-                    <TableHead rowSpan={2}>System Type</TableHead>
-                    <TableHead rowSpan={2}>Billing Type</TableHead>
+                    <SortableHead rowSpan={2} label="Sub Area" sortKey="subArea" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead rowSpan={2} label="Area" sortKey="area" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead rowSpan={2} label="Account Executive" sortKey="ae" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead rowSpan={2} label="City" sortKey="city" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead rowSpan={2} label="Package" sortKey="package" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead rowSpan={2} label="Customer Type" sortKey="customerType" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead rowSpan={2} label="System Type" sortKey="systemType" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead rowSpan={2} label="Billing Type" sortKey="billingType" sortConfig={sortConfig} onSort={toggleSort} />
                     <TableHead rowSpan={2}>Monitoring Time</TableHead>
-                    <TableHead rowSpan={2}>Customer Status</TableHead>
-                    <TableHead rowSpan={2} className="text-emerald-950 bg-emerald-50/70 border-l border-emerald-200">Adjustment / Credit-Debit</TableHead>
+                    <SortableHead rowSpan={2} label="Customer Status" sortKey="status" sortConfig={sortConfig} onSort={toggleSort} />
+                    <TableHead rowSpan={2} className="text-emerald-950 bg-emerald-50/70 border-l border-emerald-200 text-right">Adjustment / Credit-Debit</TableHead>
                     <TableHead colSpan={4} className="text-emerald-950 bg-emerald-50/70 text-center border-x border-emerald-200">Arrears Breakdown</TableHead>
                     <TableHead rowSpan={2} className="text-right">Current</TableHead>
                     <TableHead rowSpan={2} className="text-emerald-950 bg-emerald-50/70 text-right border-x border-emerald-200">Payment</TableHead>
@@ -2172,7 +2290,7 @@ export function ReportsView({
                       </TableCell>
                     </TableRow>
                   ) : (
-                    filteredCustomers.map((c) => {
+                    sortList(filteredCustomers, getCustomerSortValue).map((c) => {
                       const fin = computeCustomerFinancials(c, appliedFilters.invoiceMonth)
                       return (
                         <TableRow key={c.id} className="text-xs">
@@ -2249,16 +2367,16 @@ export function ReportsView({
               <>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    <TableHead>Customer ID</TableHead>
-                    <TableHead>CRF #</TableHead>
-                    <TableHead>Customer Name</TableHead>
-                    <TableHead>City</TableHead>
-                    <TableHead>Account Executive Name</TableHead>
-                    <TableHead>Package Type</TableHead>
-                    <TableHead>Billing Type</TableHead>
-                    <TableHead className="text-right">Adjustment Debit/Credit</TableHead>
+                    <SortableHead label="Customer ID" sortKey="customerId" sortConfig={sortConfig} onSort={toggleSort} align="right" />
+                    <SortableHead label="CRF #" sortKey="crf" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="Customer Name" sortKey="fullName" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="City" sortKey="city" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="Account Executive Name" sortKey="ae" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="Package Type" sortKey="package" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="Billing Type" sortKey="billingType" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="Adjustment Debit/Credit" sortKey="adjustment" sortConfig={sortConfig} onSort={toggleSort} align="right" />
                     <TableHead>Description</TableHead>
-                    <TableHead>Activation Date</TableHead>
+                    <SortableHead label="Activation Date" sortKey="activation" sortConfig={sortConfig} onSort={toggleSort} />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -2275,7 +2393,10 @@ export function ReportsView({
                       </TableCell>
                     </TableRow>
                   ) : (
-                    filteredAdjustmentRows.map((row) => {
+                    sortList(filteredAdjustmentRows, (row, key) => {
+                      if (key === 'adjustment') return row.ledgerEntry.debit > 0 ? Number(row.ledgerEntry.debit) : -Number(row.ledgerEntry.credit || 0)
+                      return getCustomerSortValue(row.customer, key)
+                    }).map((row) => {
                       const { customer: c, ledgerEntry: le } = row
                       const isDebit = le.debit > 0
                       const adjustmentDisplay = isDebit
@@ -2322,18 +2443,18 @@ export function ReportsView({
               <>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    <TableHead>Customer ID</TableHead>
-                    <TableHead>CRF #</TableHead>
-                    <TableHead>Customer Name</TableHead>
+                    <SortableHead label="Customer ID" sortKey="customerId" sortConfig={sortConfig} onSort={toggleSort} align="right" />
+                    <SortableHead label="CRF #" sortKey="crf" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="Customer Name" sortKey="fullName" sortConfig={sortConfig} onSort={toggleSort} />
                     <TableHead>Customer Address</TableHead>
-                    <TableHead>Area</TableHead>
-                    <TableHead>City</TableHead>
+                    <SortableHead label="Area" sortKey="area" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="City" sortKey="city" sortConfig={sortConfig} onSort={toggleSort} />
                     <TableHead>Payment Receipt #</TableHead>
-                    <TableHead className="text-right">Payment Amount</TableHead>
+                    <SortableHead label="Payment Amount" sortKey="amount" sortConfig={sortConfig} onSort={toggleSort} align="right" />
                     <TableHead>Payment Description</TableHead>
-                    <TableHead>Payment Mode</TableHead>
-                    <TableHead>Payment Status</TableHead>
-                    <TableHead>Payment Date</TableHead>
+                    <SortableHead label="Payment Mode" sortKey="paymentMethod" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="Payment Status" sortKey="txStatus" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="Payment Date" sortKey="txDate" sortConfig={sortConfig} onSort={toggleSort} />
                     <TableHead>Payment Updated By</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -2351,7 +2472,13 @@ export function ReportsView({
                       </TableCell>
                     </TableRow>
                   ) : (
-                    filteredPaymentRows.map(({ customer: c, transaction: t }) => (
+                    sortList(filteredPaymentRows, ({ customer: c, transaction: t }, key) => {
+                      if (key === 'amount') return Number(t.amount || 0)
+                      if (key === 'paymentMethod') return t.paymentMethod || ''
+                      if (key === 'txStatus') return t.status || ''
+                      if (key === 'txDate') return new Date(t.createdAt || 0).getTime()
+                      return getCustomerSortValue(c, key)
+                    }).map(({ customer: c, transaction: t }) => (
                       <TableRow key={`${c.id}-${t.id}`} className="text-xs">
                         <TableCell className="font-mono font-bold text-[var(--color-ink)] whitespace-nowrap">
                           <Link href={`/dashboard/customers/${c.id}`} className="hover:underline text-amber-900">
@@ -2403,23 +2530,23 @@ export function ReportsView({
               <>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    <TableHead>Customer ID</TableHead>
-                    <TableHead>CRF #</TableHead>
-                    <TableHead>Customer Name</TableHead>
+                    <SortableHead label="Customer ID" sortKey="customerId" sortConfig={sortConfig} onSort={toggleSort} align="right" />
+                    <SortableHead label="CRF #" sortKey="crf" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="Customer Name" sortKey="fullName" sortConfig={sortConfig} onSort={toggleSort} />
                     <TableHead>Customer Address</TableHead>
                     <TableHead>Contact #</TableHead>
                     <TableHead>Email Address</TableHead>
-                    <TableHead>Sub Area</TableHead>
-                    <TableHead>Area</TableHead>
-                    <TableHead>City</TableHead>
-                    <TableHead>Sign up date</TableHead>
-                    <TableHead>Activation Date</TableHead>
-                    <TableHead>Package</TableHead>
-                    <TableHead>Customer Type</TableHead>
-                    <TableHead>System Type</TableHead>
-                    <TableHead>Billing Type</TableHead>
+                    <SortableHead label="Sub Area" sortKey="subArea" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="Area" sortKey="area" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="City" sortKey="city" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="Sign up date" sortKey="signupDate" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="Activation Date" sortKey="activation" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="Package" sortKey="package" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="Customer Type" sortKey="customerType" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="System Type" sortKey="systemType" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="Billing Type" sortKey="billingType" sortConfig={sortConfig} onSort={toggleSort} />
                     <TableHead>Monitoring Time</TableHead>
-                    <TableHead>Current Status</TableHead>
+                    <SortableHead label="Current Status" sortKey="status" sortConfig={sortConfig} onSort={toggleSort} />
                     <TableHead>Sign Up Created by</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -2437,7 +2564,7 @@ export function ReportsView({
                       </TableCell>
                     </TableRow>
                   ) : (
-                    filteredCustomers.map((c) => (
+                    sortList(filteredCustomers, getCustomerSortValue).map((c) => (
                       <TableRow key={c.id} className="text-xs">
                         <TableCell className="font-mono font-bold text-[var(--color-ink)]">
                           <Link href={`/dashboard/customers/${c.id}`} className="hover:underline text-amber-900">
@@ -2484,29 +2611,29 @@ export function ReportsView({
             {/* 7. CUSTOMER SYSTEM BRANDS TABLE (Merged Inverter, Battery, and Panel Brands) */}
             {activeCategory === 'SYSTEM_BRANDS' && (
               <>
-                <TableHeader className="bg-[#002868] text-white border-b-2 border-[#f26522]">
-                  <TableRow className="border-b border-[#001d4a] font-bold text-xs hover:bg-transparent">
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Customer ID</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Customer Name</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Customer Address</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Contact #</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Sub Area</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Area</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Account Executive</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">City</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Package</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Customer Type</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">System Type</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Billing Type</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Inverter Brand</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">No of Inverters</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Inverter Sr. #</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Battery Brand</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">No of Batteries</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Panel Brand</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">No of Panels</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white text-right">Total Wattage</TableHead>
-                    <TableHead className="bg-[#002868] border-[#001d4a] font-extrabold text-xs text-white">Installer Name</TableHead>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <SortableHead label="Customer ID" sortKey="customerId" sortConfig={sortConfig} onSort={toggleSort} align="right" />
+                    <SortableHead label="Customer Name" sortKey="fullName" sortConfig={sortConfig} onSort={toggleSort} />
+                    <TableHead>Customer Address</TableHead>
+                    <TableHead>Contact #</TableHead>
+                    <SortableHead label="Sub Area" sortKey="subArea" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="Area" sortKey="area" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="Account Executive" sortKey="ae" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="City" sortKey="city" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="Package" sortKey="package" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="Customer Type" sortKey="customerType" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="System Type" sortKey="systemType" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="Billing Type" sortKey="billingType" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="Inverter Brand" sortKey="inverterBrand" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="No of Inverters" sortKey="inverterCount" sortConfig={sortConfig} onSort={toggleSort} align="right" />
+                    <TableHead>Inverter Sr. #</TableHead>
+                    <SortableHead label="Battery Brand" sortKey="batteryBrand" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="No of Batteries" sortKey="batteryCount" sortConfig={sortConfig} onSort={toggleSort} align="right" />
+                    <SortableHead label="Panel Brand" sortKey="panelBrand" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableHead label="No of Panels" sortKey="panelCount" sortConfig={sortConfig} onSort={toggleSort} align="right" />
+                    <SortableHead label="Total Wattage" sortKey="totalWattage" sortConfig={sortConfig} onSort={toggleSort} align="right" />
+                    <SortableHead label="Installer Name" sortKey="installer" sortConfig={sortConfig} onSort={toggleSort} />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -2523,7 +2650,7 @@ export function ReportsView({
                       </TableCell>
                     </TableRow>
                   ) : (
-                    filteredCustomers.map((c) => {
+                    sortList(filteredCustomers, getCustomerSortValue).map((c) => {
                       const invSerials = getInverterSerials(c)
                       const firstInvSr = invSerials[0] || c.solarSystem?.inverterSerial || '—'
                       return (

@@ -4,8 +4,6 @@ import { Button } from '@/components/ui/button'
 import prisma from '@/lib/prisma'
 import { createClient } from '@/utils/supabase/server'
 import { redirect } from 'next/navigation'
-import { SectionHeader } from '@/components/ui/section-header'
-import { ShoppingBag } from 'lucide-react'
 
 export default async function NewCustomerPage() {
   const supabase = await createClient()
@@ -32,18 +30,21 @@ export default async function NewCustomerPage() {
   })
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto animate-reveal">
-      <SectionHeader
-        leftAction={
-          <Link href="/dashboard/customers">
-            <Button variant="ghost" size="sm" className="text-[var(--color-slate-custom)] hover:text-[#002868] h-7 text-xs font-semibold">
-              ← Back
-            </Button>
-          </Link>
-        }
-      >
-        Create Sale
-      </SectionHeader>
+    <div className="font-sans space-y-6 max-w-6xl mx-auto animate-reveal">
+      <div className="flex items-center gap-3 pb-1">
+        <Link href="/dashboard/customers">
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-9 px-3 text-xs font-medium text-slate-700 border-slate-200 bg-white hover:bg-slate-50 hover:text-[#0F2942] rounded-lg"
+          >
+            ← Back
+          </Button>
+        </Link>
+        <h1 className="text-xl font-bold tracking-tight text-[#0F2942]">
+          Create Sale
+        </h1>
+      </div>
 
       <CustomerForm users={users} />
     </div>

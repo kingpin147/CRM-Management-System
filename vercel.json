@@ -11,10 +11,6 @@
     {
       "path": "/api/cron/overdue",
       "schedule": "0 5 * * *"
-    },
-    {
-      "path": "/api/cron/solar-reports",
-      "schedule": "0 13 * * *"
     }
   ]
 }
