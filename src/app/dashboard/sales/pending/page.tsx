@@ -3,6 +3,7 @@ import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { ManagerApprovalView } from './ManagerApprovalView'
 import { calculateNextBillingDate } from '@/lib/pricing'
+import { syncPreActivationBilling } from '@/lib/sync-initial-billing'
 
 // Re-evaluated Prisma schema
 export default async function PendingSalesPage() {
@@ -287,6 +288,7 @@ export default async function PendingSalesPage() {
           ...(calculatedNextBillingDate ? { nextBillingDate: calculatedNextBillingDate } : {})
         }
       })
+      await syncPreActivationBilling(customerId)
     }
 
     // 3. Upsert Solar System

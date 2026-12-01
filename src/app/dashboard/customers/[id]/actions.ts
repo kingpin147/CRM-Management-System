@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { syncPreActivationBilling } from '@/lib/sync-initial-billing'
 import { CustomerStatus, CustomerType, TicketStatus, TicketType } from '@prisma/client'
 import prisma from '@/lib/prisma'
 import { createClient } from '@/utils/supabase/server'
@@ -218,13 +219,17 @@ export async function createPackagePlan(formData: FormData) {
   const monthlyBasePrice = Number(formData.get('monthlyBasePrice')) || 0
   const appliedDiscount = Number(formData.get('appliedDiscount')) || 0
   
-  const existingPlan = await prisma.packagePlan.findUnique({ where: { customerId } })
-  const isExistingCustomer = Boolean(existingPlan)
+  const [existingPlan, existingCustomer] = await Promise.all([
+    prisma.packagePlan.findUnique({ where: { customerId } }),
+    prisma.customer.findUnique({ where: { id: customerId }, select: { activationDate: true, status: true } }),
+  ])
+  const isPreActivation = Boolean(existingCustomer && !existingCustomer.activationDate && existingCustomer.status !== 'CONNECTION_ACTIVE')
+  const isExistingActivated = Boolean(existingPlan) && !isPreActivation
   const breakdown = calculatePackageBreakdown(systemSizeKw, packageTier, billingType, monitoringTime, monthlyBasePrice, appliedDiscount)
   
-  const effectiveOnboardingFee = isExistingCustomer ? Number(existingPlan?.onboardingFee || 0) : breakdown.onboardingFee
-  const salesTaxAmount = isExistingCustomer ? breakdown.subscriptionSalesTax : breakdown.salesTax
-  const totalAmount = isExistingCustomer 
+  const effectiveOnboardingFee = isExistingActivated ? Number(existingPlan?.onboardingFee || 0) : breakdown.onboardingFee
+  const salesTaxAmount = isExistingActivated ? breakdown.subscriptionSalesTax : breakdown.salesTax
+  const totalAmount = isExistingActivated 
     ? Math.round(breakdown.priceAfterDiscount + breakdown.subscriptionSalesTax)
     : breakdown.grandTotal
   const effectiveBasePrice = breakdown.priceAfterDiscount > 0 ? breakdown.priceAfterDiscount : monthlyBasePrice
@@ -259,7 +264,11 @@ export async function createPackagePlan(formData: FormData) {
       }
     })
 
+    await syncPreActivationBilling(customerId)
+
     revalidatePath(`/dashboard/customers/${customerId}`)
+    revalidatePath('/dashboard/ledger')
+    revalidatePath('/dashboard/customers')
     return { success: true }
   } catch (error: any) {
     return { error: error.message || 'Failed to create package plan.' }

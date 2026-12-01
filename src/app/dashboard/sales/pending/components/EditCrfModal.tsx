@@ -33,7 +33,7 @@ import {
 } from '@/lib/solar-constants'
 import { CITIES_LIST, getAreasForCity, getSubAreasForArea } from '@/lib/pakistan-cities-areas'
 import { cn } from '@/lib/utils'
-import { CheckCircle2, Edit3, Loader2, Save, FileText, User, Zap, Wrench, ShieldCheck, Sun, Battery, HardHat, Gift } from 'lucide-react'
+import { CheckCircle2, Edit3, Loader2, Save, FileText, User, Zap, Wrench, ShieldCheck, Sun, Battery, HardHat, Gift, ExternalLink, ZoomIn } from 'lucide-react'
 import { calculatePackageBreakdown, getEligibleFreeMonths, calculateBillingDurationMonths, isCustomCapacityTier } from '@/lib/pricing'
 import { SectionHeader } from '@/components/ui/section-header'
 import { CameraPhotoCapture } from '@/components/ui/CameraPhotoCapture'
@@ -60,6 +60,7 @@ export function EditCrfModal({
 }: EditCrfModalProps) {
   const [isSaving, setIsSaving] = React.useState(false)
   const [saveMode, setSaveMode] = React.useState<'SAVE' | 'SAVE_AND_APPROVE'>('SAVE')
+  const [previewDoc, setPreviewDoc] = React.useState<{ title: string; url: string } | null>(null)
 
   // Form State - Customer
   const [fullName, setFullName] = React.useState('')
@@ -518,6 +519,7 @@ export function EditCrfModal({
   }
 
   return (
+    <>
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="w-full sm:max-w-4xl md:max-w-5xl lg:max-w-6xl xl:max-w-7xl max-h-[92vh] overflow-y-auto p-6 bg-white border-line shadow-2xl rounded-2xl">
         <DialogHeader className="border-b border-line pb-4">
@@ -660,6 +662,68 @@ export function EditCrfModal({
                   onChange={(e) => setAddress(e.target.value)} 
                   className="h-9 text-xs"
                 />
+              </div>
+            </div>
+
+            {/* Identity & Verification Documents (CNIC Front / Back / NTN) for Manager Cross-Check */}
+            <div className="pt-3 border-t border-slate-100 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs font-semibold text-[#0F2942] uppercase tracking-wider">
+                  Identity &amp; Verification Documents (Cross-Check)
+                </Label>
+                <span className="text-[11px] text-slate-500">
+                  Click any document to enlarge
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {[
+                  { title: 'CNIC Front', url: customer?.cnicFrontUrl },
+                  { title: 'CNIC Back', url: customer?.cnicBackUrl },
+                  { title: 'NTN Document', url: customer?.ntnDocUrl },
+                ].map((doc) => (
+                  <div
+                    key={doc.title}
+                    className="rounded-lg border border-slate-200 bg-slate-50/60 p-2.5 flex flex-col gap-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-slate-700">{doc.title}</span>
+                      {doc.url ? (
+                        <a
+                          href={doc.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[11px] font-medium text-[#0F2942] hover:underline inline-flex items-center gap-1"
+                        >
+                          Open <ExternalLink className="h-3 w-3" />
+                        </a>
+                      ) : (
+                        <span className="text-[11px] text-slate-400">Not uploaded</span>
+                      )}
+                    </div>
+                    {doc.url ? (
+                      <button
+                        type="button"
+                        onClick={() => setPreviewDoc({ title: doc.title, url: doc.url })}
+                        className="relative group w-full h-28 rounded-md overflow-hidden border border-slate-200 bg-white cursor-pointer"
+                      >
+                        <img
+                          src={doc.url}
+                          alt={doc.title}
+                          className="w-full h-full object-contain"
+                        />
+                        <div className="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/20 transition-colors flex items-center justify-center">
+                          <span className="opacity-0 group-hover:opacity-100 bg-white/95 text-[#0F2942] text-[11px] font-semibold px-2 py-1 rounded-md shadow-xs inline-flex items-center gap-1">
+                            <ZoomIn className="h-3 w-3" /> Zoom
+                          </span>
+                        </div>
+                      </button>
+                    ) : (
+                      <div className="w-full h-28 rounded-md border border-dashed border-slate-200 bg-white/70 flex items-center justify-center text-[11px] text-slate-400">
+                        No {doc.title} attached
+                      </div>
+                    )}
+                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -1710,5 +1774,35 @@ export function EditCrfModal({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+
+    <Dialog open={Boolean(previewDoc)} onOpenChange={(open) => !open && setPreviewDoc(null)}>
+      <DialogContent className="sm:max-w-2xl bg-white p-4 rounded-xl">
+        <DialogHeader className="pb-2 border-b border-slate-100">
+          <DialogTitle className="text-sm font-bold text-[#0F2942] flex items-center justify-between pr-6">
+            <span>{previewDoc?.title}</span>
+            {previewDoc?.url && (
+              <a
+                href={previewDoc.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs font-medium text-[#0F2942] hover:underline inline-flex items-center gap-1"
+              >
+                Open Original <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            )}
+          </DialogTitle>
+        </DialogHeader>
+        {previewDoc?.url && (
+          <div className="w-full max-h-[75vh] overflow-auto flex items-center justify-center bg-slate-50 rounded-lg p-2">
+            <img
+              src={previewDoc.url}
+              alt={previewDoc.title}
+              className="max-w-full max-h-[70vh] object-contain rounded"
+            />
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+    </>
   )
 }
