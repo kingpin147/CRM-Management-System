@@ -57,6 +57,22 @@ interface BroadcastResultItem {
   timestamp: string;
 }
 
+interface WhatsAppReplyItem {
+  id: string;
+  wamid: string;
+  senderPhone: string;
+  senderName?: string | null;
+  messageType: string;
+  messageBody: string;
+  buttonPayload?: string | null;
+  receivedAt: string;
+  customer?: {
+    id: string;
+    customerCode: string;
+    fullName: string;
+  } | null;
+}
+
 // Pakistani mobile number cleaner & normalizer
 function cleanAndFormatPakistaniPhone(raw: string): string | null {
   if (!raw) return null;
@@ -86,6 +102,10 @@ export default function SMSDashboard() {
   const [logSearch, setLogSearch] = useState('');
   const [logPage, setLogPage] = useState(1);
   const LOGS_PER_PAGE = 10;
+
+  const [replies, setReplies] = useState<WhatsAppReplyItem[]>([]);
+  const [repliesLoading, setRepliesLoading] = useState(false);
+  const [replySearch, setReplySearch] = useState('');
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -179,6 +199,7 @@ www.energygurus.online`
   useEffect(() => {
     loadTemplates();
     loadRecentLogs();
+    loadReplies();
   }, []);
 
   const loadTemplates = async () => {
@@ -203,6 +224,21 @@ www.energygurus.online`
       console.error('Failed to load logs:', err);
     } finally {
       setLogsLoading(false);
+    }
+  };
+
+  const loadReplies = async () => {
+    setRepliesLoading(true);
+    try {
+      const response = await fetch('/api/whatsapp/replies?limit=200');
+      const data = await response.json();
+      if (response.ok && Array.isArray(data.replies)) {
+        setReplies(data.replies);
+      }
+    } catch (err) {
+      console.error('Failed to load WhatsApp replies:', err);
+    } finally {
+      setRepliesLoading(false);
     }
   };
 
@@ -562,7 +598,7 @@ www.energygurus.online`
         </Alert>
       )}
 
-      <Tabs defaultValue="broadcast" className="w-full" onValueChange={(val) => { if (val === 'logs') loadRecentLogs(); }}>
+      <Tabs defaultValue="broadcast" className="w-full" onValueChange={(val) => { if (val === 'logs') loadRecentLogs(); if (val === 'replies') loadReplies(); }}>
         <TabsList className="w-full justify-start gap-6 overflow-x-auto">
           <TabsTrigger value="broadcast" className="text-xs sm:text-sm">
             Marketing Broadcast
@@ -580,6 +616,12 @@ www.energygurus.online`
             <span>Activity Logs</span>
             <span className="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 text-slate-700 font-mono">
               {logs.length}
+            </span>
+          </TabsTrigger>
+          <TabsTrigger value="replies" className="text-xs sm:text-sm">
+            <span>Inbound Replies</span>
+            <span className="px-2 py-0.5 rounded-full text-[11px] bg-emerald-50 text-emerald-700 font-mono">
+              {replies.length}
             </span>
           </TabsTrigger>
         </TabsList>
@@ -1223,6 +1265,123 @@ www.energygurus.online`
                   </div>
                 </div>
               )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* 5. INBOUND REPLIES TAB */}
+        <TabsContent value="replies" className="space-y-6 pt-3">
+          <Card className="border-line shadow-xs bg-white">
+            <CardHeader className="pb-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <CardTitle className="text-base font-bold text-[#002868]">Inbound WhatsApp Replies</CardTitle>
+                <CardDescription className="text-xs text-slate-500 mt-0.5">
+                  Customer replies and button responses captured in real time via Meta Webhook.
+                </CardDescription>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="relative w-full sm:w-64">
+                  <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Input
+                    value={replySearch}
+                    onChange={(e) => setReplySearch(e.target.value)}
+                    placeholder="Search phone, customer, message..."
+                    className="pl-8 h-8 text-xs border-slate-300"
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={loadReplies}
+                  disabled={repliesLoading}
+                  className="h-8 px-3 rounded-full text-xs border-slate-300 text-slate-700 gap-1.5 cursor-pointer"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${repliesLoading ? 'animate-spin' : ''}`} />
+                  Refresh
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0">
+              {(() => {
+                const filteredReplies = replies.filter((r) => {
+                  if (!replySearch.trim()) return true;
+                  const q = replySearch.toLowerCase().trim();
+                  return (
+                    r.senderPhone.toLowerCase().includes(q) ||
+                    (r.senderName || '').toLowerCase().includes(q) ||
+                    (r.customer?.fullName || '').toLowerCase().includes(q) ||
+                    (r.customer?.customerCode || '').toLowerCase().includes(q) ||
+                    r.messageBody.toLowerCase().includes(q)
+                  );
+                });
+
+                return (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-[170px]">Received At</TableHead>
+                        <TableHead>Sender</TableHead>
+                        <TableHead>CRM Customer</TableHead>
+                        <TableHead className="w-[100px]">Type</TableHead>
+                        <TableHead>Message</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {repliesLoading && replies.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={5} className="text-center py-8 text-xs text-slate-500">
+                            <Loader2 className="h-4 w-4 animate-spin inline mr-2" />
+                            Loading inbound replies...
+                          </TableCell>
+                        </TableRow>
+                      ) : filteredReplies.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={5} className="text-center py-8 text-xs text-slate-500">
+                            No inbound WhatsApp replies recorded yet. Replies sent after this update will appear here automatically.
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        filteredReplies.map((reply) => (
+                          <TableRow key={reply.id}>
+                            <TableCell className="font-mono text-xs text-slate-600">
+                              {formatDateTime(reply.receivedAt)}
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex flex-col">
+                                {reply.senderName && (
+                                  <span className="text-xs font-semibold text-slate-800">{reply.senderName}</span>
+                                )}
+                                <span className="font-mono text-xs text-slate-600">{reply.senderPhone}</span>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              {reply.customer ? (
+                                <a
+                                  href={`/dashboard/customers/${reply.customer.id}`}
+                                  className="text-xs font-semibold text-[#002868] hover:underline"
+                                >
+                                  {reply.customer.customerCode} — {reply.customer.fullName}
+                                </a>
+                              ) : (
+                                <span className="text-xs text-slate-400">Unmatched Lead</span>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="outline" className="text-[10px] uppercase font-mono">
+                                {reply.messageType}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-xs text-slate-800 max-w-md whitespace-pre-wrap">
+                              {reply.messageBody}
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
+                    </TableBody>
+                  </Table>
+                );
+              })()}
             </CardContent>
           </Card>
         </TabsContent>

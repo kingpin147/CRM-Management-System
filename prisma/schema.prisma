@@ -72,6 +72,7 @@ model Customer {
   ledgerEntries  LedgerEntry[]
   customerHistory CustomerHistory[]
   communicationLogs CommunicationLog[]
+  whatsappReplies   WhatsAppReply[]
   systemAudits  SystemAudit[]
 
   accountExecutiveId String?
@@ -347,6 +348,25 @@ model CommunicationLog {
   @@index([customerId])
   @@index([channel])
   @@index([createdAt])
+}
+
+model WhatsAppReply {
+  id            String    @id @default(uuid())
+  wamid         String    @unique
+  senderPhone   String
+  senderName    String?
+  messageType   String    @default("text")
+  messageBody   String
+  buttonPayload String?
+  replyToWamid  String?
+  customerId    String?
+  customer      Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  receivedAt    DateTime  @default(now())
+  createdAt     DateTime  @default(now())
+
+  @@index([senderPhone])
+  @@index([customerId])
+  @@index([receivedAt])
 }
 
 model SystemAudit {

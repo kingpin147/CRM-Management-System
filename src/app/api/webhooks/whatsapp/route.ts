@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
+import { formatWhatsAppPhone } from '@/lib/whatsapp'
 
 /**
  * 1. Webhook Verification for Meta App Setup
@@ -22,43 +23,172 @@ export async function GET(request: NextRequest) {
   return new Response('Forbidden', { status: 403 })
 }
 
+function extractInboundMessageContent(msg: any): {
+  messageType: string
+  messageBody: string
+  buttonPayload: string | null
+} {
+  const type = String(msg?.type || 'text').toLowerCase()
+
+  if (type === 'text') {
+    return {
+      messageType: 'text',
+      messageBody: msg?.text?.body || '',
+      buttonPayload: null,
+    }
+  }
+  if (type === 'button') {
+    return {
+      messageType: 'button',
+      messageBody: msg?.button?.text || msg?.button?.payload || '[Button Reply]',
+      buttonPayload: msg?.button?.payload || null,
+    }
+  }
+  if (type === 'interactive') {
+    const reply = msg?.interactive?.button_reply || msg?.interactive?.list_reply
+    return {
+      messageType: msg?.interactive?.type || 'interactive',
+      messageBody: reply?.title || reply?.id || '[Interactive Reply]',
+      buttonPayload: reply?.id || null,
+    }
+  }
+  if (type === 'image' || type === 'document' || type === 'video') {
+    const media = msg?.[type]
+    return {
+      messageType: type,
+      messageBody: media?.caption || `[${type.toUpperCase()}${media?.filename ? `: ${media.filename}` : ''}]`,
+      buttonPayload: null,
+    }
+  }
+  if (type === 'audio' || type === 'voice') {
+    return {
+      messageType: type,
+      messageBody: '[Voice / Audio Message]',
+      buttonPayload: null,
+    }
+  }
+  if (type === 'location') {
+    const loc = msg?.location
+    return {
+      messageType: 'location',
+      messageBody: `[Location: ${loc?.latitude}, ${loc?.longitude}]`,
+      buttonPayload: null,
+    }
+  }
+
+  return {
+    messageType: type,
+    messageBody: `[${type.toUpperCase()} message]`,
+    buttonPayload: null,
+  }
+}
+
 /**
  * 2. Real-time Status & Inbound Events Listener
- * Meta sends status callbacks: sent -> delivered -> read -> failed
+ * Meta sends status callbacks (sent -> delivered -> read -> failed) and inbound customer replies (messages)
  */
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const entry = body.entry?.[0]
-    const changes = entry?.changes?.[0]?.value
+    const entries = Array.isArray(body?.entry) ? body.entry : []
 
-    // Process Status Updates
-    if (changes?.statuses && Array.isArray(changes.statuses)) {
-      for (const statusObj of changes.statuses) {
-        const wamid = statusObj.id
-        const metaStatus = (statusObj.status || '').toLowerCase()
+    for (const entry of entries) {
+      const changesList = Array.isArray(entry?.changes) ? entry.changes : []
+      for (const change of changesList) {
+        const changes = change?.value
+        if (!changes) continue
 
-        let status = 'SENT'
-        const updateData: any = {}
+        // Process Status Updates
+        if (Array.isArray(changes.statuses)) {
+          for (const statusObj of changes.statuses) {
+            const wamid = statusObj.id
+            const metaStatus = (statusObj.status || '').toLowerCase()
 
-        if (metaStatus === 'delivered') {
-          status = 'DELIVERED'
-          updateData.deliveredAt = statusObj.timestamp ? new Date(Number(statusObj.timestamp) * 1000) : new Date()
-        } else if (metaStatus === 'read') {
-          status = 'READ'
-          updateData.openedAt = statusObj.timestamp ? new Date(Number(statusObj.timestamp) * 1000) : new Date()
-        } else if (metaStatus === 'failed') {
-          status = 'FAILED'
-          updateData.errorDetails = JSON.stringify(statusObj.errors || statusObj)
+            let status = 'SENT'
+            const updateData: any = {}
+
+            if (metaStatus === 'delivered') {
+              status = 'DELIVERED'
+              updateData.deliveredAt = statusObj.timestamp ? new Date(Number(statusObj.timestamp) * 1000) : new Date()
+            } else if (metaStatus === 'read') {
+              status = 'READ'
+              updateData.openedAt = statusObj.timestamp ? new Date(Number(statusObj.timestamp) * 1000) : new Date()
+            } else if (metaStatus === 'failed') {
+              status = 'FAILED'
+              updateData.errorDetails = JSON.stringify(statusObj.errors || statusObj)
+            }
+
+            updateData.status = status
+
+            if (wamid) {
+              await prisma.communicationLog.updateMany({
+                where: { externalId: wamid },
+                data: updateData,
+              })
+            }
+          }
         }
 
-        updateData.status = status
+        // Process Inbound Customer Replies
+        if (Array.isArray(changes.messages)) {
+          const contactNames = new Map<string, string>()
+          if (Array.isArray(changes.contacts)) {
+            for (const contact of changes.contacts) {
+              if (contact?.wa_id && contact?.profile?.name) {
+                contactNames.set(formatWhatsAppPhone(contact.wa_id), contact.profile.name)
+              }
+            }
+          }
 
-        if (wamid) {
-          await prisma.communicationLog.updateMany({
-            where: { externalId: wamid },
-            data: updateData,
-          })
+          for (const msg of changes.messages) {
+            const wamid = msg?.id
+            const rawFrom = String(msg?.from || '')
+            const senderPhone = formatWhatsAppPhone(rawFrom) || rawFrom
+            if (!wamid || !senderPhone) continue
+
+            const { messageType, messageBody, buttonPayload } = extractInboundMessageContent(msg)
+            const senderName = contactNames.get(senderPhone) || null
+            const receivedAt = msg?.timestamp ? new Date(Number(msg.timestamp) * 1000) : new Date()
+            const replyToWamid = msg?.context?.id || null
+
+            // Try matching an existing CRM customer by last 10 digits
+            const last10 = senderPhone.slice(-10)
+            const matchedCustomer = last10.length >= 10
+              ? await prisma.customer.findFirst({
+                  where: {
+                    OR: [
+                      { contactNumber: { endsWith: last10 } },
+                      { pocNumber: { endsWith: last10 } },
+                    ],
+                  },
+                  select: { id: true },
+                })
+              : null
+
+            await prisma.whatsAppReply.upsert({
+              where: { wamid },
+              update: {
+                senderName,
+                messageType,
+                messageBody,
+                buttonPayload,
+                replyToWamid,
+                customerId: matchedCustomer?.id || null,
+                receivedAt,
+              },
+              create: {
+                wamid,
+                senderPhone,
+                senderName,
+                messageType,
+                messageBody,
+                buttonPayload,
+                replyToWamid,
+                customerId: matchedCustomer?.id || null,
+                receivedAt,
+              },
+            })
+          }
         }
       }
     }
@@ -66,6 +196,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true })
   } catch (error: any) {
     console.error('[WhatsApp Webhook Exception]:', error)
-    return NextResponse.json({ error: 'Internal server error processing webhook.' }, { status: 500 })
+    return NextResponse.json({ error: error.message }, { status: 500 })
   }
 }
