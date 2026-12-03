@@ -359,6 +359,7 @@ model WhatsAppReply {
   messageBody   String
   buttonPayload String?
   replyToWamid  String?
+  rawPayload    Json?
   customerId    String?
   customer      Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
   receivedAt    DateTime  @default(now())

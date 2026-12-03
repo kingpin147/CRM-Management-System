@@ -1,6 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
+import crypto from 'crypto'
 import prisma from '@/lib/prisma'
 import { formatWhatsAppPhone } from '@/lib/whatsapp'
+
+function verifyMetaSignature(rawBody: string, signatureHeader: string | null, appSecret: string): boolean {
+  if (!signatureHeader || !signatureHeader.startsWith('sha256=')) {
+    return false
+  }
+  const expected = 'sha256=' + crypto.createHmac('sha256', appSecret).update(rawBody, 'utf8').digest('hex')
+  const sigBuf = Buffer.from(signatureHeader, 'utf8')
+  const expBuf = Buffer.from(expected, 'utf8')
+  if (sigBuf.length !== expBuf.length) return false
+  return crypto.timingSafeEqual(sigBuf, expBuf)
+}
 
 /**
  * 1. Webhook Verification for Meta App Setup
@@ -88,9 +100,22 @@ function extractInboundMessageContent(msg: any): {
  * Meta sends status callbacks (sent -> delivered -> read -> failed) and inbound customer replies (messages)
  */
 export async function POST(request: NextRequest) {
+  const startedAt = Date.now()
   try {
-    const body = await request.json()
+    const rawBody = await request.text()
+    const appSecret = process.env.WHATSAPP_APP_SECRET || process.env.META_APP_SECRET
+    if (appSecret) {
+      const signature = request.headers.get('x-hub-signature-256')
+      if (!verifyMetaSignature(rawBody, signature, appSecret)) {
+        console.warn(JSON.stringify({ event: 'whatsapp_webhook_invalid_signature' }))
+        return NextResponse.json({ error: 'Invalid webhook signature' }, { status: 401 })
+      }
+    }
+
+    const body = JSON.parse(rawBody)
     const entries = Array.isArray(body?.entry) ? body.entry : []
+    let statusesProcessed = 0
+    let messagesProcessed = 0
 
     for (const entry of entries) {
       const changesList = Array.isArray(entry?.changes) ? entry.changes : []
@@ -125,6 +150,7 @@ export async function POST(request: NextRequest) {
                 where: { externalId: wamid },
                 data: updateData,
               })
+              statusesProcessed++
             }
           }
         }
@@ -173,6 +199,7 @@ export async function POST(request: NextRequest) {
                 messageBody,
                 buttonPayload,
                 replyToWamid,
+                rawPayload: msg,
                 customerId: matchedCustomer?.id || null,
                 receivedAt,
               },
@@ -184,18 +211,38 @@ export async function POST(request: NextRequest) {
                 messageBody,
                 buttonPayload,
                 replyToWamid,
+                rawPayload: msg,
                 customerId: matchedCustomer?.id || null,
                 receivedAt,
               },
             })
+            messagesProcessed++
+            console.log(JSON.stringify({
+              event: 'whatsapp_inbound_reply',
+              wamid,
+              senderPhone,
+              messageType,
+              matchedCustomerId: matchedCustomer?.id || null,
+            }))
           }
         }
       }
     }
 
+    console.log(JSON.stringify({
+      event: 'whatsapp_webhook_processed',
+      statusesProcessed,
+      messagesProcessed,
+      latencyMs: Date.now() - startedAt,
+    }))
+
     return NextResponse.json({ success: true })
   } catch (error: any) {
-    console.error('[WhatsApp Webhook Exception]:', error)
+    console.error(JSON.stringify({
+      event: 'whatsapp_webhook_error',
+      error: error?.message || 'Unknown error',
+      latencyMs: Date.now() - startedAt,
+    }))
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 }
