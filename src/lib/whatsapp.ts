@@ -16,6 +16,7 @@ export interface SendWhatsAppTemplateOptions {
     filename: string
   }
   headerImage?: string
+  headerVideo?: string
   urlButtonParam?: string
   type: 'INVOICE' | 'DUE_REMINDER' | 'OVERDUE_REMINDER' | 'RECEIPT' | 'WELCOME' | 'TICKET' | 'STATUS_CHANGE' | 'REPORT' | 'BROADCAST' | 'MANUAL'
   invoiceId?: string
@@ -60,6 +61,7 @@ export async function sendWhatsAppTemplate(options: SendWhatsAppTemplateOptions)
     bodyParams = [],
     headerDocument,
     headerImage,
+    headerVideo,
     urlButtonParam,
     type,
     invoiceId,
@@ -83,7 +85,7 @@ export async function sendWhatsAppTemplate(options: SendWhatsAppTemplateOptions)
 
   const components: any[] = []
 
-  // 1. Header (Document PDF or Image)
+  // 1. Header (Document PDF, Image, or Video)
   if (headerDocument) {
     components.push({
       type: 'header',
@@ -105,6 +107,18 @@ export async function sendWhatsAppTemplate(options: SendWhatsAppTemplateOptions)
           type: 'image',
           image: {
             link: headerImage,
+          },
+        },
+      ],
+    })
+  } else if (headerVideo) {
+    components.push({
+      type: 'header',
+      parameters: [
+        {
+          type: 'video',
+          video: {
+            link: headerVideo,
           },
         },
       ],

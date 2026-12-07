@@ -7,7 +7,13 @@ import { z } from 'zod';
 const broadcastSchema = z.object({
   recipients: z.array(z.string()).min(1, 'Recipients array is required and cannot be empty.').max(1500, 'Maximum 1500 recipients per request.'),
   templateName: z.string().trim().min(1).default('solar_promotional_offer'),
+  mediaType: z.enum(['image', 'text', 'document', 'video']).optional().default('image'),
   headerImage: z.string().url().optional().or(z.literal('')),
+  headerDocument: z.object({
+    link: z.string().url(),
+    filename: z.string().trim().min(1).max(120),
+  }).optional(),
+  headerVideo: z.string().url().optional().or(z.literal('')),
   bodyParams: z.array(z.string()).optional().default([]),
   campaignName: z.string().trim().max(150).optional().default('Marketing Campaign'),
 });
@@ -64,7 +70,10 @@ export async function POST(request: NextRequest) {
     const {
       recipients,
       templateName,
+      mediaType,
       headerImage,
+      headerDocument,
+      headerVideo,
       bodyParams,
       campaignName
     } = parsed.data;
@@ -95,7 +104,9 @@ export async function POST(request: NextRequest) {
         const sendResult = await sendWhatsAppTemplate({
           recipientPhone: phone,
           templateName,
-          headerImage: headerImage || undefined,
+          headerImage: mediaType === 'image' ? (headerImage || undefined) : undefined,
+          headerDocument: mediaType === 'document' ? headerDocument : undefined,
+          headerVideo: mediaType === 'video' ? (headerVideo || undefined) : undefined,
           bodyParams,
           type: 'BROADCAST',
         });

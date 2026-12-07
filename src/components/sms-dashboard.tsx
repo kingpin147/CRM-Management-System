@@ -23,7 +23,11 @@ import {
   Search,
   RefreshCw,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Image as ImageIcon,
+  FileText,
+  Film,
+  MessageSquare
 } from 'lucide-react';
 
 interface SMSTemplate {
@@ -129,8 +133,14 @@ export default function SMSDashboard() {
   const [invalidCount, setInvalidCount] = useState(0);
 
   const [campaignName, setCampaignName] = useState('Energy Gurus Solar Monitoring & O&M');
+  const [broadcastMediaType, setBroadcastMediaType] = useState<'image' | 'text' | 'document' | 'video'>('image');
   const [broadcastTemplate, setBroadcastTemplate] = useState('solar_promotional_offer');
+  const [sendCustomBodyParam, setSendCustomBodyParam] = useState(false);
   const [pamphletUrl, setPamphletUrl] = useState('https://crm.energygurus.online/solar_flyer.png');
+  const [documentUrl, setDocumentUrl] = useState('');
+  const [documentFilename, setDocumentFilename] = useState('');
+  const [videoUrl, setVideoUrl] = useState('');
+  const [videoFilename, setVideoFilename] = useState('');
   const [isBroadcasting, setIsBroadcasting] = useState(false);
   const [broadcastBodyText, setBroadcastBodyText] = useState(
 `Protect Your Solar Investment!
@@ -151,25 +161,53 @@ www.energygurus.online`
   const flyerInputRef = useRef<HTMLInputElement>(null);
   const cancelBroadcastRef = useRef(false);
 
-  const handleFlyerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleBroadcastMediaUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      alert('Please select an image file (PNG, JPG, WebP)');
-      return;
-    }
+    setError('');
+    setSuccess('');
 
-    if (file.size > 5 * 1024 * 1024) {
-      alert('File size must be under 5MB');
-      return;
+    let folder = 'marketing_flyers';
+    if (broadcastMediaType === 'image') {
+      if (!file.type.startsWith('image/')) {
+        setError('Please select an image file (PNG, JPG, WebP).');
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        setError('Image size must be under 5 MB.');
+        return;
+      }
+    } else if (broadcastMediaType === 'document') {
+      if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+        setError('Please upload a PDF document (.pdf) for WhatsApp document broadcasts.');
+        return;
+      }
+      if (file.size > 100 * 1024 * 1024) {
+        setError('PDF document must be under Meta WhatsApp 100 MB limit.');
+        return;
+      }
+      folder = 'marketing_documents';
+    } else if (broadcastMediaType === 'video') {
+      const isMp4 = file.type === 'video/mp4' || file.name.toLowerCase().endsWith('.mp4');
+      if (!isMp4) {
+        setError('Meta WhatsApp only supports MP4 video (H.264 video + AAC audio). Please convert your video to .mp4 and upload again.');
+        if (flyerInputRef.current) flyerInputRef.current.value = '';
+        return;
+      }
+      if (file.size > 16 * 1024 * 1024) {
+        setError('Video exceeds Meta WhatsApp 16 MB limit. Please compress your MP4 to 16 MB or smaller before uploading.');
+        if (flyerInputRef.current) flyerInputRef.current.value = '';
+        return;
+      }
+      folder = 'marketing_videos';
     }
 
     setIsUploadingFlyer(true);
     try {
       const formData = new FormData();
       formData.append('file', file);
-      formData.append('folder', 'marketing_flyers');
+      formData.append('folder', folder);
 
       const res = await fetch('/api/upload/r2', {
         method: 'POST',
@@ -178,14 +216,24 @@ www.energygurus.online`
 
       const data = await res.json();
       if (!res.ok || !data.url) {
-        throw new Error(data.error || 'Failed to upload flyer');
+        throw new Error(data.error || 'Failed to upload media');
       }
 
-      setPamphletUrl(data.url);
-      setSuccess('Flyer uploaded successfully!');
+      if (broadcastMediaType === 'image') {
+        setPamphletUrl(data.url);
+        setSuccess('Flyer image uploaded successfully!');
+      } else if (broadcastMediaType === 'document') {
+        setDocumentUrl(data.url);
+        setDocumentFilename(file.name);
+        setSuccess(`Document "${file.name}" uploaded successfully!`);
+      } else if (broadcastMediaType === 'video') {
+        setVideoUrl(data.url);
+        setVideoFilename(file.name);
+        setSuccess(`MP4 video "${file.name}" uploaded successfully!`);
+      }
     } catch (err: any) {
-      console.error('Flyer upload error:', err);
-      setError('Failed to upload flyer: ' + err.message);
+      console.error('Broadcast media upload error:', err);
+      setError('Failed to upload media: ' + err.message);
     } finally {
       setIsUploadingFlyer(false);
       if (flyerInputRef.current) flyerInputRef.current.value = '';
@@ -303,8 +351,32 @@ www.energygurus.online`
       return;
     }
 
+    if (broadcastMediaType === 'image' && !pamphletUrl) {
+      setError('Please upload an image flyer before launching an Image broadcast.');
+      return;
+    }
+    if (broadcastMediaType === 'document' && !documentUrl) {
+      setError('Please upload a PDF document before launching a Document broadcast.');
+      return;
+    }
+    if (broadcastMediaType === 'video' && !videoUrl) {
+      setError('Please upload an MP4 video (≤ 16 MB) before launching a Video broadcast.');
+      return;
+    }
+
+    const sanitizedParam = broadcastBodyText
+      .replace(/[\r\n\t]+/g, ' ')
+      .replace(/ {2,}/g, ' ')
+      .trim()
+      .slice(0, 1024);
+
+    if (sendCustomBodyParam && !sanitizedParam) {
+      setError('Please enter your custom broadcast message text.');
+      return;
+    }
+
     const confirmed = window.confirm(
-      `Confirm Launch: Send marketing WhatsApp campaign to ${parsedRecipients.length} recipients?\nEstimated Meta Cost: ~${(parsedRecipients.length * 13).toLocaleString()} PKR`
+      `Confirm Launch: Send ${broadcastMediaType.toUpperCase()} WhatsApp campaign to ${parsedRecipients.length} recipients?\nEstimated Meta Cost: ~${(parsedRecipients.length * 13).toLocaleString()} PKR`
     );
     if (!confirmed) return;
 
@@ -335,8 +407,14 @@ www.energygurus.online`
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             recipients: chunk,
-            templateName: broadcastTemplate,
-            headerImage: pamphletUrl || undefined,
+            templateName: broadcastTemplate.trim() || 'solar_promotional_offer',
+            mediaType: broadcastMediaType,
+            headerImage: broadcastMediaType === 'image' ? (pamphletUrl || undefined) : undefined,
+            headerDocument: broadcastMediaType === 'document' && documentUrl
+              ? { link: documentUrl, filename: documentFilename || 'document.pdf' }
+              : undefined,
+            headerVideo: broadcastMediaType === 'video' ? (videoUrl || undefined) : undefined,
+            bodyParams: sendCustomBodyParam && sanitizedParam ? [sanitizedParam] : [],
             campaignName
           })
         });
@@ -742,72 +820,134 @@ www.energygurus.online`
                       />
                     </div>
                     <div>
-                      <Label className="text-xs font-semibold">Meta Template</Label>
-                      <Select 
-                        value={broadcastTemplate} 
-                        onValueChange={(val) => val && setBroadcastTemplate(val)}
+                      <Label className="text-xs font-semibold">Meta Template Name</Label>
+                      <Input
+                        value={broadcastTemplate}
+                        onChange={(e) => setBroadcastTemplate(e.target.value)}
                         disabled={isBroadcasting}
-                      >
-                        <SelectTrigger className="text-xs mt-1">
-                          <SelectValue placeholder="Select Marketing Template" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="solar_promotional_offer">
-                            solar_promotional_offer (Image Flyer + Promo Offer)
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
+                        placeholder="e.g. solar_promotional_offer"
+                        className="text-xs mt-1 font-mono"
+                      />
                     </div>
                   </div>
 
-                  {/* Flyer Upload */}
-                  <div className="space-y-2 p-3.5 bg-slate-50/70 rounded-lg border border-slate-200">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div>
-                        <Label className="text-xs font-semibold text-[#002868]">
-                          Campaign Flyer / Pamphlet Image
-                        </Label>
-                        <p className="text-[11px] text-slate-500 mt-0.5">
-                          Upload a solar flyer image (PNG, JPG, WebP). Attached automatically to the top of each message.
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <input
-                          type="file"
-                          ref={flyerInputRef}
-                          onChange={handleFlyerUpload}
-                          accept="image/png,image/jpeg,image/webp"
-                          className="hidden"
-                        />
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={isUploadingFlyer || isBroadcasting}
-                          onClick={() => flyerInputRef.current?.click()}
-                          className="text-xs font-semibold h-8 px-4 rounded-full bg-white border-slate-300 text-[#002868] hover:bg-slate-50 cursor-pointer"
-                        >
-                          {isUploadingFlyer ? (
-                            <>
-                              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                              Uploading...
-                            </>
-                          ) : (
-                            <>
-                              <Upload className="mr-1.5 h-3.5 w-3.5 text-amber-600" />
-                              Upload Flyer
-                            </>
-                          )}
-                        </Button>
-                      </div>
+                  {/* 4-Button Broadcast Type Selector (Only 1 selectable at a time) */}
+                  <div className="space-y-2">
+                    <Label className="text-xs font-semibold text-[#002868]">
+                      Broadcast Message Type (Select One)
+                    </Label>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {(
+                        [
+                          { id: 'image', label: 'Image', icon: ImageIcon },
+                          { id: 'text', label: 'Text', icon: MessageSquare },
+                          { id: 'document', label: 'Document', icon: FileText },
+                          { id: 'video', label: 'Video', icon: Film },
+                        ] as const
+                      ).map((opt) => {
+                        const Icon = opt.icon;
+                        const active = broadcastMediaType === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            disabled={isBroadcasting}
+                            onClick={() => {
+                              setBroadcastMediaType(opt.id);
+                              const templateMap: Record<typeof opt.id, { name: string; customParam: boolean }> = {
+                                image: { name: 'solar_promotional_offer', customParam: false },
+                                text: { name: 'custom_broadcast_text', customParam: true },
+                                document: { name: 'custom_broadcast_document', customParam: true },
+                                video: { name: 'custom_broadcast_video', customParam: true },
+                              };
+                              const next = templateMap[opt.id];
+                              setBroadcastTemplate(next.name);
+                              setSendCustomBodyParam(next.customParam);
+                              setError('');
+                            }}
+                            className={`h-9 px-3 rounded-lg border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                              active
+                                ? 'bg-[#0F2942] text-white border-[#0F2942] shadow-xs'
+                                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                            }`}
+                          >
+                            <Icon className="h-3.5 w-3.5" />
+                            <span>{opt.label}</span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
+
+                  {/* Media Upload Area based on selected Broadcast Type */}
+                  {broadcastMediaType !== 'text' && (
+                    <div className="space-y-2 p-3.5 bg-slate-50/70 rounded-lg border border-slate-200">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                          <Label className="text-xs font-semibold text-[#002868]">
+                            {broadcastMediaType === 'image' && 'Campaign Flyer / Image'}
+                            {broadcastMediaType === 'document' && 'Campaign PDF Document'}
+                            {broadcastMediaType === 'video' && 'Campaign Video (Meta MP4 Format)'}
+                          </Label>
+                          <p className="text-[11px] text-slate-500 mt-0.5">
+                            {broadcastMediaType === 'image' &&
+                              'Upload PNG, JPG, or WebP (max 5 MB). Attached to the top of each message.'}
+                            {broadcastMediaType === 'document' &&
+                              (documentFilename
+                                ? `Selected: ${documentFilename}`
+                                : 'Upload a PDF file (max 100 MB) for Document-header templates.')}
+                            {broadcastMediaType === 'video' &&
+                              (videoFilename
+                                ? `Selected: ${videoFilename}`
+                                : 'Meta requires MP4 (H.264 video + AAC audio), max 16 MB. Please upload only in MP4 format.')}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <input
+                            type="file"
+                            ref={flyerInputRef}
+                            onChange={handleBroadcastMediaUpload}
+                            accept={
+                              broadcastMediaType === 'image'
+                                ? 'image/png,image/jpeg,image/webp'
+                                : broadcastMediaType === 'document'
+                                ? 'application/pdf'
+                                : 'video/mp4'
+                            }
+                            className="hidden"
+                          />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={isUploadingFlyer || isBroadcasting}
+                            onClick={() => flyerInputRef.current?.click()}
+                            className="text-xs font-semibold h-8 px-4 rounded-full bg-white border-slate-300 text-[#002868] hover:bg-slate-50 cursor-pointer"
+                          >
+                            {isUploadingFlyer ? (
+                              <>
+                                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                                Uploading...
+                              </>
+                            ) : (
+                              <>
+                                <Upload className="mr-1.5 h-3.5 w-3.5 text-amber-600" />
+                                {broadcastMediaType === 'image' && 'Upload Image'}
+                                {broadcastMediaType === 'document' && 'Upload PDF'}
+                                {broadcastMediaType === 'video' && 'Upload MP4 Video'}
+                              </>
+                            )}
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Body Text Editor */}
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <Label className="text-xs font-semibold text-[#002868]">
-                        Promotional Message Body Text
+                        Broadcast Message Body Text
                       </Label>
                       <span className="text-[11px] font-mono text-slate-500">
                         {broadcastBodyText.length} / 1024 chars
@@ -817,13 +957,23 @@ www.energygurus.online`
                       value={broadcastBodyText}
                       onChange={(e) => setBroadcastBodyText(e.target.value)}
                       disabled={isBroadcasting}
-                      rows={7}
+                      rows={6}
                       className="text-xs font-sans leading-relaxed resize-y"
-                      placeholder="Enter promotional message content..."
+                      placeholder="Enter custom broadcast message content..."
                     />
-                    <p className="text-[11px] text-gray-500">
-                      This text matches your approved Meta Marketing template. Real-time changes appear in the live WhatsApp preview.
-                    </p>
+                    <label className="flex items-start gap-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={sendCustomBodyParam}
+                        onChange={(e) => setSendCustomBodyParam(e.target.checked)}
+                        disabled={isBroadcasting}
+                        className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#0F2942]"
+                      />
+                      <span className="text-[11px] text-slate-600 leading-snug">
+                        <strong className="text-slate-800">Send custom text as Meta template variable (<code>{'{{1}}'}</code>):</strong>{' '}
+                        Enable this when using a custom Meta template with a <code>{'{{1}}'}</code> body placeholder so your typed message is delivered. Keep unchecked for <code>solar_promotional_offer</code> (which has fixed text in Meta and no variables).
+                      </span>
+                    </label>
                   </div>
 
                   {/* Actions & Dispatch Trigger */}
@@ -864,27 +1014,55 @@ www.energygurus.online`
               <Card className="border-line shadow-xs overflow-hidden bg-white">
                 <div className="bg-[#002868] text-white px-4 py-2.5 text-xs font-bold flex items-center justify-between">
                   <span>WhatsApp Message Preview</span>
-                  <span className="text-[10px] bg-white/15 px-2 py-0.5 rounded-full">Marketing Flyer</span>
+                  <span className="text-[10px] bg-white/15 px-2 py-0.5 rounded-full uppercase">
+                    {broadcastMediaType}
+                  </span>
                 </div>
                 <CardContent className="p-3 bg-slate-100/70 space-y-3">
                   <div className="bg-white rounded-lg p-2.5 shadow-xs border border-slate-200 max-w-sm mx-auto space-y-2">
-                    {/* Header Image */}
-                    {pamphletUrl ? (
-                      <div className="relative rounded-md overflow-hidden bg-slate-100 aspect-16/10 border border-slate-200">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img 
-                          src={pamphletUrl} 
-                          alt="Flyer Preview" 
-                          className="w-full h-full object-cover"
-                          onError={(e) => {
-                            (e.target as any).src = 'https://crm.energygurus.online/solar_flyer.png';
-                          }}
-                        />
+                    {/* Header Media Preview */}
+                    {broadcastMediaType === 'image' && (
+                      pamphletUrl ? (
+                        <div className="relative rounded-md overflow-hidden bg-slate-100 aspect-16/10 border border-slate-200">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img 
+                            src={pamphletUrl} 
+                            alt="Flyer Preview" 
+                            className="w-full h-full object-cover"
+                            onError={(e) => {
+                              (e.target as any).src = 'https://crm.energygurus.online/solar_flyer.png';
+                            }}
+                          />
+                        </div>
+                      ) : (
+                        <div className="h-28 bg-slate-100 rounded-md border border-dashed flex items-center justify-center text-slate-400 text-xs">
+                          [ Image Header ]
+                        </div>
+                      )
+                    )}
+
+                    {broadcastMediaType === 'document' && (
+                      <div className="p-3 bg-slate-50 rounded-md border border-slate-200 flex items-center gap-2.5">
+                        <FileText className="h-6 w-6 text-[#0F2942] shrink-0" />
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-slate-800 truncate">
+                            {documentFilename || 'No PDF uploaded yet'}
+                          </p>
+                          <p className="text-[10px] text-slate-500">PDF Document Attachment</p>
+                        </div>
                       </div>
-                    ) : (
-                      <div className="h-28 bg-slate-100 rounded-md border border-dashed flex items-center justify-center text-slate-400 text-xs">
-                        [ Pamphlet Snapshot Header ]
-                      </div>
+                    )}
+
+                    {broadcastMediaType === 'video' && (
+                      videoUrl ? (
+                        <div className="rounded-md overflow-hidden bg-black border border-slate-200">
+                          <video src={videoUrl} controls className="w-full max-h-44" />
+                        </div>
+                      ) : (
+                        <div className="h-28 bg-slate-100 rounded-md border border-dashed flex items-center justify-center text-slate-400 text-xs">
+                          [ MP4 Video Header (≤ 16 MB) ]
+                        </div>
+                      )
                     )}
 
                     {/* Body Text */}
