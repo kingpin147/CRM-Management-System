@@ -205,29 +205,74 @@ www.energygurus.online`
 
     setIsUploadingFlyer(true);
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('folder', folder);
+      let uploadedUrl: string | null = null;
 
-      const res = await fetch('/api/upload/r2', {
+      // 1. Try direct-to-cloud signed upload first (bypasses Vercel's 4.5 MB body limit for MP4 videos & PDFs)
+      const presignRes = await fetch('/api/upload/presign', {
         method: 'POST',
-        body: formData,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          filename: file.name,
+          contentType: file.type || 'application/octet-stream',
+          folder,
+        }),
       });
 
-      const data = await res.json();
-      if (!res.ok || !data.url) {
-        throw new Error(data.error || 'Failed to upload media');
+      if (presignRes.ok) {
+        const presignData = await presignRes.json();
+        const putRes = await fetch(presignData.signedUrl, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': file.type || 'application/octet-stream',
+          },
+          body: file,
+        });
+        if (!putRes.ok) {
+          const putErr = await putRes.text().catch(() => '');
+          throw new Error(putErr || `Direct cloud upload failed (${putRes.status})`);
+        }
+        uploadedUrl = presignData.publicUrl;
+      } else {
+        // Fallback to server upload only for files <= 4 MB
+        if (file.size > 4 * 1024 * 1024) {
+          const errText = await presignRes.text().catch(() => '');
+          throw new Error(errText || 'Large file upload requires cloud presign URL.');
+        }
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('folder', folder);
+
+        const res = await fetch('/api/upload/r2', {
+          method: 'POST',
+          body: formData,
+        });
+
+        const rawText = await res.text();
+        let data: any = {};
+        try {
+          data = rawText ? JSON.parse(rawText) : {};
+        } catch {
+          throw new Error(res.status === 413 ? 'File too large for server upload (max 4.5 MB).' : rawText || `Upload failed (${res.status})`);
+        }
+        if (!res.ok || !data.url) {
+          throw new Error(data.error || 'Failed to upload media');
+        }
+        uploadedUrl = data.url;
+      }
+
+      if (!uploadedUrl) {
+        throw new Error('Upload succeeded but no public URL was returned.');
       }
 
       if (broadcastMediaType === 'image') {
-        setPamphletUrl(data.url);
+        setPamphletUrl(uploadedUrl);
         setSuccess('Flyer image uploaded successfully!');
       } else if (broadcastMediaType === 'document') {
-        setDocumentUrl(data.url);
+        setDocumentUrl(uploadedUrl);
         setDocumentFilename(file.name);
         setSuccess(`Document "${file.name}" uploaded successfully!`);
       } else if (broadcastMediaType === 'video') {
-        setVideoUrl(data.url);
+        setVideoUrl(uploadedUrl);
         setVideoFilename(file.name);
         setSuccess(`MP4 video "${file.name}" uploaded successfully!`);
       }
