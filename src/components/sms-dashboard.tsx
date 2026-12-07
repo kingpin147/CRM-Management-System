@@ -158,6 +158,8 @@ Info@energygurus.online
 www.energygurus.online`
   );
   const [isUploadingFlyer, setIsUploadingFlyer] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number>(0);
+  const [uploadingFileName, setUploadingFileName] = useState<string>('');
   const flyerInputRef = useRef<HTMLInputElement>(null);
   const cancelBroadcastRef = useRef(false);
 
@@ -204,6 +206,8 @@ www.energygurus.online`
     }
 
     setIsUploadingFlyer(true);
+    setUploadProgress(0);
+    setUploadingFileName(file.name);
     try {
       let uploadedUrl: string | null = null;
 
@@ -220,17 +224,29 @@ www.energygurus.online`
 
       if (presignRes.ok) {
         const presignData = await presignRes.json();
-        const putRes = await fetch(presignData.signedUrl, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': file.type || 'application/octet-stream',
-          },
-          body: file,
+        await new Promise<void>((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open('PUT', presignData.signedUrl, true);
+          xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+
+          xhr.upload.onprogress = (evt) => {
+            if (evt.lengthComputable && evt.total > 0) {
+              setUploadProgress(Math.min(99, Math.round((evt.loaded / evt.total) * 100)));
+            }
+          };
+
+          xhr.onload = () => {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              setUploadProgress(100);
+              resolve();
+            } else {
+              reject(new Error(xhr.responseText || `Direct cloud upload failed (${xhr.status})`));
+            }
+          };
+
+          xhr.onerror = () => reject(new Error('Network error during file upload.'));
+          xhr.send(file);
         });
-        if (!putRes.ok) {
-          const putErr = await putRes.text().catch(() => '');
-          throw new Error(putErr || `Direct cloud upload failed (${putRes.status})`);
-        }
         uploadedUrl = presignData.publicUrl;
       } else {
         // Fallback to server upload only for files <= 4 MB
@@ -281,6 +297,8 @@ www.energygurus.online`
       setError('Failed to upload media: ' + err.message);
     } finally {
       setIsUploadingFlyer(false);
+      setUploadProgress(0);
+      setUploadingFileName('');
       if (flyerInputRef.current) flyerInputRef.current.value = '';
     }
   };
@@ -972,7 +990,7 @@ www.energygurus.online`
                             {isUploadingFlyer ? (
                               <>
                                 <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                                Uploading...
+                                {uploadProgress > 0 ? `Uploading ${uploadProgress}%` : 'Uploading...'}
                               </>
                             ) : (
                               <>
@@ -985,6 +1003,28 @@ www.energygurus.online`
                           </Button>
                         </div>
                       </div>
+
+                      {isUploadingFlyer && (
+                        <div className="mt-2 p-3 rounded-lg bg-white border border-slate-200 space-y-2">
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="inline-flex items-center gap-2 font-medium text-[#0F2942] truncate">
+                              <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0 text-[#0F2942]" />
+                              <span className="truncate">
+                                Uploading {uploadingFileName || 'file'} — please wait...
+                              </span>
+                            </span>
+                            <span className="font-mono font-bold text-[#0F2942] tabular-nums shrink-0">
+                              {uploadProgress}%
+                            </span>
+                          </div>
+                          <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-[#0F2942] rounded-full transition-all duration-200"
+                              style={{ width: `${Math.max(5, uploadProgress)}%` }}
+                            />
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -1026,7 +1066,7 @@ www.energygurus.online`
                     {!isBroadcasting ? (
                       <Button
                         onClick={handleStartCampaign}
-                        disabled={parsedRecipients.length === 0}
+                        disabled={parsedRecipients.length === 0 || isUploadingFlyer}
                         className="w-full sm:w-auto bg-[#002868] hover:bg-[#001d4a] text-white font-bold text-xs px-6 py-2.5 shadow-sm"
                       >
                         <Play className="mr-2 h-4 w-4" />
