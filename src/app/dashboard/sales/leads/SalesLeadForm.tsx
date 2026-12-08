@@ -332,7 +332,7 @@ export function SalesLeadForm({ recentLeads = [] }: { recentLeads?: any[] }) {
                     <TableCell className="text-slate-700">{item.city}</TableCell>
                     <TableCell>
                       <Badge variant="outline" className="rounded-full px-2.5 py-0.5 bg-sky-50 text-sky-800 border-sky-200 font-semibold">
-                        {item.packagePlan?.systemSizeKw || item.solarSystem?.inverterSize || '10 kW'}
+                        {item.packagePlan?.systemSizeKw || item.solarSystem?.inverterSize || '—'}
                       </Badge>
                     </TableCell>
                     <TableCell>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
+import { hasSolarSystemDetails } from '@/lib/solar-system-details'
 
 function parseDateSafe(val: any): Date | null {
   if (!val || typeof val !== 'string' || val.trim() === '') return null
@@ -29,19 +30,24 @@ export async function POST(req: NextRequest) {
     // Utility & Meter Connection
     const disco = (formData.get('disco') as string) || ''
     const discoRefNo = (formData.get('discoRefNo') as string) || ''
-    const meterType = (formData.get('meterType') as string) || 'Green Meter'
-    const meterPhase = (formData.get('meterPhase') as string) || 'Three Phase'
-    const zeroExportDevice = formData.get('zeroExportDevice') === 'Installed' || formData.get('zeroExportDevice') === 'true'
-    const netMetering = (formData.get('netMetering') as string) || 'Yes'
+    const meterType = (formData.get('meterType') as string) || ''
+    const meterPhase = (formData.get('meterPhase') as string) || ''
+    const zeroExportValue = formData.get('zeroExportDevice')
+    const zeroExportDevice = zeroExportValue === 'Installed' || zeroExportValue === 'true'
+      ? true
+      : zeroExportValue === 'Not Installed' || zeroExportValue === 'false'
+        ? false
+        : null
+    const netMetering = (formData.get('netMetering') as string) || ''
 
     // Inverter Unit Specifications
     const inverterBrand = (formData.get('inverterBrand') as string) || ''
-    const inverterType = (formData.get('inverterType') as string) || 'Hybrid'
-    const inverterPhase = (formData.get('inverterPhase') as string) || 'Three Phase'
-    const inverterCategory = (formData.get('inverterCategory') as string) || 'Low Voltage'
-    const inverterIngressProtection = (formData.get('inverterIngressProtection') as string) || (formData.get('ingressProtection') as string) || 'IP65'
+    const inverterType = (formData.get('inverterType') as string) || ''
+    const inverterPhase = (formData.get('inverterPhase') as string) || ''
+    const inverterCategory = (formData.get('inverterCategory') as string) || ''
+    const inverterIngressProtection = (formData.get('inverterIngressProtection') as string) || (formData.get('ingressProtection') as string) || ''
     const inverterSize = (formData.get('inverterSize') as string) || ''
-    const noOfInverters = Math.max(1, Number(formData.get('noOfInverters')) || 1)
+    const noOfInverters = Math.max(0, Number(formData.get('noOfInverters')) || 0)
     
     const inverterSerials = parseJsonArraySafe<string>(formData.get('inverterSerials') as string, [])
     const rawInverterWarrantyEnds = parseJsonArraySafe<string>(formData.get('inverterWarrantyEnds') as string, [])
@@ -49,9 +55,9 @@ export async function POST(req: NextRequest) {
       .map(d => parseDateSafe(d))
       .filter((d): d is Date => d !== null)
 
-    const pvDgController = (formData.get('pvDgController') as string) || 'Not Installed'
+    const pvDgController = (formData.get('pvDgController') as string) || ''
     const pvDgControllerBrand = (formData.get('pvDgControllerBrand') as string) || null
-    const datalogger = (formData.get('datalogger') as string) || 'Not Installed'
+    const datalogger = (formData.get('datalogger') as string) || ''
     const dataloggerBrand = (formData.get('dataloggerBrand') as string) || null
     const monitoringEcosystem = (formData.get('monitoringEcosystem') as string) || null
 
@@ -64,8 +70,8 @@ export async function POST(req: NextRequest) {
 
     // Solar PV Panels Specifications
     const panelBrand = (formData.get('panelBrand') as string) || ''
-    const panelType = (formData.get('panelType') as string) || 'Tier-1 Monofacial'
-    const panelTechnology = (formData.get('panelTechnology') as string) || 'Topcon'
+    const panelType = (formData.get('panelType') as string) || ''
+    const panelTechnology = (formData.get('panelTechnology') as string) || ''
     const panelWattage = Number(formData.get('panelWattage') || 0)
     const noOfPanels = Number(formData.get('noOfPanels') || 0)
     const totalWattage = formData.get('totalWattage') ? Number(formData.get('totalWattage')) : (panelWattage * noOfPanels)
@@ -75,9 +81,9 @@ export async function POST(req: NextRequest) {
     const monitoringTime = (formData.get('monitoringTime') as string) || ''
     const isGridTied = monitoringTime.trim().toLowerCase() === 'grid tied' || monitoringTime.trim() === '24 hours'
     const batteryBrand = isGridTied ? '' : ((formData.get('batteryBrand') as string) || '')
-    const batteryType = isGridTied ? 'None' : ((formData.get('batteryType') as string) || 'Lithium-ion')
-    const batteryCategory = isGridTied ? 'N/A' : ((formData.get('batteryCategory') as string) || 'Low Voltage')
-    const batteryIngressProtection = isGridTied ? '' : ((formData.get('batteryIngressProtection') as string) || 'IP65')
+    const batteryType = isGridTied ? '' : ((formData.get('batteryType') as string) || '')
+    const batteryCategory = isGridTied ? '' : ((formData.get('batteryCategory') as string) || '')
+    const batteryIngressProtection = (formData.get('batteryIngressProtection') as string) || ''
     const noOfBatteries = isGridTied ? 0 : Number(formData.get('noOfBatteries') || 0)
     
     const batterySerials = isGridTied ? [] : parseJsonArraySafe<string>(formData.get('batterySerials') as string, [])
@@ -87,14 +93,19 @@ export async function POST(req: NextRequest) {
       .filter((d): d is Date => d !== null)
 
     // Mounting Structure, Protection & Installation Details
-    const structureType = (formData.get('structureType') as string) || 'Elevated GI Structure'
-    const structureMaterial = (formData.get('structureMaterial') as string) || 'Hot Dip Galvanized (HDG)'
-    const ingressProtection = (formData.get('ingressProtection') as string) || 'IP65'
-    const breakerName = (formData.get('breakerName') as string) || 'Standard DC/AC Breakers'
-    const earthing = (formData.get('earthing') as string) || 'Both'
-    const lightningProtection = formData.get('lightningProtection') === 'true' || formData.get('lightningProtection') === 'Yes' || formData.get('lightningProtection') === 'Installed'
-    const lightningArrestor = (formData.get('lightningArrestor') as string) || 'Not Installed'
-    const energyAnalyzer = (formData.get('energyAnalyzer') as string) || 'Not Installed'
+    const structureType = (formData.get('structureType') as string) || ''
+    const structureMaterial = (formData.get('structureMaterial') as string) || ''
+    const ingressProtection = (formData.get('ingressProtection') as string) || ''
+    const breakerName = (formData.get('breakerName') as string) || ''
+    const earthing = (formData.get('earthing') as string) || ''
+    const lightningProtectionValue = formData.get('lightningProtection')
+    const lightningProtection = lightningProtectionValue === 'true' || lightningProtectionValue === 'Yes' || lightningProtectionValue === 'Installed'
+      ? true
+      : lightningProtectionValue === 'false' || lightningProtectionValue === 'No' || lightningProtectionValue === 'Not Installed'
+        ? false
+        : null
+    const lightningArrestor = (formData.get('lightningArrestor') as string) || ''
+    const energyAnalyzer = (formData.get('energyAnalyzer') as string) || ''
     const systemInstallationDate = parseDateSafe(formData.get('systemInstallationDate') as string)
 
     const customerRecord = await prisma.customer.findUnique({
@@ -115,7 +126,8 @@ export async function POST(req: NextRequest) {
       ? rawPanelImageUrls 
       : (singlePanelUrl ? [singlePanelUrl] : (currentSystem?.panelImages || []))
 
-    await prisma.solarSystem.upsert({
+    if (hasSolarSystemDetails(formData)) {
+      await prisma.solarSystem.upsert({
       where: { customerId },
       create: {
         customerId,
@@ -228,7 +240,8 @@ export async function POST(req: NextRequest) {
         ...(rawInverterPassword !== null ? { inverterPassword } : {}),
         ...(rawInverterInvoiceUrl !== null ? { inverterInvoiceUrl } : {}),
       }
-    })
+      })
+    }
 
     if (monitoringTime) {
       await prisma.packagePlan.updateMany({

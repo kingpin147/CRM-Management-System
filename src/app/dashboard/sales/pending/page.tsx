@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { ManagerApprovalView } from './ManagerApprovalView'
 import { calculateNextBillingDate } from '@/lib/pricing'
 import { syncPreActivationBilling } from '@/lib/sync-initial-billing'
+import { hasSolarSystemDetails } from '@/lib/solar-system-details'
 
 // Re-evaluated Prisma schema
 export default async function PendingSalesPage() {
@@ -306,30 +307,31 @@ export default async function PendingSalesPage() {
     const lastAuditDt = lastAuditDateStr ? new Date(lastAuditDateStr) : undefined
     const earthingLastDt = earthingLastCheckStr ? new Date(earthingLastCheckStr) : undefined
 
-    await prisma.solarSystem.upsert({
+    if (hasSolarSystemDetails(formData)) {
+      await prisma.solarSystem.upsert({
       where: { customerId },
       create: {
         customerId,
-        meterType: meterType || 'Green Meter',
+        meterType: meterType || '',
         meterPhase: meterPhase,
-        zeroExportDevice: zeroExportDevice ?? false,
-        netMetering: netMetering || 'Yes',
+        zeroExportDevice: zeroExportDevice ?? null,
+        netMetering: netMetering ?? null,
         disco: disco,
         discoRefNo: discoRefNo,
         
         inverterBrand: inverterBrand || '',
-        inverterType: inverterType || 'OnGrid',
-        inverterPhase: inverterPhase || 'Three',
-        inverterCategory: inverterCategory || 'Low Voltage',
+        inverterType: inverterType || '',
+        inverterPhase: inverterPhase || '',
+        inverterCategory: inverterCategory || '',
         inverterSize: inverterSize || '',
-        noOfInverters: invCount || 1,
+        noOfInverters: invCount ?? 0,
         inverterSerial: inverterSerial || (inverterSerials?.[0] || ''),
         inverterSerials: inverterSerials || (inverterSerial ? [inverterSerial] : []),
         inverterWarrantyEnd: invWarrantyEnd || (inverterWarrantyEnds?.[0] || null),
         inverterWarrantyEnds: inverterWarrantyEnds || (invWarrantyEnd ? [invWarrantyEnd] : []),
-        pvDgController: pvDgController || 'Not Installed',
+        pvDgController: pvDgController || null,
         pvDgControllerBrand: pvDgControllerBrand || null,
-        datalogger: datalogger || 'Not Installed',
+        datalogger: datalogger || null,
         dataloggerBrand: dataloggerBrand || null,
         monitoringEcosystem: monitoringEcosystem || null,
         inverterUsername: inverterUsername || null,
@@ -338,32 +340,32 @@ export default async function PendingSalesPage() {
         inverterImages: inverterImages || [],
         
         panelBrand: panelBrand || '',
-        panelType: panelType || 'Bifacial',
-        panelTechnology: panelTechnology || 'Mono Perc',
-        panelWattage: pWatt || 550,
-        noOfPanels: pQty || 0,
-        totalWattage: (pQty || 0) * (pWatt || 550),
+        panelType: panelType || '',
+        panelTechnology: panelTechnology || '',
+        panelWattage: pWatt ?? 0,
+        noOfPanels: pQty ?? 0,
+        totalWattage: (pQty ?? 0) * (pWatt ?? 0),
         panelWarrantyEnd: panWarrantyEnd,
         panelImages: panelImages || [],
         
-        batteryCategory: batteryCategory || 'Low Voltage',
-        batteryType: batteryType || 'Lithium',
+        batteryCategory: batteryCategory || '',
+        batteryType: batteryType || '',
         batteryBrand: batteryBrand || '',
-        noOfBatteries: bQty || 0,
+        noOfBatteries: bQty ?? 0,
         batterySerial: batterySerial || (batterySerials?.[0] || ''),
         batterySerials: batterySerials || (batterySerial ? [batterySerial] : []),
         batteryWarrantyEnd: batWarrantyEnd || (batteryWarrantyEnds?.[0] || null),
         batteryWarrantyEnds: batteryWarrantyEnds || (batWarrantyEnd ? [batWarrantyEnd] : []),
         batteryImages: batteryImages || [],
         
-        earthing: earthingType || 'Both',
+        earthing: earthingType || '',
         earthingLastCheck: earthingLastDt,
-        earthingAcOhms: acOhms || 0,
-        earthingDcOhms: dcOhms || 0,
-        lightningProtection: lightningProtection ?? false,
-        lightningArrestor: lightningArrestor || 'Not Installed',
-        energyAnalyzer: energyAnalyzer || 'Not Installed',
-        breakerName: breakerName || 'Schneider / ABB',
+        earthingAcOhms: acOhms ?? null,
+        earthingDcOhms: dcOhms ?? null,
+        lightningProtection: lightningProtection ?? null,
+        lightningArrestor: lightningArrestor ?? null,
+        energyAnalyzer: energyAnalyzer ?? null,
+        breakerName: breakerName || '',
         inverterIngressProtection: inverterIngressProtection,
         batteryIngressProtection: batteryIngressProtection,
         ingressProtection: ingressProtection,
@@ -462,7 +464,8 @@ export default async function PendingSalesPage() {
         earthingStatus,
         breakerStatus
       }
-    })
+      })
+    }
 
     // 4. Upsert Transaction if paymentAmount and paymentMode are provided
     const paymentAmount = paymentAmountStr !== '' && paymentAmountStr !== null ? parseFloat(paymentAmountStr) : undefined

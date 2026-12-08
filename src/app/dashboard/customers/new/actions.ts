@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { CustomerType, CustomerStatus } from '@prisma/client'
 import prisma from '@/lib/prisma'
 import { calculateNextBillingDate, isCustomCapacityTier } from '@/lib/pricing'
+import { hasSolarSystemDetails } from '@/lib/solar-system-details'
 
 async function generateCustomerCode(): Promise<string> {
   // Fetch existing customer IDs to determine the next sequential ID starting from 101
@@ -109,18 +110,21 @@ export async function createCustomer(formData: FormData) {
   const discoRefNo = (formData.get('discoRefNo') as string) || null
   const meterType = (formData.get('meterType') as string) || ''
   const meterPhase = (formData.get('meterPhase') as string) || null
-  const netMetering = (formData.get('netMetering') as string) || 'Yes'
-  const zeroExportDevice = formData.get('zeroExportDevice') === 'Installed' || formData.get('zeroExportDevice') === 'true' || formData.get('zeroExportDevice') === 'Yes'
-  const pvDgController = (formData.get('pvDgController') as string) || 'Not Installed'
+  const netMetering = (formData.get('netMetering') as string) || null
+  const zeroExportDeviceValue = formData.get('zeroExportDevice') as string | null
+  const zeroExportDevice = zeroExportDeviceValue
+    ? ['Installed', 'true', 'Yes'].includes(zeroExportDeviceValue)
+    : null
+  const pvDgController = (formData.get('pvDgController') as string) || null
   const pvDgControllerBrand = (formData.get('pvDgControllerBrand') as string) || null
-  const datalogger = (formData.get('datalogger') as string) || 'Not Installed'
+  const datalogger = (formData.get('datalogger') as string) || null
   const dataloggerBrand = (formData.get('dataloggerBrand') as string) || null
   const monitoringEcosystem = (formData.get('monitoringEcosystem') as string) || null
   const inverterBrand = (formData.get('inverterBrand') as string) || ''
   const inverterType = (formData.get('inverterType') as string) || ''
   const inverterPhase = (formData.get('inverterPhase') as string) || ''
   const inverterCategory = (formData.get('inverterCategory') as string) || ''
-  const inverterSize = (formData.get('inverterSize') as string) || (isCustomTier && customSystemSize ? systemSizeKw : null)
+  const inverterSize = (formData.get('inverterSize') as string) || null
   const noOfInverters = Number(formData.get('noOfInverters') || 0)
   const inverterSerial = (formData.get('inverterSerial') as string) || ''
   const inverterWarrantyEnd = parseDate(formData.get('inverterWarrantyExpiry'))
@@ -134,23 +138,27 @@ export async function createCustomer(formData: FormData) {
   const noOfPanels = Number(formData.get('noOfPanels') || 0)
   const totalWattage = panelWattage * noOfPanels
   const panelWarrantyEnd = parseDate(formData.get('panelWarrantyExpiry'))
-  const batteryCategory = isGridTied ? 'N/A' : ((formData.get('batteryCategory') as string) || '')
-  const batteryType = isGridTied ? 'None' : ((formData.get('batteryType') as string) || '')
-  const batteryBrand = isGridTied ? '' : ((formData.get('batteryBrand') as string) || '')
-  const noOfBatteries = isGridTied ? 0 : Number(formData.get('noOfBatteries') || 0)
-  const batterySerial = isGridTied ? '' : ((formData.get('batterySerial') as string) || '')
-  const batteryWarrantyEnd = isGridTied ? null : parseDate(formData.get('batteryWarrantyExpiry'))
+  const batteryCategory = (formData.get('batteryCategory') as string) || ''
+  const batteryType = (formData.get('batteryType') as string) || ''
+  const batteryBrand = (formData.get('batteryBrand') as string) || ''
+  const noOfBatteries = Number(formData.get('noOfBatteries') || 0)
+  const batterySerial = (formData.get('batterySerial') as string) || ''
+  const batteryWarrantyEnd = parseDate(formData.get('batteryWarrantyExpiry'))
   const earthing = (formData.get('earthingType') as string) || ''
   const earthingOhmsRaw = formData.get('earthingOhms') ? String(formData.get('earthingOhms')) : null
   const earthingAcOhms = earthingOhmsRaw && Number(earthingOhmsRaw) > 0 ? Number(earthingOhmsRaw) : null
   const earthingLastCheck = parseDate(formData.get('lastCheckDate'))
   const inverterIngressProtection = (formData.get('inverterIngressProtection') as string) || (formData.get('ingressProtection') as string) || null
-  const batteryIngressProtection = isGridTied ? null : ((formData.get('batteryIngressProtection') as string) || null)
+  const batteryIngressProtection = (formData.get('batteryIngressProtection') as string) || null
   const ingressProtection = inverterIngressProtection
   const structureType = (formData.get('structureType') as string) || null
   const structureMaterial = (formData.get('structureMaterial') as string) || null
-  const lightningArrestor = (formData.get('lightningArrestor') as string) || (formData.get('lightningProtection') === 'true' || formData.get('lightningProtection') === 'Installed' ? 'Installed' : 'Not Installed')
-  const energyAnalyzer = (formData.get('energyAnalyzer') as string) || 'Not Installed'
+  const lightningArrestor = (formData.get('lightningArrestor') as string) || null
+  const energyAnalyzer = (formData.get('energyAnalyzer') as string) || null
+  const lightningProtectionValue = formData.get('lightningProtection') as string | null
+  const lightningProtection = lightningProtectionValue
+    ? ['true', 'Installed', 'Yes'].includes(lightningProtectionValue)
+    : null
   const systemInstallationDate = parseDate(formData.get('installationDate'))
 
   // Installer & Audit fields
@@ -162,7 +170,7 @@ export async function createCustomer(formData: FormData) {
   const lastAuditDate = parseDate(formData.get('lastAuditDate'))
   const inverterStatus = (formData.get('inverterAuditStatus') as string) || null
   const panelStatus = (formData.get('panelAuditStatus') as string) || null
-  const batteryStatus = isGridTied ? 'N/A' : ((formData.get('batteryAuditStatus') as string) || null)
+  const batteryStatus = (formData.get('batteryAuditStatus') as string) || null
   const structureStatus = (formData.get('structureAuditStatus') as string) || null
   const cableStatus = (formData.get('cableAuditStatus') as string) || null
   const earthingStatus = (formData.get('earthingAuditStatus') as string) || null
@@ -261,7 +269,7 @@ export async function createCustomer(formData: FormData) {
             nextBillingDate: null,
           }
         },
-        solarSystem: {
+        solarSystem: hasSolarSystemDetails(formData) ? {
           create: {
             disco,
             discoRefNo,
@@ -318,7 +326,7 @@ export async function createCustomer(formData: FormData) {
             earthingStatus,
             breakerStatus,
             breakerName: (formData.get('breakerName') as string) || '',
-            lightningProtection: formData.get('lightningProtection') === 'true' || formData.get('lightningProtection') === 'Installed',
+            lightningProtection,
             lightningArrestor,
             energyAnalyzer,
             inverterUsername,
@@ -328,7 +336,7 @@ export async function createCustomer(formData: FormData) {
             panelImages,
             batteryImages,
           }
-        },
+        } : undefined,
         invoices: totalAmount > 0 ? {
           create: [
             {

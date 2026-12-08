@@ -555,16 +555,16 @@ export default async function CustomerDetailPage({
                           <TableRow className="border-b hover:bg-transparent">
                             <TableCell className="font-bold text-xs bg-slate-50 border-r border-slate-200 text-[#002868]">Zero Export Device</TableCell>
                             <TableCell className="text-xs">
-                              {customer.solarSystem?.zeroExportDevice ? (
+                              {customer.solarSystem?.zeroExportDevice == null ? (
+                                <span className="text-slate-400 font-medium">—</span>
+                              ) : customer.solarSystem.zeroExportDevice ? (
                                 <Badge variant="outline" className="bg-amber-100 text-amber-950 border-amber-400 font-bold shadow-xs">
                                   Installed
                                 </Badge>
-                              ) : (customer.solarSystem?.inverterBrand || customer.solarSystem?.meterType) ? (
+                              ) : (
                                 <Badge variant="outline" className="bg-slate-100 text-slate-700 border-slate-300 font-medium">
                                   Not Installed
                                 </Badge>
-                              ) : (
-                                <span className="text-slate-400 font-medium">—</span>
                               )}
                             </TableCell>
                           </TableRow>
@@ -782,10 +782,12 @@ export default async function CustomerDetailPage({
                                     </span>
                                   )}
                                 </div>
-                              ) : (
+                              ) : customer.solarSystem?.pvDgController ? (
                                 <Badge variant="outline" className="bg-slate-100 text-slate-700 border-slate-300 font-medium">
-                                  {customer.solarSystem?.pvDgController || 'Not Installed'}
+                                  {customer.solarSystem.pvDgController}
                                 </Badge>
+                              ) : (
+                                <span className="text-slate-400">—</span>
                               )}
                             </TableCell>
                           </TableRow>
@@ -813,10 +815,12 @@ export default async function CustomerDetailPage({
                                     </div>
                                   )}
                                 </div>
-                              ) : (
+                              ) : customer.solarSystem?.datalogger ? (
                                 <Badge variant="outline" className="bg-slate-100 text-slate-700 border-slate-300 font-medium">
-                                  {customer.solarSystem?.datalogger || 'Not Installed'}
+                                  {customer.solarSystem.datalogger}
                                 </Badge>
+                              ) : (
+                                <span className="text-slate-400">—</span>
                               )}
                             </TableCell>
                           </TableRow>
@@ -898,10 +902,12 @@ export default async function CustomerDetailPage({
                                 <Badge variant="outline" className="bg-emerald-100 text-emerald-950 border-emerald-400 font-bold shadow-xs">
                                   Installed
                                 </Badge>
-                              ) : (
+                              ) : customer.solarSystem?.lightningArrestor ? (
                                 <Badge variant="outline" className="bg-slate-100 text-slate-700 border-slate-300 font-medium">
-                                  {customer.solarSystem?.lightningArrestor || 'Not Installed'}
+                                  {customer.solarSystem.lightningArrestor}
                                 </Badge>
+                              ) : (
+                                <span className="text-slate-400">—</span>
                               )}
                             </TableCell>
                           </TableRow>
@@ -914,10 +920,12 @@ export default async function CustomerDetailPage({
                                 <Badge variant="outline" className="bg-amber-100 text-amber-950 border-amber-400 font-bold shadow-xs">
                                   {customer.solarSystem.energyAnalyzer}
                                 </Badge>
-                              ) : (
+                              ) : customer.solarSystem?.energyAnalyzer === 'Not Installed' ? (
                                 <Badge variant="outline" className="bg-slate-100 text-slate-700 border-slate-300 font-medium">
                                   Not Installed
                                 </Badge>
+                              ) : (
+                                <span className="text-slate-400">—</span>
                               )}
                             </TableCell>
                           </TableRow>
@@ -1285,14 +1293,14 @@ export default async function CustomerDetailPage({
                         <TableRow className="border-b hover:bg-transparent">
                           <TableCell className="font-bold text-xs bg-slate-50 border-r border-slate-200 text-[#002868]">Installer / Auditor Name</TableCell>
                           <TableCell className="text-xs font-semibold text-slate-800">
-                            {customer.solarSystem?.installerName || customer.assignedInstaller?.fullName || 'EnergyGurus Technical Team'}
+                            {customer.solarSystem?.installerName || customer.assignedInstaller?.fullName || '—'}
                           </TableCell>
                         </TableRow>
 
                         <TableRow className="border-b hover:bg-transparent">
                           <TableCell className="font-bold text-xs bg-slate-50 border-r border-slate-200 text-[#002868]">Auditor Company</TableCell>
                           <TableCell className="text-xs text-slate-700">
-                            {customer.solarSystem?.installerCompany || 'EnergyGurus Private Limited'}
+                            {customer.solarSystem?.installerCompany || '—'}
                           </TableCell>
                         </TableRow>
 
@@ -1328,13 +1336,13 @@ export default async function CustomerDetailPage({
                     <Table>
                       <TableBody>
                         {[
-                          { label: 'Inverter Status', value: customer.solarSystem?.inverterStatus || 'Good' },
-                          { label: 'Solar Panels Status', value: customer.solarSystem?.panelStatus || 'Good' },
-                          { label: 'Battery Storage Status', value: customer.solarSystem?.batteryStatus || 'Good' },
-                          { label: 'Mounting Structure Status', value: customer.solarSystem?.structureStatus || 'Good' },
-                          { label: 'DC/AC Cabling Status', value: customer.solarSystem?.cableStatus || 'Good' },
-                          { label: 'AC & DC Earthing Status', value: customer.solarSystem?.earthingStatus || 'Good' },
-                          { label: 'Breakers & Protection Status', value: customer.solarSystem?.breakerStatus || 'Good' },
+                          { label: 'Inverter Status', value: customer.solarSystem?.inverterStatus || '—' },
+                          { label: 'Solar Panels Status', value: customer.solarSystem?.panelStatus || '—' },
+                          { label: 'Battery Storage Status', value: customer.solarSystem?.batteryStatus || '—' },
+                          { label: 'Mounting Structure Status', value: customer.solarSystem?.structureStatus || '—' },
+                          { label: 'DC/AC Cabling Status', value: customer.solarSystem?.cableStatus || '—' },
+                          { label: 'AC & DC Earthing Status', value: customer.solarSystem?.earthingStatus || '—' },
+                          { label: 'Breakers & Protection Status', value: customer.solarSystem?.breakerStatus || '—' },
                         ].map((item, idx) => {
                           const isGood = item.value === 'Good' || item.value === 'Excellent'
                           const isFair = item.value === 'Fair'
@@ -1490,15 +1498,15 @@ export default async function CustomerDetailPage({
                               <div className="flex items-center gap-1.5 flex-wrap text-[10.5px]">
                                 <span className="text-slate-600 font-semibold">Inverter:</span>
                                 <Badge variant="outline" className="bg-emerald-50 text-emerald-900 border-emerald-200 text-[9.5px]">
-                                  {audDetails.inverterStatus || 'Good'}
+                                  {audDetails.inverterStatus || '—'}
                                 </Badge>
                                 <span className="text-slate-600 font-semibold ml-1">Panels:</span>
                                 <Badge variant="outline" className="bg-emerald-50 text-emerald-900 border-emerald-200 text-[9.5px]">
-                                  {audDetails.panelStatus || 'Good'}
+                                  {audDetails.panelStatus || '—'}
                                 </Badge>
                                 <span className="text-slate-600 font-semibold ml-1">Battery:</span>
                                 <Badge variant="outline" className="bg-emerald-50 text-emerald-900 border-emerald-200 text-[9.5px]">
-                                  {audDetails.batteryStatus || 'Good'}
+                                  {audDetails.batteryStatus || '—'}
                                 </Badge>
                               </div>
                             </TableCell>

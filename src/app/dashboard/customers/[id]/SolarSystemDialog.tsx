@@ -18,7 +18,7 @@ import {
 import { saveSolarSystem } from './actions'
 import { AutoSuggestInput } from '@/components/ui/auto-suggest-input'
 import { formatDiscoRefNo, cn } from '@/lib/utils'
-import { INVERTER_SIZES, INVERTER_BRANDS, PANEL_BRANDS, BATTERY_BRANDS, PV_DG_CONTROLLER_BRANDS, ENERGY_ANALYZER_BRANDS, DATALOGGER_BRANDS, getDataloggerEcosystem } from '@/lib/solar-constants'
+import { INVERTER_SIZES, INVERTER_BRANDS, PANEL_BRANDS, BATTERY_BRANDS, PV_DG_CONTROLLER_BRANDS, ENERGY_ANALYZER_BRANDS, DATALOGGER_BRANDS } from '@/lib/solar-constants'
 import { Camera, UploadCloud, Loader2, Image as ImageIcon, CheckCircle2, Trash2, ShieldCheck, Zap, Activity } from 'lucide-react'
 import { CameraPhotoCapture } from '@/components/ui/CameraPhotoCapture'
 
@@ -43,33 +43,14 @@ export function SolarSystemDialog({
   const [inverterBrand, setInverterBrand] = React.useState(isCustomInvInitial ? 'Other' : (solarSystem?.inverterBrand || ''))
   const [customInverterBrand, setCustomInverterBrand] = React.useState(isCustomInvInitial ? solarSystem.inverterBrand : '')
   const [inverterType, setInverterType] = React.useState(solarSystem?.inverterType || '')
-  const [monitoringTime, setMonitoringTime] = React.useState<string>(
-    defaultMonitoringTime || (solarSystem?.inverterType === 'OnGrid' ? 'Grid Tied' : 'Hybrid')
-  )
+  const [monitoringTime, setMonitoringTime] = React.useState<string>(defaultMonitoringTime || '')
   const isGridTied = (monitoringTime || '').trim().toLowerCase() === 'grid tied' || (monitoringTime || '').trim() === '24 hours' || inverterType === 'OnGrid'
 
-  const handleInverterTypeChange = (val: string) => {
-    setInverterType(val)
-    if (val === 'OnGrid') {
-      setMonitoringTime('Grid Tied')
-    } else if (val === 'Hybrid') {
-      setMonitoringTime('Hybrid')
-    }
-  }
-
-  const handleMonitoringTimeChange = (val: string) => {
-    setMonitoringTime(val)
-    if (val === 'Grid Tied') {
-      if (inverterType === 'Hybrid') setInverterType('OnGrid')
-    } else if (val === 'Hybrid') {
-      if (inverterType === 'OnGrid') setInverterType('Hybrid')
-    }
-  }
   const [inverterPhase, setInverterPhase] = React.useState(solarSystem?.inverterPhase || '')
   const [inverterCategory, setInverterCategory] = React.useState(solarSystem?.inverterCategory || '')
   const [inverterSize, setInverterSize] = React.useState(solarSystem?.inverterSize || '')
   const [inverterSerials, setInverterSerials] = React.useState<string[]>(solarSystem?.inverterSerials?.length ? solarSystem.inverterSerials : [solarSystem?.inverterSerial || ''])
-  const [noOfInverters, setNoOfInverters] = React.useState<number>(solarSystem?.noOfInverters ?? 1)
+  const [noOfInverters, setNoOfInverters] = React.useState<number>(solarSystem?.noOfInverters ?? 0)
   const [inverterWarrantyEnds, setInverterWarrantyEnds] = React.useState<string[]>(
     solarSystem?.inverterWarrantyEnds?.length
       ? solarSystem.inverterWarrantyEnds.map((d: any) => d ? new Date(d).toISOString().split('T')[0] : '')
@@ -77,12 +58,12 @@ export function SolarSystemDialog({
   )
 
   // Section 2 Additions: PV DG Controller & Datalogger
-  const [pvDgController, setPvDgController] = React.useState<string>(solarSystem?.pvDgController || 'Not Installed')
+  const [pvDgController, setPvDgController] = React.useState<string>(solarSystem?.pvDgController || '')
   const [pvDgControllerBrand, setPvDgControllerBrand] = React.useState<string>(solarSystem?.pvDgControllerBrand || '')
-  const [datalogger, setDatalogger] = React.useState<string>(solarSystem?.datalogger || 'Not Installed')
+  const [datalogger, setDatalogger] = React.useState<string>(solarSystem?.datalogger || '')
   const [dataloggerBrand, setDataloggerBrand] = React.useState<string>(solarSystem?.dataloggerBrand || '')
   const [monitoringEcosystem, setMonitoringEcosystem] = React.useState<string>(solarSystem?.monitoringEcosystem || '')
-  const [breakerName, setBreakerName] = React.useState<string>(solarSystem?.breakerName || 'Schneider / ABB')
+  const [breakerName, setBreakerName] = React.useState<string>(solarSystem?.breakerName || '')
 
   const [inverterUsername, setInverterUsername] = React.useState(solarSystem?.inverterUsername || '')
   const [inverterPassword, setInverterPassword] = React.useState(solarSystem?.inverterPassword || '')
@@ -116,41 +97,15 @@ export function SolarSystemDialog({
   // Utility & Protection
   const [disco, setDisco] = React.useState(solarSystem?.disco || '')
   const [discoRefNo, setDiscoRefNo] = React.useState(solarSystem?.discoRefNo || '')
-  const [meterType, setMeterType] = React.useState(solarSystem?.meterType || 'Green Meter')
-  const [meterPhase, setMeterPhase] = React.useState(solarSystem?.meterPhase || 'Three Phase')
-  const [zeroExportDevice, setZeroExportDevice] = React.useState(solarSystem?.zeroExportDevice ? 'Installed' : 'Not Installed')
-  const [netMetering, setNetMetering] = React.useState(solarSystem?.netMetering || 'Yes')
-  const [lightningArrestor, setLightningArrestor] = React.useState(solarSystem?.lightningArrestor || 'Not Installed')
-  const [energyAnalyzer, setEnergyAnalyzer] = React.useState(solarSystem?.energyAnalyzer || 'Not Installed')
+  const [meterType, setMeterType] = React.useState(solarSystem?.meterType || '')
+  const [meterPhase, setMeterPhase] = React.useState(solarSystem?.meterPhase || '')
+  const [zeroExportDevice, setZeroExportDevice] = React.useState(
+    solarSystem?.zeroExportDevice == null ? '' : (solarSystem.zeroExportDevice ? 'Installed' : 'Not Installed')
+  )
+  const [netMetering, setNetMetering] = React.useState(solarSystem?.netMetering || '')
+  const [lightningArrestor, setLightningArrestor] = React.useState(solarSystem?.lightningArrestor || '')
+  const [energyAnalyzer, setEnergyAnalyzer] = React.useState(solarSystem?.energyAnalyzer || '')
   const [structureType, setStructureType] = React.useState(solarSystem?.structureType || '')
-
-  // Auto-sync ecosystem when Inverter Brand changes
-  const handleInverterBrandChange = (val: string) => {
-    setInverterBrand(val)
-    if (!dataloggerBrand || dataloggerBrand === inverterBrand) {
-      const eco = getDataloggerEcosystem(val)
-      if (eco) setMonitoringEcosystem(eco)
-    }
-  }
-
-  // Auto-sync ecosystem when Datalogger Brand changes
-  const handleDataloggerBrandChange = (val: string) => {
-    setDataloggerBrand(val)
-    const eco = getDataloggerEcosystem(val)
-    if (eco) setMonitoringEcosystem(eco)
-  }
-
-  // Handle Datalogger installed status switch
-  const handleDataloggerStatusChange = (val: string) => {
-    setDatalogger(val)
-    if (val === 'Installed') {
-      const brandToUse = dataloggerBrand || inverterBrand
-      if (brandToUse) {
-        const eco = getDataloggerEcosystem(brandToUse)
-        if (eco && !monitoringEcosystem) setMonitoringEcosystem(eco)
-      }
-    }
-  }
 
   React.useEffect(() => {
     if (solarSystem) {
@@ -159,16 +114,16 @@ export function SolarSystemDialog({
       setInverterPhase(solarSystem.inverterPhase || '')
       setInverterCategory(solarSystem.inverterCategory || '')
       setInverterSize(solarSystem.inverterSize || '')
-      setNoOfInverters(solarSystem.noOfInverters ?? 1)
+      setNoOfInverters(solarSystem.noOfInverters ?? 0)
       setInverterSerials(solarSystem.inverterSerials?.length ? solarSystem.inverterSerials : [solarSystem.inverterSerial || ''])
       setInverterWarrantyEnds(solarSystem.inverterWarrantyEnds?.length ? solarSystem.inverterWarrantyEnds.map((d: any) => d ? new Date(d).toISOString().split('T')[0] : '') : [solarSystem.inverterWarrantyEnd ? new Date(solarSystem.inverterWarrantyEnd).toISOString().split('T')[0] : ''])
 
-      setPvDgController(solarSystem.pvDgController || 'Not Installed')
+      setPvDgController(solarSystem.pvDgController || '')
       setPvDgControllerBrand(solarSystem.pvDgControllerBrand || '')
-      setDatalogger(solarSystem.datalogger || 'Not Installed')
+      setDatalogger(solarSystem.datalogger || '')
       setDataloggerBrand(solarSystem.dataloggerBrand || '')
       setMonitoringEcosystem(solarSystem.monitoringEcosystem || '')
-      setBreakerName(solarSystem.breakerName || 'Schneider / ABB')
+      setBreakerName(solarSystem.breakerName || '')
 
       setPanelBrand(solarSystem.panelBrand || '')
       setPanelType(solarSystem.panelType || '')
@@ -186,12 +141,12 @@ export function SolarSystemDialog({
 
       setDisco(solarSystem.disco || '')
       setDiscoRefNo(solarSystem.discoRefNo || '')
-      setMeterType(solarSystem.meterType || 'Green Meter')
-      setMeterPhase(solarSystem.meterPhase || 'Three Phase')
-      setZeroExportDevice(solarSystem.zeroExportDevice ? 'Installed' : 'Not Installed')
-      setNetMetering(solarSystem.netMetering || 'Yes')
-      setLightningArrestor(solarSystem.lightningArrestor || 'Not Installed')
-      setEnergyAnalyzer(solarSystem.energyAnalyzer || 'Not Installed')
+      setMeterType(solarSystem.meterType || '')
+      setMeterPhase(solarSystem.meterPhase || '')
+      setZeroExportDevice(solarSystem.zeroExportDevice == null ? '' : (solarSystem.zeroExportDevice ? 'Installed' : 'Not Installed'))
+      setNetMetering(solarSystem.netMetering || '')
+      setLightningArrestor(solarSystem.lightningArrestor || '')
+      setEnergyAnalyzer(solarSystem.energyAnalyzer || '')
       setStructureType(solarSystem.structureType || '')
 
       setInverterUsername(solarSystem.inverterUsername || '')
@@ -355,19 +310,17 @@ export function SolarSystemDialog({
       formData.append('noOfPanels', String(noOfPanels))
       if (panelWarrantyEnd) formData.append('panelWarrantyEnd', panelWarrantyEnd)
 
-      formData.append('monitoringTime', isGridTied ? 'Grid Tied' : (monitoringTime || 'Hybrid'))
+      formData.append('monitoringTime', monitoringTime)
 
-      const effectiveBatteryBrand = isGridTied
-        ? ''
-        : (batteryBrand === 'Other' && customBatteryBrand.trim()
-            ? customBatteryBrand.trim()
-            : batteryBrand)
+      const effectiveBatteryBrand = batteryBrand === 'Other' && customBatteryBrand.trim()
+        ? customBatteryBrand.trim()
+        : batteryBrand
       formData.append('batteryBrand', effectiveBatteryBrand)
-      formData.append('batteryType', isGridTied ? 'None' : batteryType)
-      formData.append('batteryCategory', isGridTied ? 'N/A' : batteryCategory)
-      formData.append('noOfBatteries', String(isGridTied ? 0 : noOfBatteries))
-      formData.append('batterySerials', JSON.stringify(isGridTied ? [] : batterySerials.slice(0, noOfBatteries)))
-      formData.append('batteryWarrantyEnds', JSON.stringify(isGridTied ? [] : batteryWarrantyEnds.slice(0, noOfBatteries)))
+      formData.append('batteryType', batteryType)
+      formData.append('batteryCategory', batteryCategory)
+      formData.append('noOfBatteries', String(noOfBatteries))
+      formData.append('batterySerials', JSON.stringify(batterySerials.slice(0, noOfBatteries)))
+      formData.append('batteryWarrantyEnds', JSON.stringify(batteryWarrantyEnds.slice(0, noOfBatteries)))
 
       formData.append('disco', disco)
       formData.append('discoRefNo', discoRefNo)
@@ -441,7 +394,7 @@ export function SolarSystemDialog({
                     <Label className="text-xs font-semibold text-[var(--color-ink)]">Brand</Label>
                     <AutoSuggestInput
                       value={inverterBrand}
-                      onChange={handleInverterBrandChange}
+                      onChange={setInverterBrand}
                       options={INVERTER_BRANDS}
                       placeholder="Type or select brand..."
                       className="h-9 text-xs bg-white"
@@ -452,12 +405,7 @@ export function SolarSystemDialog({
                       <Label className="text-xs font-semibold text-sky-800">Specify Brand</Label>
                       <Input
                         value={customInverterBrand}
-                        onChange={(e) => {
-                          setCustomInverterBrand(e.target.value)
-                          if (dataloggerBrand === customInverterBrand || dataloggerBrand === '' || dataloggerBrand === 'Other') {
-                            setDataloggerBrand(e.target.value)
-                          }
-                        }}
+                        onChange={(e) => setCustomInverterBrand(e.target.value)}
                         placeholder="Enter brand name"
                         className="h-9 text-xs bg-white border-sky-300 focus:border-sky-500"
                         autoFocus
@@ -468,10 +416,11 @@ export function SolarSystemDialog({
                     <Label className="text-xs font-semibold text-[var(--color-ink)]">Type</Label>
                     <select
                       value={inverterType}
-                      onChange={(e) => handleInverterTypeChange(e.target.value)}
+                      onChange={(e) => setInverterType(e.target.value)}
                       className="w-full h-9 px-2.5 rounded-lg border border-[var(--color-line)] text-xs font-medium text-[var(--color-ink)] bg-white focus:ring-2 focus:ring-[var(--color-amber)]"
                     >
                       <option value="">Select Type...</option>
+                      <option value="">Select monitoring time...</option>
                       <option value="Hybrid">Hybrid</option>
                       <option value="OnGrid">On-Grid</option>
                       <option value="OffGrid">Off-Grid</option>
@@ -481,7 +430,7 @@ export function SolarSystemDialog({
                     <Label className="text-xs font-semibold text-[#002868]">Monitoring Time</Label>
                     <select
                       value={monitoringTime}
-                      onChange={(e) => handleMonitoringTimeChange(e.target.value)}
+                      onChange={(e) => setMonitoringTime(e.target.value)}
                       className="w-full h-9 px-2.5 rounded-lg border border-[var(--color-line)] text-xs font-semibold text-[var(--color-ink)] bg-white focus:ring-2 focus:ring-[var(--color-amber)]"
                     >
                       <option value="Hybrid">Hybrid</option>
@@ -532,7 +481,7 @@ export function SolarSystemDialog({
                         type="button"
                         variant="outline"
                         size="sm"
-                        onClick={() => setNoOfInverters(prev => Math.max(1, prev - 1))}
+                        onClick={() => setNoOfInverters(prev => Math.max(0, prev - 1))}
                         className="h-9 w-9 text-base font-bold bg-slate-100 hover:bg-slate-200 border-slate-300 cursor-pointer"
                       >
                         -
@@ -541,9 +490,9 @@ export function SolarSystemDialog({
                         type="number"
                         min={1}
                         max={20}
-                        placeholder="1"
-                        value={noOfInverters}
-                        onChange={(e) => setNoOfInverters(Math.max(1, Number(e.target.value) || 1))}
+                        placeholder="Enter count"
+                        value={noOfInverters || ''}
+                        onChange={(e) => setNoOfInverters(Math.max(0, Number(e.target.value) || 0))}
                         className="h-9 text-xs border-[var(--color-line)] bg-white font-mono text-center font-bold"
                       />
                       <Button
@@ -580,6 +529,7 @@ export function SolarSystemDialog({
                       onChange={(e) => setPvDgController(e.target.value)}
                       className="w-full h-9 px-2.5 rounded-lg border border-[var(--color-line)] text-xs font-medium text-[var(--color-ink)] bg-white"
                     >
+                      <option value="">Select status...</option>
                       <option value="Not Installed">Not Installed</option>
                       <option value="Installed">Installed</option>
                     </select>
@@ -602,9 +552,10 @@ export function SolarSystemDialog({
                     <Label className="text-xs font-bold text-[#002868]">Datalogger</Label>
                     <select
                       value={datalogger}
-                      onChange={(e) => handleDataloggerStatusChange(e.target.value)}
+                      onChange={(e) => setDatalogger(e.target.value)}
                       className="w-full h-9 px-2.5 rounded-lg border border-[var(--color-line)] text-xs font-medium text-[var(--color-ink)] bg-white"
                     >
+                      <option value="">Select status...</option>
                       <option value="Not Installed">Not Installed</option>
                       <option value="Installed">Installed</option>
                     </select>
@@ -621,7 +572,7 @@ export function SolarSystemDialog({
                           Datalogger Hardware &amp; Monitoring Ecosystem
                         </h4>
                         <p className="text-[11px] text-slate-600 mt-0.5">
-                          Configure external datalogger hardware brand and auto-mapped ecosystem.
+                          Configure external datalogger hardware brand and monitoring ecosystem.
                         </p>
                       </div>
                     </div>
@@ -631,7 +582,7 @@ export function SolarSystemDialog({
                         <Label className="text-xs font-semibold text-[#002868]">Datalogger Brand</Label>
                         <AutoSuggestInput
                           value={dataloggerBrand}
-                          onChange={handleDataloggerBrandChange}
+                          onChange={setDataloggerBrand}
                           options={DATALOGGER_BRANDS}
                           placeholder="Select/type brand (e.g. Huawei, GoodWe)..."
                           className="h-9 text-xs bg-white"
@@ -639,11 +590,11 @@ export function SolarSystemDialog({
                       </div>
 
                       <div className="space-y-1">
-                        <Label className="text-xs font-semibold text-[#002868]">Monitoring / Ecosystem (Auto)</Label>
+                        <Label className="text-xs font-semibold text-[#002868]">Monitoring / Ecosystem</Label>
                         <Input
                           value={monitoringEcosystem}
                           onChange={(e) => setMonitoringEcosystem(e.target.value)}
-                          placeholder="Auto-selected ecosystem or manual..."
+                          placeholder="Enter monitoring ecosystem..."
                           className="h-9 text-xs bg-white font-medium text-[#002868]"
                         />
                       </div>
@@ -830,7 +781,7 @@ export function SolarSystemDialog({
                       type="number"
                       min={0}
                       placeholder="585"
-                      value={panelWattage}
+                      value={panelWattage || ''}
                       onChange={(e) => setPanelWattage(Math.max(0, Number(e.target.value) || 0))}
                       className="h-9 text-xs border-[var(--color-line)] bg-white font-mono"
                     />
@@ -841,7 +792,7 @@ export function SolarSystemDialog({
                       type="number"
                       min={0}
                       placeholder="10"
-                      value={noOfPanels}
+                      value={noOfPanels || ''}
                       onChange={(e) => setNoOfPanels(Math.max(0, Number(e.target.value) || 0))}
                       className="h-9 text-xs border-[var(--color-line)] bg-white font-mono"
                     />
@@ -966,8 +917,8 @@ export function SolarSystemDialog({
                           type="number"
                           min={0}
                           max={20}
-                          placeholder="0"
-                          value={noOfBatteries}
+                          placeholder="Enter count"
+                          value={noOfBatteries || ''}
                           onChange={(e) => setNoOfBatteries(Math.max(0, Number(e.target.value) || 0))}
                           className="h-9 text-xs border-[var(--color-line)] bg-white font-mono text-center font-bold"
                         />
@@ -1086,6 +1037,7 @@ export function SolarSystemDialog({
                       onChange={(e) => setMeterType(e.target.value)}
                       className="w-full h-9 px-2.5 rounded-lg border border-[var(--color-line)] text-xs font-medium text-[var(--color-ink)] bg-white"
                     >
+                      <option value="">Select meter type...</option>
                       <option value="Green Meter">Green Meter</option>
                       <option value="Non Green">Standard (Non Green)</option>
                     </select>
@@ -1097,6 +1049,7 @@ export function SolarSystemDialog({
                       onChange={(e) => setMeterPhase(e.target.value)}
                       className="w-full h-9 px-2.5 rounded-lg border border-[var(--color-line)] text-xs font-medium text-[var(--color-ink)] bg-white"
                     >
+                      <option value="">Select meter phase...</option>
                       <option value="Three Phase">Three Phase</option>
                       <option value="Single Phase">Single Phase</option>
                     </select>
@@ -1108,6 +1061,7 @@ export function SolarSystemDialog({
                       onChange={(e) => setNetMetering(e.target.value)}
                       className="w-full h-9 px-2.5 rounded-lg border border-[var(--color-line)] text-xs font-medium text-[var(--color-ink)] bg-white"
                     >
+                      <option value="">Select status...</option>
                       <option value="Yes">Yes</option>
                       <option value="No">No</option>
                     </select>
@@ -1119,6 +1073,7 @@ export function SolarSystemDialog({
                       onChange={(e) => setZeroExportDevice(e.target.value)}
                       className="w-full h-9 px-2.5 rounded-lg border border-[var(--color-line)] text-xs font-medium text-[var(--color-ink)] bg-white"
                     >
+                      <option value="">Select status...</option>
                       <option value="Installed">Installed</option>
                       <option value="Not Installed">Not Installed</option>
                     </select>
@@ -1137,6 +1092,7 @@ export function SolarSystemDialog({
                       onChange={(e) => setLightningArrestor(e.target.value)}
                       className="w-full h-9 px-2.5 rounded-lg border border-[var(--color-line)] text-xs font-medium text-[var(--color-ink)] bg-white"
                     >
+                      <option value="">Select status...</option>
                       <option value="Not Installed">Not Installed</option>
                       <option value="Installed">Installed</option>
                     </select>
@@ -1148,6 +1104,7 @@ export function SolarSystemDialog({
                       onChange={(e) => setEnergyAnalyzer(e.target.value)}
                       className="w-full h-9 px-2.5 rounded-lg border border-[var(--color-line)] text-xs font-medium text-[var(--color-ink)] bg-white"
                     >
+                      <option value="">Select analyzer...</option>
                       {ENERGY_ANALYZER_BRANDS.map(b => (
                         <option key={b} value={b}>{b}</option>
                       ))}

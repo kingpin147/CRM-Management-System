@@ -37,7 +37,7 @@ export function EquipmentPhotosCard({ customerId, solarSystem, canEdit }: Equipm
       <CardContent className="p-4 sm:p-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Inverter Cards */}
-          {Array.from({ length: solarSystem?.noOfInverters || 1 }).map((_, i) => {
+          {Array.from({ length: solarSystem?.noOfInverters || 0 }).map((_, i) => {
             const inverterImage = solarSystem?.inverterImages?.[i];
             const inverterSerial = solarSystem?.inverterSerials?.[i] || (i === 0 ? solarSystem?.inverterSerial : '');
 
@@ -51,7 +51,7 @@ export function EquipmentPhotosCard({ customerId, solarSystem, canEdit }: Equipm
                     <div>
                       <h4 className="text-sm font-bold text-[#002868]">Inverter Unit {i + 1} Photo</h4>
                       <p className="text-[11px] text-slate-500 font-mono">
-                        {solarSystem?.inverterBrand ? `${solarSystem.inverterBrand} (${solarSystem.inverterSize || 'Hybrid'})` : 'Inverter Hardware'}
+                        {solarSystem?.inverterBrand ? `${solarSystem.inverterBrand}${solarSystem.inverterSize ? ` (${solarSystem.inverterSize})` : ''}` : 'Inverter Hardware'}
                       </p>
                     </div>
                   </div>
@@ -100,7 +100,7 @@ export function EquipmentPhotosCard({ customerId, solarSystem, canEdit }: Equipm
                   </div>
                   <div className="bg-white/80 p-2 rounded border border-slate-200/60">
                     <span className="text-[10px] text-slate-500 block">Phase / Type:</span>
-                    <span className="font-bold text-amber-900">{solarSystem?.inverterPhase || 'Three Phase'}</span>
+                    <span className="font-bold text-amber-900">{solarSystem?.inverterPhase || '—'}</span>
                   </div>
                 </div>
               </div>
@@ -163,7 +163,7 @@ export function EquipmentPhotosCard({ customerId, solarSystem, canEdit }: Equipm
               <div className="bg-white/80 p-2 rounded border border-slate-200/60">
                 <span className="text-[10px] text-slate-500 block">Technology / Type:</span>
                 <span className="font-bold text-[#002868] truncate block">
-                  {solarSystem?.panelTechnology || 'Topcon'} ({solarSystem?.panelType || 'Bifacial'})
+                  {[solarSystem?.panelTechnology, solarSystem?.panelType].filter(Boolean).join(' / ') || '—'}
                 </span>
               </div>
               <div className="bg-white/80 p-2 rounded border border-slate-200/60">
@@ -190,7 +190,7 @@ export function EquipmentPhotosCard({ customerId, solarSystem, canEdit }: Equipm
                     <div>
                       <h4 className="text-sm font-bold text-[#002868]">Battery Unit {i + 1} Photo</h4>
                       <p className="text-[11px] text-slate-500 font-mono">
-                        {solarSystem?.batteryBrand ? `${solarSystem.batteryBrand} (${solarSystem.batteryType || 'Lithium'})` : 'Battery Hardware'}
+                        {solarSystem?.batteryBrand ? `${solarSystem.batteryBrand}${solarSystem.batteryType ? ` (${solarSystem.batteryType})` : ''}` : 'Battery Hardware'}
                       </p>
                     </div>
                   </div>
@@ -240,7 +240,7 @@ export function EquipmentPhotosCard({ customerId, solarSystem, canEdit }: Equipm
                   <div className="bg-white/80 p-2 rounded border border-slate-200/60">
                     <span className="text-[10px] text-slate-500 block">Chemistry:</span>
                     <span className="font-bold text-slate-800">
-                      {solarSystem?.batteryType || 'Lithium'}
+                      {solarSystem?.batteryType || '—'}
                     </span>
                   </div>
                 </div>

@@ -298,7 +298,11 @@ export function SignupDocument({ customer, logoSrc }: { customer: any; logoSrc?:
   const totalWattageDisplay = totalW > 0 ? `${totalW} W (${(totalW / 1000).toFixed(2)} kW)` : '—'
 
   // Zero export calculation
-  const zeroExportDisplay = solar?.zeroExportDevice ? 'Installed' : ((solar?.inverterBrand || solar?.meterType || solar?.disco) ? 'Not Installed' : '—')
+  const zeroExportDisplay = solar?.zeroExportDevice == null
+    ? '—'
+    : solar.zeroExportDevice
+      ? 'Installed'
+      : 'Not Installed'
 
   return (
     <Document>
@@ -496,7 +500,7 @@ export function SignupDocument({ customer, logoSrc }: { customer: any; logoSrc?:
                   <View style={{ paddingHorizontal: 4, paddingVertical: 2 }}>
                     <View style={styles.gridRow}>
                       <Text style={styles.label}>Net Metering:</Text>
-                      <Text style={[styles.value, { fontWeight: 'bold' }]}>{solar?.netMetering || 'Yes'}</Text>
+                      <Text style={[styles.value, { fontWeight: 'bold' }]}>{solar?.netMetering || '—'}</Text>
                     </View>
                     <View style={styles.gridRow}>
                       <Text style={styles.label}>Meter Type:</Text>
@@ -560,19 +564,19 @@ export function SignupDocument({ customer, logoSrc }: { customer: any; logoSrc?:
                     </View>
                     <View style={styles.gridRow}>
                       <Text style={styles.label}>Datalogger / NOC:</Text>
-                      <Text style={styles.value}>{solar?.datalogger === 'Installed' ? `Installed (${solar?.monitoringEcosystem || solar?.dataloggerBrand || 'Active'})` : 'Not Installed'}</Text>
+                      <Text style={styles.value}>{!solar?.datalogger ? '—' : solar.datalogger === 'Installed' ? (solar?.monitoringEcosystem || solar?.dataloggerBrand ? `Installed (${solar.monitoringEcosystem || solar.dataloggerBrand})` : 'Installed') : solar.datalogger}</Text>
                     </View>
                     <View style={styles.gridRow}>
                       <Text style={styles.label}>PV DG Controller:</Text>
-                      <Text style={styles.value}>{solar?.pvDgController === 'Installed' ? `Installed (${solar?.pvDgControllerBrand || 'Standard'})` : 'Not Installed'}</Text>
+                      <Text style={styles.value}>{!solar?.pvDgController ? '—' : solar.pvDgController === 'Installed' ? (solar?.pvDgControllerBrand ? `Installed (${solar.pvDgControllerBrand})` : 'Installed') : solar.pvDgController}</Text>
                     </View>
                     <View style={styles.gridRow}>
                       <Text style={styles.label}>Lightning Arrestor:</Text>
-                      <Text style={styles.value}>{solar?.lightningArrestor || (solar?.lightningProtection ? 'Installed' : 'Not Installed')}</Text>
+                      <Text style={styles.value}>{solar?.lightningArrestor || (solar?.lightningProtection == null ? '—' : solar.lightningProtection ? 'Installed' : 'Not Installed')}</Text>
                     </View>
                     <View style={styles.gridRow}>
                       <Text style={styles.label}>Energy Analyzer:</Text>
-                      <Text style={styles.value}>{solar?.energyAnalyzer && solar?.energyAnalyzer !== 'Not Installed' ? solar.energyAnalyzer : 'Not Installed'}</Text>
+                      <Text style={styles.value}>{solar?.energyAnalyzer || '—'}</Text>
                     </View>
                     <View style={styles.gridRow}>
                       <Text style={styles.label}>Earthing & OHMs:</Text>
@@ -599,7 +603,7 @@ export function SignupDocument({ customer, logoSrc }: { customer: any; logoSrc?:
                     </View>
                     <View style={styles.gridRow}>
                       <Text style={styles.label}>Panel Type:</Text>
-                      <Text style={styles.value}>{solar?.panelType || 'Tier-1 Monofacial'}</Text>
+                      <Text style={styles.value}>{solar?.panelType || '—'}</Text>
                     </View>
                     <View style={styles.gridRow}>
                       <Text style={styles.label}>Panel Wattage:</Text>
@@ -649,7 +653,7 @@ export function SignupDocument({ customer, logoSrc }: { customer: any; logoSrc?:
                     </View>
                     <View style={styles.gridRow}>
                       <Text style={styles.label}>Breaker / Protection:</Text>
-                      <Text style={styles.value}>{solar?.breakerName || 'Schneider / ABB'}</Text>
+                      <Text style={styles.value}>{solar?.breakerName || '—'}</Text>
                     </View>
                     <View style={styles.gridRowLast}>
                       <Text style={styles.label}>Installation Date:</Text>

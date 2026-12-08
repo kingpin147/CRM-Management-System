@@ -93,7 +93,7 @@ export function AuditDetailDialog({ audit, customer }: AuditDetailDialogProps) {
                 <User className="h-3.5 w-3.5 text-amber-600" /> Auditor / Inspector
               </p>
               <p className="text-xs font-bold text-slate-900 mt-1">
-                {audit.performedBy || audit.assignedInstaller?.fullName || details.installerName || 'EnergyGurus Technical Specialist'}
+                {audit.performedBy || audit.assignedInstaller?.fullName || details.installerName || '—'}
               </p>
             </div>
 
@@ -102,7 +102,7 @@ export function AuditDetailDialog({ audit, customer }: AuditDetailDialogProps) {
                 <Wrench className="h-3.5 w-3.5 text-amber-600" /> System Capacity
               </p>
               <p className="text-xs font-bold text-[#002868] mt-1">
-                {customer.packagePlan?.systemSizeKw || customer.solarSystem?.inverterSize || '1-10 kW'} ({customer.packagePlan?.packageTier || 'Moderate'})
+                {customer.packagePlan?.systemSizeKw || customer.solarSystem?.inverterSize || '—'}{customer.packagePlan?.packageTier ? ` (${customer.packagePlan.packageTier})` : ''}
               </p>
             </div>
           </div>
@@ -118,13 +118,13 @@ export function AuditDetailDialog({ audit, customer }: AuditDetailDialogProps) {
             <Table>
               <TableBody>
                 {[
-                  { label: 'Inverter Operating Condition', value: details.inverterStatus || customer.solarSystem?.inverterStatus || 'Good' },
-                  { label: 'Solar PV Panels Health', value: details.panelStatus || customer.solarSystem?.panelStatus || 'Good' },
-                  { label: 'Battery Storage System Health', value: details.batteryStatus || customer.solarSystem?.batteryStatus || 'Good' },
-                  { label: 'Mounting Structure & Clamps', value: details.structureStatus || customer.solarSystem?.structureStatus || 'Good' },
-                  { label: 'DC / AC Cabling & Conduits', value: details.cableStatus || customer.solarSystem?.cableStatus || 'Good' },
-                  { label: 'AC & DC Earthing & Grounding', value: details.earthingStatus || customer.solarSystem?.earthingStatus || 'Good' },
-                  { label: 'Breakers, Switchgear & SPDs', value: details.breakerStatus || customer.solarSystem?.breakerStatus || 'Good' },
+                  { label: 'Inverter Operating Condition', value: details.inverterStatus || customer.solarSystem?.inverterStatus || '—' },
+                  { label: 'Solar PV Panels Health', value: details.panelStatus || customer.solarSystem?.panelStatus || '—' },
+                  { label: 'Battery Storage System Health', value: details.batteryStatus || customer.solarSystem?.batteryStatus || '—' },
+                  { label: 'Mounting Structure & Clamps', value: details.structureStatus || customer.solarSystem?.structureStatus || '—' },
+                  { label: 'DC / AC Cabling & Conduits', value: details.cableStatus || customer.solarSystem?.cableStatus || '—' },
+                  { label: 'AC & DC Earthing & Grounding', value: details.earthingStatus || customer.solarSystem?.earthingStatus || '—' },
+                  { label: 'Breakers, Switchgear & SPDs', value: details.breakerStatus || customer.solarSystem?.breakerStatus || '—' },
                 ].map((item, idx) => {
                   const isGood = item.value === 'Good' || item.value === 'Excellent'
                   const isFair = item.value === 'Fair'

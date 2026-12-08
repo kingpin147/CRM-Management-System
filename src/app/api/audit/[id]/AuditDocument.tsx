@@ -343,33 +343,35 @@ export function AuditDocument({
   const customerIdDisplay = customer.customerCode?.replace(/\D/g, '') || customer.customerCode || customer.id
 
   const checklistLeft = [
-    { name: '1. Inverter Operating Condition', val: solar?.inverterStatus || 'Excellent' },
-    { name: '2. Solar PV Panels & Soiling', val: solar?.panelStatus || 'Excellent' },
-    { name: '3. Battery Storage & Health', val: solar?.batteryStatus || 'Excellent' },
-    { name: '4. Mounting Structure & GI', val: solar?.structureStatus || 'Excellent' },
+    { name: '1. Inverter Operating Condition', val: solar?.inverterStatus || '—' },
+    { name: '2. Solar PV Panels & Soiling', val: solar?.panelStatus || '—' },
+    { name: '3. Battery Storage & Health', val: solar?.batteryStatus || '—' },
+    { name: '4. Mounting Structure & GI', val: solar?.structureStatus || '—' },
   ]
 
   const checklistRight = [
-    { name: '5. DC & AC Cabling & Conduits', val: solar?.cableStatus || 'Excellent' },
-    { name: '6. AC/DC Earthing & Lightning', val: solar?.earthingStatus || 'Excellent' },
-    { name: '7. Breakers, Isolators & Protection', val: solar?.breakerStatus || 'Excellent' },
-    { name: '8. Overall Audit & Safety Status', val: 'Verified Pass' },
+    { name: '5. DC & AC Cabling & Conduits', val: solar?.cableStatus || '—' },
+    { name: '6. AC/DC Earthing & Lightning', val: solar?.earthingStatus || '—' },
+    { name: '7. Breakers, Isolators & Protection', val: solar?.breakerStatus || '—' },
+    { name: '8. Overall Audit & Safety Status', val: '—' },
   ]
 
   const getStatusColor = (val: string) => {
     if (val === 'Excellent' || val === 'Good' || val === 'Verified Pass') return styles.pillGood
     if (val === 'Fair') return styles.pillWarning
-    if (val === 'None' || val === 'N/A') return { color: '#64748b' }
+    if (val === 'None' || val === 'N/A' || val === '—') return { color: '#64748b' }
     return styles.pillAlert
   }
 
   const pvWattageDisplay = solar.panelWattage && solar.noOfPanels
-    ? `${solar.noOfPanels}x ${solar.panelBrand || 'Panel'} (${((solar.panelWattage * solar.noOfPanels) / 1000).toFixed(2)} kW)`
-    : (solar.totalWattage ? `${(solar.totalWattage / 1000).toFixed(2)} kW` : (plan.systemSizeKw || '—'))
+    ? `${solar.noOfPanels}x${solar.panelBrand ? ` ${solar.panelBrand}` : ''} (${((solar.panelWattage * solar.noOfPanels) / 1000).toFixed(2)} kW)`
+    : (solar.totalWattage ? `${(solar.totalWattage / 1000).toFixed(2)} kW` : '—')
 
-  const batteryDisplay = Number(solar.noOfBatteries) > 0 || (solar.batteryBrand && solar.batteryBrand !== 'N/A')
-    ? `${solar.noOfBatteries || 1}x ${solar.batteryBrand || 'Battery'} (${solar.batteryType || 'Lithium'})`
-    : 'N/A (No Battery Bank)'
+  const batteryDisplay = [
+    Number(solar.noOfBatteries) > 0 ? `${solar.noOfBatteries}x` : '',
+    solar.batteryBrand || '',
+    solar.batteryType ? `(${solar.batteryType})` : '',
+  ].filter(Boolean).join(' ') || '—'
 
   const frequencyLabel = getAuditFrequencyLabel(plan.packageTier)
 
@@ -468,15 +470,15 @@ export function AuditDocument({
                   </View>
                   <View style={styles.row}>
                     <Text style={styles.label}>Auditor / Installer:</Text>
-                    <Text style={styles.value}>{solar.installerName || customer.assignedInstaller?.fullName || 'EnergyGurus Technical Team'}</Text>
+                    <Text style={styles.value}>{solar.installerName || '—'}</Text>
                   </View>
                   <View style={styles.row}>
                     <Text style={styles.label}>Net Metering:</Text>
-                    <Text style={[styles.value, { fontWeight: 'bold' }]}>{solar.netMetering || 'Yes'}</Text>
+                    <Text style={[styles.value, { fontWeight: 'bold' }]}>{solar.netMetering || '—'}</Text>
                   </View>
                   <View style={styles.row}>
                     <Text style={styles.label}>Inverter Spec:</Text>
-                    <Text style={styles.value}>{solar.inverterBrand || '—'} {solar.inverterSize || ''} ({solar.inverterType || 'Hybrid'})</Text>
+                    <Text style={styles.value}>{[solar.inverterBrand, solar.inverterSize, solar.inverterType].filter(Boolean).join(' ') || '—'}</Text>
                   </View>
                   <View style={styles.row}>
                     <Text style={styles.label}>Inverter Serial #:</Text>
@@ -496,11 +498,11 @@ export function AuditDocument({
                   )}
                   <View style={styles.row}>
                     <Text style={styles.label}>PV DG Controller:</Text>
-                    <Text style={styles.value}>{solar.pvDgController === 'Installed' ? `Installed (${solar.pvDgControllerBrand || 'Yes'})` : 'Not Installed'}</Text>
+                    <Text style={styles.value}>{solar.pvDgController === 'Installed' ? `Installed${solar.pvDgControllerBrand ? ` (${solar.pvDgControllerBrand})` : ''}` : solar.pvDgController || '—'}</Text>
                   </View>
                   <View style={styles.row}>
                     <Text style={styles.label}>Datalogger / NOC:</Text>
-                    <Text style={styles.value}>{solar.datalogger === 'Installed' ? `Installed (${solar.monitoringEcosystem || solar.dataloggerBrand || 'Active'})` : 'Not Installed'}</Text>
+                    <Text style={styles.value}>{solar.datalogger === 'Installed' ? `Installed${solar.monitoringEcosystem || solar.dataloggerBrand ? ` (${solar.monitoringEcosystem || solar.dataloggerBrand})` : ''}` : solar.datalogger || '—'}</Text>
                   </View>
                   <View style={styles.row}>
                     <Text style={styles.label}>PV Panels Spec:</Text>
@@ -518,7 +520,7 @@ export function AuditDocument({
                   )}
                   <View style={styles.row}>
                     <Text style={styles.label}>Energy Analyzer:</Text>
-                    <Text style={styles.value}>{solar.energyAnalyzer && solar.energyAnalyzer !== 'Not Installed' ? solar.energyAnalyzer : 'Not Installed'}</Text>
+                    <Text style={styles.value}>{solar.energyAnalyzer || '—'}</Text>
                   </View>
                 </View>
               </View>
@@ -565,19 +567,19 @@ export function AuditDocument({
               <View style={styles.safetyCol}>
                 <Text style={styles.safetyLabel}>AC Earthing Resistance</Text>
                 <Text style={styles.safetyValue}>
-                  {solar.earthingAcOhms != null ? `${solar.earthingAcOhms} Ohms` : '0.6 Ohms'}
+                  {solar.earthingAcOhms != null && Number(solar.earthingAcOhms) > 0 ? `${solar.earthingAcOhms} Ohms` : '—'}
                 </Text>
               </View>
               <View style={styles.safetyCol}>
                 <Text style={styles.safetyLabel}>DC Earthing Resistance</Text>
                 <Text style={styles.safetyValue}>
-                  {solar.earthingDcOhms != null ? `${solar.earthingDcOhms} Ohms (Normal)` : '0.8 Ohms (Normal)'}
+                  {solar.earthingDcOhms != null && Number(solar.earthingDcOhms) > 0 ? `${solar.earthingDcOhms} Ohms` : '—'}
                 </Text>
               </View>
               <View style={styles.safetyCol}>
                 <Text style={styles.safetyLabel}>Lightning Protection</Text>
-                <Text style={[styles.safetyValue, { color: '#15803d' }]}>
-                  {solar.lightningProtection !== false ? 'Installed & Tested' : 'Not Installed'}
+                <Text style={[styles.safetyValue, { color: solar.lightningProtection == null ? '#64748b' : '#15803d' }]}>
+                  {solar.lightningProtection == null ? '—' : (solar.lightningProtection ? 'Installed & Tested' : 'Not Installed')}
                 </Text>
               </View>
             </View>

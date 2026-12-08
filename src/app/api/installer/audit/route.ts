@@ -36,19 +36,24 @@ export async function POST(req: NextRequest) {
     // Part 2: Utility & Meter Connection
     const disco = (formData.get('disco') as string) || ''
     const discoRefNo = (formData.get('discoRefNo') as string) || ''
-    const meterType = (formData.get('meterType') as string) || 'Green Meter'
-    const meterPhase = (formData.get('meterPhase') as string) || 'Three Phase'
-    const zeroExportDevice = formData.get('zeroExportDevice') === 'Installed' || formData.get('zeroExportDevice') === 'true'
-    const netMetering = (formData.get('netMetering') as string) || 'Yes'
+    const meterType = (formData.get('meterType') as string) || ''
+    const meterPhase = (formData.get('meterPhase') as string) || ''
+    const zeroExportValue = formData.get('zeroExportDevice')
+    const zeroExportDevice = zeroExportValue === 'Installed' || zeroExportValue === 'true'
+      ? true
+      : zeroExportValue === 'Not Installed' || zeroExportValue === 'false'
+        ? false
+        : null
+    const netMetering = (formData.get('netMetering') as string) || ''
 
     // Inverter Unit Specifications
     const inverterBrand = (formData.get('inverterBrand') as string) || ''
-    const inverterType = (formData.get('inverterType') as string) || 'Hybrid'
-    const inverterPhase = (formData.get('inverterPhase') as string) || 'Three Phase'
-    const inverterCategory = (formData.get('inverterCategory') as string) || 'Low Voltage'
-    const inverterIngressProtection = (formData.get('inverterIngressProtection') as string) || (formData.get('ingressProtection') as string) || 'IP65'
+    const inverterType = (formData.get('inverterType') as string) || ''
+    const inverterPhase = (formData.get('inverterPhase') as string) || ''
+    const inverterCategory = (formData.get('inverterCategory') as string) || ''
+    const inverterIngressProtection = (formData.get('inverterIngressProtection') as string) || (formData.get('ingressProtection') as string) || ''
     const inverterSize = (formData.get('inverterSize') as string) || ''
-    const noOfInverters = Math.max(1, Number(formData.get('noOfInverters')) || 1)
+    const noOfInverters = Math.max(0, Number(formData.get('noOfInverters')) || 0)
     
     const inverterSerials = parseJsonArraySafe<string>(formData.get('inverterSerials') as string, [])
     const rawInverterWarrantyEnds = parseJsonArraySafe<string>(formData.get('inverterWarrantyEnds') as string, [])
@@ -56,9 +61,9 @@ export async function POST(req: NextRequest) {
       .map(d => parseDateSafe(d))
       .filter((d): d is Date => d !== null)
 
-    const pvDgController = (formData.get('pvDgController') as string) || 'Not Installed'
+    const pvDgController = (formData.get('pvDgController') as string) || ''
     const pvDgControllerBrand = (formData.get('pvDgControllerBrand') as string) || null
-    const datalogger = (formData.get('datalogger') as string) || 'Not Installed'
+    const datalogger = (formData.get('datalogger') as string) || ''
     const dataloggerBrand = (formData.get('dataloggerBrand') as string) || null
     const monitoringEcosystem = (formData.get('monitoringEcosystem') as string) || null
 
@@ -71,8 +76,8 @@ export async function POST(req: NextRequest) {
 
     // Solar PV Panels Specifications
     const panelBrand = (formData.get('panelBrand') as string) || ''
-    const panelType = (formData.get('panelType') as string) || 'Tier-1 Monofacial'
-    const panelTechnology = (formData.get('panelTechnology') as string) || 'Topcon'
+    const panelType = (formData.get('panelType') as string) || ''
+    const panelTechnology = (formData.get('panelTechnology') as string) || ''
     const panelWattage = Number(formData.get('panelWattage') || 0)
     const noOfPanels = Number(formData.get('noOfPanels') || 0)
     const totalWattage = formData.get('totalWattage') ? Number(formData.get('totalWattage')) : (panelWattage * noOfPanels)
@@ -89,6 +94,7 @@ export async function POST(req: NextRequest) {
     if (!inverterPhase.trim()) return NextResponse.json({ error: 'Inverter Phase is required in Section 2.' }, { status: 400 })
     if (!inverterCategory.trim()) return NextResponse.json({ error: 'Inverter Category is required in Section 2.' }, { status: 400 })
     if (!inverterIngressProtection.trim()) return NextResponse.json({ error: 'Inverter Ingress Protection rating is required in Section 2.' }, { status: 400 })
+    if (noOfInverters <= 0) return NextResponse.json({ error: 'At least one inverter is required in Section 2.' }, { status: 400 })
     if (inverterSerials.length === 0 || inverterSerials.slice(0, noOfInverters).some((s: string) => !s || !s.trim())) {
       return NextResponse.json({ error: 'All Inverter Unit Serial numbers must be provided in Section 2.' }, { status: 400 })
     }
@@ -108,9 +114,9 @@ export async function POST(req: NextRequest) {
     const monitoringTime = (formData.get('monitoringTime') as string) || ''
     const isGridTied = monitoringTime.trim().toLowerCase() === 'grid tied' || monitoringTime.trim() === '24 hours'
     const batteryBrand = isGridTied ? '' : ((formData.get('batteryBrand') as string) || '')
-    const batteryType = isGridTied ? 'None' : ((formData.get('batteryType') as string) || 'Lithium-ion')
-    const batteryCategory = isGridTied ? 'N/A' : ((formData.get('batteryCategory') as string) || 'Low Voltage')
-    const batteryIngressProtection = isGridTied ? '' : ((formData.get('batteryIngressProtection') as string) || 'IP65')
+    const batteryType = isGridTied ? '' : ((formData.get('batteryType') as string) || '')
+    const batteryCategory = isGridTied ? '' : ((formData.get('batteryCategory') as string) || '')
+    const batteryIngressProtection = (formData.get('batteryIngressProtection') as string) || ''
     const noOfBatteries = isGridTied ? 0 : Number(formData.get('noOfBatteries') || 0)
     
     const batterySerials = isGridTied ? [] : parseJsonArraySafe<string>(formData.get('batterySerials') as string, [])
@@ -135,13 +141,13 @@ export async function POST(req: NextRequest) {
     }
 
     // Mounting Structure, Protection & Installation Details
-    const structureType = (formData.get('structureType') as string) || 'Elevated GI Structure'
-    const structureMaterial = (formData.get('structureMaterial') as string) || 'Hot Dip Galvanized (HDG)'
-    const ingressProtection = (formData.get('ingressProtection') as string) || 'IP65'
-    const breakerName = (formData.get('breakerName') as string) || 'Standard DC/AC Breakers'
-    const earthing = (formData.get('earthing') as string) || 'Both'
-    const lightningArrestor = (formData.get('lightningArrestor') as string) || 'Not Installed'
-    const energyAnalyzer = (formData.get('energyAnalyzer') as string) || 'Not Installed'
+    const structureType = (formData.get('structureType') as string) || ''
+    const structureMaterial = (formData.get('structureMaterial') as string) || ''
+    const ingressProtection = (formData.get('ingressProtection') as string) || ''
+    const breakerName = (formData.get('breakerName') as string) || ''
+    const earthing = (formData.get('earthing') as string) || ''
+    const lightningArrestor = (formData.get('lightningArrestor') as string) || ''
+    const energyAnalyzer = (formData.get('energyAnalyzer') as string) || ''
     const systemInstallationDate = parseDateSafe(formData.get('systemInstallationDate') as string)
 
     if (!structureType.trim()) return NextResponse.json({ error: 'Structure Type is required in Section 5.' }, { status: 400 })
@@ -152,13 +158,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Valid System Installation Date is required in Section 5.' }, { status: 400 })
     }
 
-    const inverterStatus = (formData.get('inverterStatus') as string) || 'Good'
-    const panelStatus = (formData.get('panelStatus') as string) || 'Good'
-    const batteryStatus = isGridTied ? 'N/A' : ((formData.get('batteryStatus') as string) || 'Good')
-    const structureStatus = (formData.get('structureStatus') as string) || 'Good'
-    const cableStatus = (formData.get('cableStatus') as string) || 'Good'
-    const earthingStatus = (formData.get('earthingStatus') as string) || 'Good'
-    const breakerStatus = (formData.get('breakerStatus') as string) || 'Good'
+    const inverterStatus = (formData.get('inverterStatus') as string) || ''
+    const panelStatus = (formData.get('panelStatus') as string) || ''
+    const batteryStatus = isGridTied ? '' : ((formData.get('batteryStatus') as string) || '')
+    const structureStatus = (formData.get('structureStatus') as string) || ''
+    const cableStatus = (formData.get('cableStatus') as string) || ''
+    const earthingStatus = (formData.get('earthingStatus') as string) || ''
+    const breakerStatus = (formData.get('breakerStatus') as string) || ''
 
     if (!inverterStatus.trim()) return NextResponse.json({ error: 'Inverter Operating Condition is required in Part 3 Checklist.' }, { status: 400 })
     if (!panelStatus.trim()) return NextResponse.json({ error: 'Solar PV Panels Status is required in Part 3 Checklist.' }, { status: 400 })
@@ -183,10 +189,15 @@ export async function POST(req: NextRequest) {
     const earthingLastCheck = parseDateSafe(formData.get('earthingLastCheck') as string)
     if (!earthingLastCheck) return NextResponse.json({ error: 'Valid Earthing Inspection Date is required in Part 3.' }, { status: 400 })
 
-    const lightningProtection = formData.get('lightningProtection') === 'true' || formData.get('lightningProtection') === 'Installed' || formData.get('lightningProtection') === 'Yes'
+    const lightningProtectionValue = formData.get('lightningProtection')
+    const lightningProtection = lightningProtectionValue === 'true' || lightningProtectionValue === 'Installed' || lightningProtectionValue === 'Yes'
+      ? true
+      : lightningProtectionValue === 'false' || lightningProtectionValue === 'Not Installed' || lightningProtectionValue === 'No'
+        ? false
+        : null
 
     const installerName = (formData.get('installerName') as string) || undefined
-    const installerCompany = (formData.get('installerCompany') as string) || 'EnergyGurus Technical Operations'
+    const installerCompany = (formData.get('installerCompany') as string) || ''
     
     // Date calculation: First Audit Date & Next Scheduled Audit Date
     const lastAuditDate = new Date()

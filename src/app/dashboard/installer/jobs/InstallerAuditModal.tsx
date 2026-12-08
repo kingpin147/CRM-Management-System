@@ -30,7 +30,6 @@ import {
   PV_DG_CONTROLLER_BRANDS,
   ENERGY_ANALYZER_BRANDS,
   DATALOGGER_BRANDS,
-  getDataloggerEcosystem,
 } from '@/lib/solar-constants'
 import {
   Wrench,
@@ -91,46 +90,34 @@ export function InstallerAuditModal({
   // 1. DISCO Utility & Meter Connection
   const [disco, setDisco] = React.useState(solar.disco || '')
   const [discoRefNo, setDiscoRefNo] = React.useState(solar.discoRefNo || '')
-  const [meterType, setMeterType] = React.useState(solar.meterType || 'Green Meter')
-  const [meterPhase, setMeterPhase] = React.useState(solar.meterPhase || 'Three Phase')
-  const [zeroExportDevice, setZeroExportDevice] = React.useState(solar.zeroExportDevice ? 'Installed' : 'Not Installed')
-  const [netMetering, setNetMetering] = React.useState(solar.netMetering || 'Yes')
+  const [meterType, setMeterType] = React.useState(solar.meterType || '')
+  const [meterPhase, setMeterPhase] = React.useState(solar.meterPhase || '')
+  const [zeroExportDevice, setZeroExportDevice] = React.useState(solar.zeroExportDevice == null ? '' : solar.zeroExportDevice ? 'Installed' : 'Not Installed')
+  const [netMetering, setNetMetering] = React.useState(solar.netMetering || '')
 
   // 2. Inverter Unit Specifications
-  const initialInvCount = Math.max(1, Number(solar.noOfInverters) || 1)
+  const initialInvCount = Math.max(0, Number(solar.noOfInverters) || 0)
   const initialInvBrand = solar.inverterBrand || ''
   const isCustomInvInitial = Boolean(initialInvBrand && !INVERTER_BRANDS.includes(initialInvBrand))
   const [inverterBrand, setInverterBrand] = React.useState(isCustomInvInitial ? 'Other' : initialInvBrand)
   const [customInverterBrand, setCustomInverterBrand] = React.useState(isCustomInvInitial ? initialInvBrand : '')
   const [inverterSize, setInverterSize] = React.useState(solar.inverterSize || plan.systemSizeKw || '')
-  const [inverterType, setInverterType] = React.useState(solar.inverterType || 'Hybrid')
+  const [inverterType, setInverterType] = React.useState(solar.inverterType || '')
   const [monitoringTime, setMonitoringTime] = React.useState<string>(
-    plan.monitoringTime || solar.monitoringTime || (solar.inverterType === 'OnGrid' ? 'Grid Tied' : 'Hybrid')
+    plan.monitoringTime || solar.monitoringTime || ''
   )
   const isGridTied = (monitoringTime || '').trim().toLowerCase() === 'grid tied' || (monitoringTime || '').trim() === '24 hours'
 
   const handleMonitoringTimeChange = (val: string | null) => {
-    const v = val || 'Hybrid'
-    setMonitoringTime(v)
-    if (v === 'Grid Tied') {
-      if (inverterType === 'Hybrid') setInverterType('OnGrid')
-    } else if (v === 'Hybrid') {
-      if (inverterType === 'OnGrid') setInverterType('Hybrid')
-    }
+    setMonitoringTime(val || '')
   }
 
   const handleInverterTypeChange = (val: string | null) => {
-    const v = val || 'Hybrid'
-    setInverterType(v)
-    if (v === 'OnGrid') {
-      setMonitoringTime('Grid Tied')
-    } else if (v === 'Hybrid') {
-      setMonitoringTime('Hybrid')
-    }
+    setInverterType(val || '')
   }
 
-  const [inverterPhase, setInverterPhase] = React.useState(solar.inverterPhase || 'Three Phase')
-  const [inverterCategory, setInverterCategory] = React.useState(solar.inverterCategory || 'Low Voltage')
+  const [inverterPhase, setInverterPhase] = React.useState(solar.inverterPhase || '')
+  const [inverterCategory, setInverterCategory] = React.useState(solar.inverterCategory || '')
   const [noOfInverters, setNoOfInverters] = React.useState<number>(initialInvCount)
   const [inverterSerials, setInverterSerials] = React.useState<string[]>(() => {
     const list = solar.inverterSerials?.length ? [...solar.inverterSerials] : [solar.inverterSerial || '']
@@ -148,67 +135,39 @@ export function InstallerAuditModal({
   const [uploadingInverterIndex, setUploadingInverterIndex] = React.useState<number | null>(null)
 
   // PV DG Controller
-  const [pvDgController, setPvDgController] = React.useState(solar.pvDgController || 'Not Installed')
-  const [pvDgControllerBrand, setPvDgControllerBrand] = React.useState(solar.pvDgControllerBrand || 'DSE')
+  const [pvDgController, setPvDgController] = React.useState(solar.pvDgController || '')
+  const [pvDgControllerBrand, setPvDgControllerBrand] = React.useState(solar.pvDgControllerBrand || '')
 
   // Datalogger & Monitoring
-  const [datalogger, setDatalogger] = React.useState(
-    solar.datalogger || (solar.inverterUsername || solar.dataloggerBrand ? 'Installed' : 'Not Installed')
-  )
-  const [dataloggerBrand, setDataloggerBrand] = React.useState(solar.dataloggerBrand || solar.inverterBrand || '')
-  const [monitoringEcosystem, setMonitoringEcosystem] = React.useState(
-    solar.monitoringEcosystem || getDataloggerEcosystem(solar.dataloggerBrand || solar.inverterBrand || '')
-  )
+  const [datalogger, setDatalogger] = React.useState(solar.datalogger || '')
+  const [dataloggerBrand, setDataloggerBrand] = React.useState(solar.dataloggerBrand || '')
+  const [monitoringEcosystem, setMonitoringEcosystem] = React.useState(solar.monitoringEcosystem || '')
   const [inverterUsername, setInverterUsername] = React.useState(solar.inverterUsername || '')
   const [inverterPassword, setInverterPassword] = React.useState(solar.inverterPassword || '')
   const [inverterInvoiceUrl, setInverterInvoiceUrl] = React.useState(solar.inverterInvoiceUrl || '')
   const [uploadingInverterInvoice, setUploadingInverterInvoice] = React.useState(false)
 
-  // Auto sync datalogger brand and ecosystem with inverter brand changes
   const handleInverterBrandChange = (brand: string) => {
     setInverterBrand(brand)
-    if (brand !== 'Other') {
-      if (!dataloggerBrand || dataloggerBrand === inverterBrand || dataloggerBrand === '' || dataloggerBrand === 'Other' || dataloggerBrand === customInverterBrand) {
-        setDataloggerBrand(brand)
-        const eco = getDataloggerEcosystem(brand)
-        if (eco) setMonitoringEcosystem(eco)
-      }
-    } else if (customInverterBrand) {
-      if (!dataloggerBrand || dataloggerBrand === inverterBrand || dataloggerBrand === '' || dataloggerBrand === 'Other') {
-        setDataloggerBrand(customInverterBrand)
-      }
-    }
   }
 
   const handleCustomInverterBrandChange = (val: string) => {
     setCustomInverterBrand(val)
-    if (dataloggerBrand === customInverterBrand || dataloggerBrand === '' || dataloggerBrand === 'Other' || dataloggerBrand === inverterBrand) {
-      setDataloggerBrand(val)
-    }
   }
 
   const handleDataloggerBrandChange = (brand: string) => {
     setDataloggerBrand(brand)
-    const eco = getDataloggerEcosystem(brand)
-    if (eco) setMonitoringEcosystem(eco)
   }
 
   const handleDataloggerStatusChange = (val: string) => {
     setDatalogger(val)
-    if (val === 'Installed') {
-      const targetBrand = dataloggerBrand || inverterBrand || 'Huawei'
-      setDataloggerBrand(targetBrand)
-      if (!monitoringEcosystem) {
-        setMonitoringEcosystem(getDataloggerEcosystem(targetBrand))
-      }
-    }
   }
 
   // 3. Solar PV Panels Specifications
   const [noOfPanelBrands, setNoOfPanelBrands] = React.useState<number>(1)
   const [panelBrands, setPanelBrands] = React.useState<string[]>([solar.panelBrand || ''])
-  const [panelTechnologies, setPanelTechnologies] = React.useState<string[]>([solar.panelTechnology || 'Topcon'])
-  const [panelTypes, setPanelTypes] = React.useState<string[]>([solar.panelType || 'Tier-1 Monofacial'])
+  const [panelTechnologies, setPanelTechnologies] = React.useState<string[]>([solar.panelTechnology || ''])
+  const [panelTypes, setPanelTypes] = React.useState<string[]>([solar.panelType || ''])
   const [panelWattages, setPanelWattages] = React.useState<number[]>([
     solar.panelWattage != null ? Number(solar.panelWattage) : 0
   ])
@@ -235,12 +194,12 @@ export function InstallerAuditModal({
     })
     setPanelTechnologies(prev => {
       const next = [...prev]
-      while (next.length < validCount) next.push('Topcon')
+      while (next.length < validCount) next.push('')
       return next
     })
     setPanelTypes(prev => {
       const next = [...prev]
-      while (next.length < validCount) next.push('Tier-1 Monofacial')
+      while (next.length < validCount) next.push('')
       return next
     })
     setPanelWattages(prev => {
@@ -266,7 +225,7 @@ export function InstallerAuditModal({
   }
 
   // 4. Battery Energy Storage System (BESS)
-  const initialBatCount = Math.max(0, Number(solar.noOfBatteries) || (solar.batteryBrand && solar.batteryBrand !== 'None' ? 1 : 0))
+  const initialBatCount = Math.max(0, Number(solar.noOfBatteries) || 0)
   const initialBatBrand = solar.batteryBrand || ''
   const isCustomBatInitial = Boolean(initialBatBrand && !BATTERY_BRANDS.includes(initialBatBrand))
   const [batteryBrand, setBatteryBrand] = React.useState(isCustomBatInitial ? 'Other' : initialBatBrand)
@@ -274,19 +233,13 @@ export function InstallerAuditModal({
 
   const handleBatteryBrandChange = (brand: string) => {
     setBatteryBrand(brand)
-    if (brand && brand.trim() !== '' && brand !== 'None' && noOfBatteries === 0) {
-      updateNoOfBatteries(1)
-    }
   }
 
   const handleCustomBatteryBrandChange = (brand: string) => {
     setCustomBatteryBrand(brand)
-    if (brand && brand.trim() !== '' && noOfBatteries === 0) {
-      updateNoOfBatteries(1)
-    }
   }
-  const [batteryType, setBatteryType] = React.useState(solar.batteryType || 'Lithium-ion')
-  const [batteryCategory, setBatteryCategory] = React.useState(solar.batteryCategory || 'Low Voltage (LV)')
+  const [batteryType, setBatteryType] = React.useState(solar.batteryType || '')
+  const [batteryCategory, setBatteryCategory] = React.useState(solar.batteryCategory || '')
   const [noOfBatteries, setNoOfBatteries] = React.useState<number>(initialBatCount)
   const [batterySerials, setBatterySerials] = React.useState<string[]>(() => {
     const list = solar.batterySerials?.length ? [...solar.batterySerials] : [solar.batterySerial || '']
@@ -305,7 +258,7 @@ export function InstallerAuditModal({
 
   // Helper function to dynamically scale inverter units
   const updateNoOfInverters = (count: number) => {
-    const validCount = Math.max(1, count || 1)
+    const validCount = Math.max(0, count || 0)
     setNoOfInverters(validCount)
     setInverterSerials(prev => {
       const next = [...prev]
@@ -336,35 +289,35 @@ export function InstallerAuditModal({
   }
 
   // 2. Inverter & 3. Battery Ingress Protection
-  const [inverterIngressProtection, setInverterIngressProtection] = React.useState(solar.inverterIngressProtection || solar.ingressProtection || 'IP65')
-  const [batteryIngressProtection, setBatteryIngressProtection] = React.useState(solar.batteryIngressProtection || 'IP65')
+  const [inverterIngressProtection, setInverterIngressProtection] = React.useState(solar.inverterIngressProtection || solar.ingressProtection || '')
+  const [batteryIngressProtection, setBatteryIngressProtection] = React.useState(solar.batteryIngressProtection || '')
 
   // 5. Mounting Structure, Earthing & Protection Specs
-  const [structureType, setStructureType] = React.useState(solar.structureType || 'Aluminium - L1 Z-Type Structure')
-  const [structureMaterial, setStructureMaterial] = React.useState(solar.structureMaterial || 'Hot Dip Galvanized')
-  const [breakerName, setBreakerName] = React.useState(solar.breakerName || 'Standard DC/AC Breakers')
-  const [earthing, setEarthing] = React.useState(solar.earthing || 'Both')
+  const [structureType, setStructureType] = React.useState(solar.structureType || '')
+  const [structureMaterial, setStructureMaterial] = React.useState(solar.structureMaterial || '')
+  const [breakerName, setBreakerName] = React.useState(solar.breakerName || '')
+  const [earthing, setEarthing] = React.useState(solar.earthing || '')
   const [systemInstallationDate, setSystemInstallationDate] = React.useState(
     solar.systemInstallationDate ? new Date(solar.systemInstallationDate).toISOString().split('T')[0] : ''
   )
-  const [lightningArrestor, setLightningArrestor] = React.useState(solar.lightningArrestor || 'Not Installed')
-  const [energyAnalyzer, setEnergyAnalyzer] = React.useState(solar.energyAnalyzer || 'Not Installed')
+  const [lightningArrestor, setLightningArrestor] = React.useState(solar.lightningArrestor || '')
+  const [energyAnalyzer, setEnergyAnalyzer] = React.useState(solar.energyAnalyzer || '')
 
   // Part 3: 7-Point Audit Checklist
-  const [inverterStatus, setInverterStatus] = React.useState(solar.inverterStatus || 'Good')
-  const [panelStatus, setPanelStatus] = React.useState(solar.panelStatus || 'Good')
-  const [batteryStatus, setBatteryStatus] = React.useState(solar.batteryStatus || 'Good')
-  const [structureStatus, setStructureStatus] = React.useState(solar.structureStatus || 'Good')
-  const [cableStatus, setCableStatus] = React.useState(solar.cableStatus || 'Good')
-  const [earthingStatus, setEarthingStatus] = React.useState(solar.earthingStatus || 'Good')
-  const [breakerStatus, setBreakerStatus] = React.useState(solar.breakerStatus || 'Good')
+  const [inverterStatus, setInverterStatus] = React.useState(solar.inverterStatus || '')
+  const [panelStatus, setPanelStatus] = React.useState(solar.panelStatus || '')
+  const [batteryStatus, setBatteryStatus] = React.useState(solar.batteryStatus || '')
+  const [structureStatus, setStructureStatus] = React.useState(solar.structureStatus || '')
+  const [cableStatus, setCableStatus] = React.useState(solar.cableStatus || '')
+  const [earthingStatus, setEarthingStatus] = React.useState(solar.earthingStatus || '')
+  const [breakerStatus, setBreakerStatus] = React.useState(solar.breakerStatus || '')
 
-  const [earthingAcOhms, setEarthingAcOhms] = React.useState<string>(solar.earthingAcOhms != null ? String(solar.earthingAcOhms) : '0.6')
-  const [earthingDcOhms, setEarthingDcOhms] = React.useState<string>(solar.earthingDcOhms != null ? String(solar.earthingDcOhms) : '0.8')
+  const [earthingAcOhms, setEarthingAcOhms] = React.useState<string>(solar.earthingAcOhms != null ? String(solar.earthingAcOhms) : '')
+  const [earthingDcOhms, setEarthingDcOhms] = React.useState<string>(solar.earthingDcOhms != null ? String(solar.earthingDcOhms) : '')
   const [earthingLastCheck, setEarthingLastCheck] = React.useState(
     solar.earthingLastCheck ? new Date(solar.earthingLastCheck).toISOString().split('T')[0] : ''
   )
-  const [lightningProtection, setLightningProtection] = React.useState(solar.lightningProtection !== false ? 'Installed' : 'Not Installed')
+  const [lightningProtection, setLightningProtection] = React.useState(solar.lightningProtection == null ? '' : solar.lightningProtection ? 'Installed' : 'Not Installed')
 
   // Re-sync all state whenever customer changes, merging with any local draft
   React.useEffect(() => {
@@ -383,10 +336,10 @@ export function InstallerAuditModal({
       // Section 1
       setDisco(s.disco || draft?.disco || '')
       setDiscoRefNo(s.discoRefNo || draft?.discoRefNo || '')
-      setMeterType(s.meterType || draft?.meterType || 'Green Meter')
-      setMeterPhase(s.meterPhase || draft?.meterPhase || 'Three Phase')
-      setZeroExportDevice(s.zeroExportDevice != null ? (s.zeroExportDevice ? 'Installed' : 'Not Installed') : (draft?.zeroExportDevice || 'Not Installed'))
-      setNetMetering(s.netMetering || draft?.netMetering || 'Yes')
+      setMeterType(s.meterType || draft?.meterType || '')
+      setMeterPhase(s.meterPhase || draft?.meterPhase || '')
+      setZeroExportDevice(s.zeroExportDevice != null ? (s.zeroExportDevice ? 'Installed' : 'Not Installed') : (draft?.zeroExportDevice || ''))
+      setNetMetering(s.netMetering || draft?.netMetering || '')
 
       // Section 2
       const rawInvBrand = draft?.inverterBrand !== undefined ? draft.inverterBrand : (s.inverterBrand || '')
@@ -402,16 +355,16 @@ export function InstallerAuditModal({
         setInverterBrand(rawInvBrand)
         setCustomInverterBrand(rawCustomInv || '')
       }
-      setInverterSize(s.inverterSize || draft?.inverterSize || p.systemSizeKw || '')
-      const initialInvType = s.inverterType || draft?.inverterType || 'Hybrid'
+      setInverterSize(s.inverterSize || draft?.inverterSize || '')
+      const initialInvType = s.inverterType || draft?.inverterType || ''
       setInverterType(initialInvType)
       const loadedMonitoring = draft?.monitoringTime !== undefined
         ? draft.monitoringTime
-        : (p.monitoringTime || s.monitoringTime || (initialInvType === 'OnGrid' ? 'Grid Tied' : 'Hybrid'))
+        : (p.monitoringTime || s.monitoringTime || '')
       setMonitoringTime(loadedMonitoring)
-      setInverterPhase(s.inverterPhase || draft?.inverterPhase || 'Three Phase')
-      setInverterCategory(s.inverterCategory || draft?.inverterCategory || 'Low Voltage')
-      const invCnt = Math.max(1, Number(s.noOfInverters) || Number(draft?.noOfInverters) || 1)
+      setInverterPhase(s.inverterPhase || draft?.inverterPhase || '')
+      setInverterCategory(s.inverterCategory || draft?.inverterCategory || '')
+      const invCnt = Math.max(0, Number(s.noOfInverters) || Number(draft?.noOfInverters) || 0)
       setNoOfInverters(invCnt)
       const invSers = s.inverterSerials?.length ? [...s.inverterSerials] : (draft?.inverterSerials?.length ? [...draft.inverterSerials] : [s.inverterSerial || ''])
       while (invSers.length < invCnt) invSers.push('')
@@ -425,16 +378,13 @@ export function InstallerAuditModal({
 
       setInverterImageUrls(s.inverterImages?.length ? s.inverterImages : (draft?.inverterImageUrls || []))
       
-      setPvDgController(s.pvDgController || draft?.pvDgController || 'Not Installed')
-      setPvDgControllerBrand(s.pvDgControllerBrand || draft?.pvDgControllerBrand || 'DSE')
+      setPvDgController(s.pvDgController || draft?.pvDgController || '')
+      setPvDgControllerBrand(s.pvDgControllerBrand || draft?.pvDgControllerBrand || '')
 
-      const initialDatalogger = s.datalogger || draft?.datalogger || (s.inverterUsername || s.dataloggerBrand ? 'Installed' : 'Not Installed')
+      const initialDatalogger = s.datalogger || draft?.datalogger || ''
       setDatalogger(initialDatalogger)
-      const initialDataloggerBrand = s.dataloggerBrand || draft?.dataloggerBrand || s.inverterBrand || ''
-      setDataloggerBrand(initialDataloggerBrand)
-      setMonitoringEcosystem(
-        s.monitoringEcosystem || draft?.monitoringEcosystem || getDataloggerEcosystem(initialDataloggerBrand)
-      )
+      setDataloggerBrand(s.dataloggerBrand || draft?.dataloggerBrand || '')
+      setMonitoringEcosystem(s.monitoringEcosystem || draft?.monitoringEcosystem || '')
 
       setInverterUsername(s.inverterUsername || draft?.inverterUsername || '')
       setInverterPassword(s.inverterPassword || draft?.inverterPassword || '')
@@ -448,12 +398,12 @@ export function InstallerAuditModal({
       while (pBrands.length < pBrandCount) pBrands.push('')
       setPanelBrands(pBrands)
 
-      const pTechs = draft?.panelTechnologies?.length ? [...draft.panelTechnologies] : [s.panelTechnology || draft?.panelTechnology || 'Topcon']
-      while (pTechs.length < pBrandCount) pTechs.push('Topcon')
+      const pTechs = draft?.panelTechnologies?.length ? [...draft.panelTechnologies] : [s.panelTechnology || draft?.panelTechnology || '']
+      while (pTechs.length < pBrandCount) pTechs.push('')
       setPanelTechnologies(pTechs)
 
-      const pTypes = draft?.panelTypes?.length ? [...draft.panelTypes] : [s.panelType || draft?.panelType || 'Tier-1 Monofacial']
-      while (pTypes.length < pBrandCount) pTypes.push('Tier-1 Monofacial')
+      const pTypes = draft?.panelTypes?.length ? [...draft.panelTypes] : [s.panelType || draft?.panelType || '']
+      while (pTypes.length < pBrandCount) pTypes.push('')
       setPanelTypes(pTypes)
 
       const pWatts = draft?.panelWattages?.length ? [...draft.panelWattages] : [s.panelWattage != null ? Number(s.panelWattage) : (draft?.panelWattage != null ? Number(draft.panelWattage) : 0)]
@@ -488,9 +438,9 @@ export function InstallerAuditModal({
         setBatteryBrand(rawBatBrand)
         setCustomBatteryBrand(rawCustomBat || '')
       }
-      setBatteryType(s.batteryType || draft?.batteryType || 'Lithium-ion')
-      setBatteryCategory(s.batteryCategory || draft?.batteryCategory || 'Low Voltage (LV)')
-      const batCnt = Math.max(0, Number(s.noOfBatteries) || Number(draft?.noOfBatteries) || (s.batteryBrand && s.batteryBrand !== 'None' ? 1 : 0))
+      setBatteryType(s.batteryType || draft?.batteryType || '')
+      setBatteryCategory(s.batteryCategory || draft?.batteryCategory || '')
+      const batCnt = Math.max(0, Number(s.noOfBatteries) || Number(draft?.noOfBatteries) || 0)
       setNoOfBatteries(batCnt)
       const batSers = s.batterySerials?.length ? [...s.batterySerials] : (draft?.batterySerials?.length ? [...draft.batterySerials] : [s.batterySerial || ''])
       while (batSers.length < Math.max(1, batCnt)) batSers.push('')
@@ -504,31 +454,31 @@ export function InstallerAuditModal({
 
       setBatteryImageUrls(s.batteryImages?.length ? s.batteryImages : (draft?.batteryImageUrls || []))
 
-      setInverterIngressProtection(s.inverterIngressProtection || s.ingressProtection || draft?.inverterIngressProtection || draft?.ingressProtection || 'IP65')
-      setBatteryIngressProtection(s.batteryIngressProtection || draft?.batteryIngressProtection || 'IP65')
+      setInverterIngressProtection(s.inverterIngressProtection || s.ingressProtection || draft?.inverterIngressProtection || draft?.ingressProtection || '')
+      setBatteryIngressProtection(s.batteryIngressProtection || draft?.batteryIngressProtection || '')
 
       // Section 5
-      setStructureType(s.structureType || draft?.structureType || 'Aluminium - L1 Z-Type Structure')
-      setStructureMaterial(s.structureMaterial || draft?.structureMaterial || 'Hot Dip Galvanized')
-      setBreakerName(s.breakerName || draft?.breakerName || 'Standard DC/AC Breakers')
-      setEarthing(s.earthing || draft?.earthing || 'Both')
+      setStructureType(s.structureType || draft?.structureType || '')
+      setStructureMaterial(s.structureMaterial || draft?.structureMaterial || '')
+      setBreakerName(s.breakerName || draft?.breakerName || '')
+      setEarthing(s.earthing || draft?.earthing || '')
       setSystemInstallationDate(s.systemInstallationDate ? new Date(s.systemInstallationDate).toISOString().split('T')[0] : (draft?.systemInstallationDate || ''))
-      setLightningArrestor(s.lightningArrestor || draft?.lightningArrestor || 'Not Installed')
-      setEnergyAnalyzer(s.energyAnalyzer || draft?.energyAnalyzer || 'Not Installed')
+      setLightningArrestor(s.lightningArrestor || draft?.lightningArrestor || '')
+      setEnergyAnalyzer(s.energyAnalyzer || draft?.energyAnalyzer || '')
 
       // Part 3
-      setInverterStatus(s.inverterStatus || draft?.inverterStatus || 'Good')
-      setPanelStatus(s.panelStatus || draft?.panelStatus || 'Good')
-      setBatteryStatus(s.batteryStatus || draft?.batteryStatus || 'Good')
-      setStructureStatus(s.structureStatus || draft?.structureStatus || 'Good')
-      setCableStatus(s.cableStatus || draft?.cableStatus || 'Good')
-      setEarthingStatus(s.earthingStatus || draft?.earthingStatus || 'Good')
-      setBreakerStatus(s.breakerStatus || draft?.breakerStatus || 'Good')
+      setInverterStatus(s.inverterStatus || draft?.inverterStatus || '')
+      setPanelStatus(s.panelStatus || draft?.panelStatus || '')
+      setBatteryStatus(s.batteryStatus || draft?.batteryStatus || '')
+      setStructureStatus(s.structureStatus || draft?.structureStatus || '')
+      setCableStatus(s.cableStatus || draft?.cableStatus || '')
+      setEarthingStatus(s.earthingStatus || draft?.earthingStatus || '')
+      setBreakerStatus(s.breakerStatus || draft?.breakerStatus || '')
 
-      setEarthingAcOhms(s.earthingAcOhms != null ? String(s.earthingAcOhms) : (draft?.earthingAcOhms || '0.6'))
-      setEarthingDcOhms(s.earthingDcOhms != null ? String(s.earthingDcOhms) : (draft?.earthingDcOhms || '0.8'))
+      setEarthingAcOhms(s.earthingAcOhms != null ? String(s.earthingAcOhms) : (draft?.earthingAcOhms || ''))
+      setEarthingDcOhms(s.earthingDcOhms != null ? String(s.earthingDcOhms) : (draft?.earthingDcOhms || ''))
       setEarthingLastCheck(s.earthingLastCheck ? new Date(s.earthingLastCheck).toISOString().split('T')[0] : (draft?.earthingLastCheck || ''))
-      setLightningProtection(s.lightningProtection !== false ? (draft?.lightningProtection || 'Installed') : 'Not Installed')
+      setLightningProtection(s.lightningProtection == null ? (draft?.lightningProtection || '') : (s.lightningProtection ? 'Installed' : 'Not Installed'))
     }
   }, [customer])
 
@@ -938,7 +888,7 @@ export function InstallerAuditModal({
     formData.append('inverterPhase', inverterPhase)
     formData.append('inverterCategory', inverterCategory)
     formData.append('inverterIngressProtection', inverterIngressProtection)
-    formData.append('noOfInverters', String(Math.max(1, Number(noOfInverters) || 1)))
+    formData.append('noOfInverters', String(Math.max(0, Number(noOfInverters) || 0)))
     formData.append('inverterSerials', JSON.stringify(inverterSerials.slice(0, Math.max(1, noOfInverters))))
     formData.append('inverterWarrantyEnds', JSON.stringify(inverterWarrantyEnds.slice(0, Math.max(1, noOfInverters))))
     formData.append('inverterImageUrls', JSON.stringify(inverterImageUrls.slice(0, Math.max(1, noOfInverters))))
@@ -962,8 +912,8 @@ export function InstallerAuditModal({
 
     formData.append('noOfPanelBrands', String(noOfPanelBrands))
     formData.append('panelBrand', activeBrands.join(', ') || panelBrands[0] || '')
-    formData.append('panelTechnology', activeTechs.join(', ') || panelTechnologies[0] || 'Topcon')
-    formData.append('panelType', activeTypes.join(', ') || panelTypes[0] || 'Tier-1 Monofacial')
+    formData.append('panelTechnology', activeTechs.join(', ') || panelTechnologies[0] || '')
+    formData.append('panelType', activeTypes.join(', ') || panelTypes[0] || '')
     formData.append('panelWattage', String(panelWattages[0] || 0))
     formData.append('noOfPanels', String(grandPanels))
     formData.append('totalWattage', String(grandWatts))
@@ -974,20 +924,18 @@ export function InstallerAuditModal({
 
     formData.append('monitoringTime', monitoringTime)
 
-    const effectiveBatteryBrand = isGridTied
-      ? ''
-      : (batteryBrand === 'Other' && customBatteryBrand.trim()
-          ? customBatteryBrand.trim()
-          : batteryBrand)
+    const effectiveBatteryBrand = batteryBrand === 'Other' && customBatteryBrand.trim()
+      ? customBatteryBrand.trim()
+      : batteryBrand
 
     formData.append('batteryBrand', effectiveBatteryBrand)
-    formData.append('batteryType', isGridTied ? 'None' : batteryType)
-    formData.append('batteryCategory', isGridTied ? 'N/A' : batteryCategory)
-    formData.append('batteryIngressProtection', isGridTied ? '' : (batteryIngressProtection || ''))
-    formData.append('noOfBatteries', String(isGridTied ? 0 : noOfBatteries))
-    formData.append('batterySerials', JSON.stringify(isGridTied ? [] : batterySerials.slice(0, noOfBatteries)))
-    formData.append('batteryWarrantyEnds', JSON.stringify(isGridTied ? [] : batteryWarrantyEnds.slice(0, noOfBatteries)))
-    formData.append('batteryImageUrls', JSON.stringify(isGridTied ? [] : batteryImageUrls.slice(0, noOfBatteries)))
+    formData.append('batteryType', batteryType)
+    formData.append('batteryCategory', batteryCategory)
+    formData.append('batteryIngressProtection', batteryIngressProtection || '')
+    formData.append('noOfBatteries', String(noOfBatteries))
+    formData.append('batterySerials', JSON.stringify(batterySerials.slice(0, noOfBatteries)))
+    formData.append('batteryWarrantyEnds', JSON.stringify(batteryWarrantyEnds.slice(0, noOfBatteries)))
+    formData.append('batteryImageUrls', JSON.stringify(batteryImageUrls.slice(0, noOfBatteries)))
 
     formData.append('structureType', structureType)
     formData.append('structureMaterial', structureMaterial)
@@ -1161,7 +1109,7 @@ export function InstallerAuditModal({
                     ? "bg-amber-100 text-amber-900 border border-amber-300" 
                     : "bg-sky-100 text-sky-900 border border-sky-300"
                 )}>
-                  {monitoringTime || 'Hybrid'} System {isGridTied ? '(No Battery)' : '(BESS Active)'}
+                  System Details
                 </span>
               </DialogDescription>
             </div>
@@ -1270,9 +1218,9 @@ export function InstallerAuditModal({
                   </div>
                   <div className="space-y-1 sm:col-span-1">
                     <Label className="text-xs font-semibold">Meter Type <span className="text-red-500">*</span></Label>
-                    <Select value={meterType} onValueChange={(val) => setMeterType(val || 'Green Meter')}>
+                    <Select value={meterType} onValueChange={(val) => setMeterType(val || '')}>
                       <SelectTrigger className="h-9 text-xs bg-white">
-                        <SelectValue />
+                        <SelectValue placeholder="Select meter type..." />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="Green Meter">Green Meter</SelectItem>
@@ -1282,9 +1230,9 @@ export function InstallerAuditModal({
                   </div>
                   <div className="space-y-1 sm:col-span-1">
                     <Label className="text-xs font-semibold">Meter Phase <span className="text-red-500">*</span></Label>
-                    <Select value={meterPhase} onValueChange={(val) => setMeterPhase(val || 'Three Phase')}>
+                    <Select value={meterPhase} onValueChange={(val) => setMeterPhase(val || '')}>
                       <SelectTrigger className="h-9 text-xs bg-white">
-                        <SelectValue />
+                        <SelectValue placeholder="Select phase..." />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="Three Phase">Three Phase</SelectItem>
@@ -1294,9 +1242,9 @@ export function InstallerAuditModal({
                   </div>
                   <div className="space-y-1 sm:col-span-1">
                     <Label className="text-xs font-semibold">Zero Export Device <span className="text-red-500">*</span></Label>
-                    <Select value={zeroExportDevice} onValueChange={(val) => setZeroExportDevice(val || 'Not Installed')}>
+                    <Select value={zeroExportDevice} onValueChange={(val) => setZeroExportDevice(val || '')}>
                       <SelectTrigger className="h-9 text-xs bg-white">
-                        <SelectValue />
+                        <SelectValue placeholder="Select device status..." />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="Not Installed">Not Installed</SelectItem>
@@ -1306,9 +1254,9 @@ export function InstallerAuditModal({
                   </div>
                   <div className="space-y-1 sm:col-span-1">
                     <Label className="text-xs font-semibold text-rose-700">Net Metering / Net Billing <span className="text-red-500">*</span></Label>
-                    <Select value={netMetering} onValueChange={(val) => setNetMetering(val || 'Yes')}>
+                    <Select value={netMetering} onValueChange={(val) => setNetMetering(val || '')}>
                       <SelectTrigger className="h-9 text-xs bg-white border-rose-300">
-                        <SelectValue />
+                        <SelectValue placeholder="Select status..." />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="Yes">Yes</SelectItem>
@@ -1365,9 +1313,9 @@ export function InstallerAuditModal({
                   </div>
                   <div className="space-y-1">
                     <Label className="text-xs font-semibold">Inverter Type <span className="text-red-500">*</span></Label>
-                    <Select value={inverterType} onValueChange={(val) => handleInverterTypeChange(val || 'Hybrid')}>
+                    <Select value={inverterType} onValueChange={(val) => handleInverterTypeChange(val || '')}>
                       <SelectTrigger className="h-9 text-xs bg-white">
-                        <SelectValue />
+                        <SelectValue placeholder="Select inverter type..." />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="Hybrid">Hybrid</SelectItem>
@@ -1379,9 +1327,9 @@ export function InstallerAuditModal({
                   </div>
                   <div className="space-y-1">
                     <Label className="text-xs font-semibold">Inverter Phase <span className="text-red-500">*</span></Label>
-                    <Select value={inverterPhase} onValueChange={(val) => setInverterPhase(val || 'Three Phase')}>
+                    <Select value={inverterPhase} onValueChange={(val) => setInverterPhase(val || '')}>
                       <SelectTrigger className="h-9 text-xs bg-white">
-                        <SelectValue />
+                        <SelectValue placeholder="Select phase..." />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="Three Phase">Three Phase</SelectItem>
@@ -1398,7 +1346,7 @@ export function InstallerAuditModal({
                     </Label>
                     <Select value={monitoringTime} onValueChange={handleMonitoringTimeChange}>
                       <SelectTrigger className="h-9 text-xs bg-white font-semibold">
-                        <SelectValue />
+                        <SelectValue placeholder="Select monitoring..." />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="Hybrid">Hybrid</SelectItem>
@@ -1408,9 +1356,9 @@ export function InstallerAuditModal({
                   </div>
                   <div className="space-y-1">
                     <Label className="text-xs font-semibold">Inverter Category <span className="text-red-500">*</span></Label>
-                    <Select value={inverterCategory} onValueChange={(val) => setInverterCategory(val || 'Low Voltage')}>
+                    <Select value={inverterCategory} onValueChange={(val) => setInverterCategory(val || '')}>
                       <SelectTrigger className="h-9 text-xs bg-white">
-                        <SelectValue />
+                        <SelectValue placeholder="Select category..." />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="Low Voltage">Low Voltage (LV)</SelectItem>
@@ -1421,9 +1369,9 @@ export function InstallerAuditModal({
                   </div>
                   <div className="space-y-1">
                     <Label className="text-xs font-semibold">Inverter Ingress Protection (IP) <span className="text-red-500">*</span></Label>
-                    <Select value={inverterIngressProtection} onValueChange={(val) => setInverterIngressProtection(val || 'IP65')}>
+                    <Select value={inverterIngressProtection} onValueChange={(val) => setInverterIngressProtection(val || '')}>
                       <SelectTrigger className="h-9 text-xs bg-white">
-                        <SelectValue />
+                        <SelectValue placeholder="Select IP rating..." />
                       </SelectTrigger>
                       <SelectContent>
                         {IP_LIST.map((ip) => (
@@ -1437,8 +1385,8 @@ export function InstallerAuditModal({
                     <Input
                       type="number"
                       min={1}
-                      value={noOfInverters || 1}
-                      onChange={(e) => updateNoOfInverters(Math.max(1, Number(e.target.value) || 1))}
+                      value={noOfInverters || ''}
+                      onChange={(e) => updateNoOfInverters(Number(e.target.value))}
                       className="h-9 text-xs font-mono bg-white font-bold"
                     />
                   </div>
@@ -1456,9 +1404,9 @@ export function InstallerAuditModal({
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                   <div className="space-y-1">
                     <Label className="text-xs font-semibold text-rose-700">PV DG controller <span className="text-red-500">*</span></Label>
-                    <Select value={pvDgController} onValueChange={(val) => setPvDgController(val || 'Not Installed')}>
+                    <Select value={pvDgController} onValueChange={(val) => setPvDgController(val || '')}>
                       <SelectTrigger className="h-9 text-xs bg-white border-rose-300">
-                        <SelectValue />
+                        <SelectValue placeholder="Select controller status..." />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="Not Installed">Not Installed</SelectItem>
@@ -1482,7 +1430,7 @@ export function InstallerAuditModal({
                     <Label className="text-xs font-semibold text-rose-700">Datalogger <span className="text-red-500">*</span></Label>
                     <Select value={datalogger} onValueChange={handleDataloggerStatusChange}>
                       <SelectTrigger className="h-9 text-xs bg-white border-rose-300">
-                        <SelectValue />
+                        <SelectValue placeholder="Select datalogger status..." />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="Not Installed">Not Installed</SelectItem>
@@ -1716,14 +1664,11 @@ export function InstallerAuditModal({
                     <div className="space-y-1">
                       <Label className="text-xs font-semibold">Battery Chemistry / Type {noOfBatteries > 0 && <span className="text-red-500">*</span>}</Label>
                       <Select value={batteryType} onValueChange={(val) => {
-                        const newType = val || 'Lithium-ion'
+                        const newType = val || ''
                         setBatteryType(newType)
-                        if (newType !== 'None' && noOfBatteries === 0) {
-                          updateNoOfBatteries(1)
-                        }
                       }}>
                         <SelectTrigger className="h-9 text-xs bg-white">
-                          <SelectValue />
+                          <SelectValue placeholder="Select battery type..." />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="Lithium-ion">Lithium LiFePO4</SelectItem>
@@ -1736,9 +1681,9 @@ export function InstallerAuditModal({
                     </div>
                     <div className="space-y-1">
                       <Label className="text-xs font-semibold">Battery Category {noOfBatteries > 0 && <span className="text-red-500">*</span>}</Label>
-                      <Select value={batteryCategory} onValueChange={(val) => setBatteryCategory(val || 'Low Voltage (LV)')}>
+                      <Select value={batteryCategory} onValueChange={(val) => setBatteryCategory(val || '')}>
                         <SelectTrigger className="h-9 text-xs bg-white">
-                          <SelectValue />
+                            <SelectValue placeholder="Select category..." />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="Low Voltage (LV)">Low Voltage (LV) 48V</SelectItem>
@@ -1749,9 +1694,9 @@ export function InstallerAuditModal({
                     </div>
                     <div className="space-y-1">
                       <Label className="text-xs font-semibold">Battery Ingress Protection (IP) {noOfBatteries > 0 && <span className="text-red-500">*</span>}</Label>
-                      <Select value={batteryIngressProtection} onValueChange={(val) => setBatteryIngressProtection(val || 'IP65')}>
+                      <Select value={batteryIngressProtection} onValueChange={(val) => setBatteryIngressProtection(val || '')}>
                         <SelectTrigger className="h-9 text-xs bg-white">
-                          <SelectValue />
+                            <SelectValue placeholder="Select IP rating..." />
                         </SelectTrigger>
                         <SelectContent>
                           {IP_LIST.map((ip) => (
@@ -1765,7 +1710,7 @@ export function InstallerAuditModal({
                       <Input
                         type="number"
                         min={0}
-                        value={noOfBatteries}
+                        value={noOfBatteries || ''}
                         onChange={(e) => updateNoOfBatteries(Math.max(0, Number(e.target.value) || 0))}
                         className="h-9 text-xs font-mono bg-white font-bold"
                       />
@@ -1882,15 +1827,15 @@ export function InstallerAuditModal({
                   <div className="space-y-1">
                     <Label className="text-xs font-semibold">Panel Technology {noOfPanelBrands > 1 ? '#1' : ''} <span className="text-red-500">*</span></Label>
                     <Select
-                      value={panelTechnologies[0] || 'Topcon'}
+                      value={panelTechnologies[0] || ''}
                       onValueChange={(val) => {
                         const newTechs = [...panelTechnologies]
-                        newTechs[0] = val || 'Topcon'
+                        newTechs[0] = val || ''
                         setPanelTechnologies(newTechs)
                       }}
                     >
                       <SelectTrigger className="h-9 text-xs bg-white">
-                        <SelectValue />
+                        <SelectValue placeholder="Select technology..." />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="Topcon">Topcon</SelectItem>
@@ -1905,15 +1850,15 @@ export function InstallerAuditModal({
                   <div className="space-y-1">
                     <Label className="text-xs font-semibold">Panel Type {noOfPanelBrands > 1 ? '#1' : ''} <span className="text-red-500">*</span></Label>
                     <Select
-                      value={panelTypes[0] || 'Tier-1 Monofacial'}
+                      value={panelTypes[0] || ''}
                       onValueChange={(val) => {
                         const newTypes = [...panelTypes]
-                        newTypes[0] = val || 'Tier-1 Monofacial'
+                        newTypes[0] = val || ''
                         setPanelTypes(newTypes)
                       }}
                     >
                       <SelectTrigger className="h-9 text-xs bg-white">
-                        <SelectValue />
+                        <SelectValue placeholder="Select panel type..." />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="Tier-1 Monofacial">Tier-1 Monofacial</SelectItem>
@@ -1982,15 +1927,15 @@ export function InstallerAuditModal({
                             <div className="space-y-1">
                               <Label className="text-xs font-semibold">Technology #{index + 1} <span className="text-red-500">*</span></Label>
                               <Select
-                                value={panelTechnologies[index] || 'Topcon'}
+                                value={panelTechnologies[index] || ''}
                                 onValueChange={(val) => {
                                   const newTechs = [...panelTechnologies]
-                                  newTechs[index] = val || 'Topcon'
+                                  newTechs[index] = val || ''
                                   setPanelTechnologies(newTechs)
                                 }}
                               >
                                 <SelectTrigger className="h-9 text-xs bg-white">
-                                  <SelectValue />
+                                  <SelectValue placeholder="Select technology..." />
                                 </SelectTrigger>
                                 <SelectContent>
                                   <SelectItem value="Topcon">Topcon</SelectItem>
@@ -2005,15 +1950,15 @@ export function InstallerAuditModal({
                             <div className="space-y-1">
                               <Label className="text-xs font-semibold">Panel Type #{index + 1} <span className="text-red-500">*</span></Label>
                               <Select
-                                value={panelTypes[index] || 'Tier-1 Monofacial'}
+                                value={panelTypes[index] || ''}
                                 onValueChange={(val) => {
                                   const newTypes = [...panelTypes]
-                                  newTypes[index] = val || 'Tier-1 Monofacial'
+                                  newTypes[index] = val || ''
                                   setPanelTypes(newTypes)
                                 }}
                               >
                                 <SelectTrigger className="h-9 text-xs bg-white">
-                                  <SelectValue />
+                                  <SelectValue placeholder="Select panel type..." />
                                 </SelectTrigger>
                                 <SelectContent>
                                   <SelectItem value="Tier-1 Monofacial">Tier-1 Monofacial</SelectItem>
@@ -2161,9 +2106,9 @@ export function InstallerAuditModal({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <Label className="text-xs font-semibold">Structure Type <span className="text-red-500">*</span></Label>
-                    <Select value={structureType} onValueChange={(val) => setStructureType(val || 'Aluminium - L1 Z-Type Structure')}>
+                    <Select value={structureType} onValueChange={(val) => setStructureType(val || '')}>
                       <SelectTrigger className="h-9 text-xs bg-white">
-                        <SelectValue />
+                        <SelectValue placeholder="Select structure..." />
                       </SelectTrigger>
                       <SelectContent>
                         {STRUCTURE_TYPES.map((st) => (
@@ -2174,9 +2119,9 @@ export function InstallerAuditModal({
                   </div>
                   <div className="space-y-1">
                     <Label className="text-xs font-semibold">Structure Material <span className="text-red-500">*</span></Label>
-                    <Select value={structureMaterial} onValueChange={(val) => setStructureMaterial(val || 'Hot Dip Galvanized')}>
+                    <Select value={structureMaterial} onValueChange={(val) => setStructureMaterial(val || '')}>
                       <SelectTrigger className="h-9 text-xs bg-white">
-                        <SelectValue />
+                        <SelectValue placeholder="Select material..." />
                       </SelectTrigger>
                       <SelectContent>
                         {STRUCTURE_MATERIALS.map((sm) => (
@@ -2190,9 +2135,9 @@ export function InstallerAuditModal({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <Label className="text-xs font-semibold">Earthing Protection <span className="text-red-500">*</span></Label>
-                    <Select value={earthing} onValueChange={(val) => setEarthing(val || 'Both')}>
+                    <Select value={earthing} onValueChange={(val) => setEarthing(val || '')}>
                       <SelectTrigger className="h-9 text-xs bg-white">
-                        <SelectValue />
+                        <SelectValue placeholder="Select earthing..." />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="Both">Both AC &amp; DC Earthing</SelectItem>
@@ -2215,9 +2160,9 @@ export function InstallerAuditModal({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200">
                   <div className="space-y-1">
                     <Label className="text-xs font-semibold text-rose-700">Lightening Arrestor <span className="text-red-500">*</span></Label>
-                    <Select value={lightningArrestor} onValueChange={(val) => setLightningArrestor(val || 'Not Installed')}>
+                    <Select value={lightningArrestor} onValueChange={(val) => setLightningArrestor(val || '')}>
                       <SelectTrigger className="h-9 text-xs bg-white border-rose-300">
-                        <SelectValue />
+                        <SelectValue placeholder="Select arrestor status..." />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="Not Installed">Not Installed</SelectItem>
@@ -2227,9 +2172,9 @@ export function InstallerAuditModal({
                   </div>
                   <div className="space-y-1">
                     <Label className="text-xs font-semibold text-rose-700">Energy Analyzer <span className="text-red-500">*</span></Label>
-                    <Select value={energyAnalyzer} onValueChange={(val) => setEnergyAnalyzer(val || 'Not Installed')}>
+                    <Select value={energyAnalyzer} onValueChange={(val) => setEnergyAnalyzer(val || '')}>
                       <SelectTrigger className="h-9 text-xs bg-white border-rose-300">
-                        <SelectValue />
+                        <SelectValue placeholder="Select analyzer..." />
                       </SelectTrigger>
                       <SelectContent>
                         {ENERGY_ANALYZER_BRANDS.map((ea) => (
@@ -2261,9 +2206,9 @@ export function InstallerAuditModal({
                 <div className={cn("grid grid-cols-1 sm:grid-cols-2 gap-3", isGridTied ? "md:grid-cols-3" : "md:grid-cols-4")}>
                   <div className="space-y-1">
                     <Label className="text-xs font-semibold">1. Inverter Condition <span className="text-red-500">*</span></Label>
-                    <Select value={inverterStatus} onValueChange={(val) => setInverterStatus(val || 'Good')}>
+                    <Select value={inverterStatus} onValueChange={(val) => setInverterStatus(val || '')}>
                       <SelectTrigger className="h-9 text-xs bg-white">
-                        <SelectValue />
+                        <SelectValue placeholder="Select status..." />
                       </SelectTrigger>
                       <SelectContent>
                         {AUDIT_STATUSES.map((st) => (
@@ -2274,9 +2219,9 @@ export function InstallerAuditModal({
                   </div>
                   <div className="space-y-1">
                     <Label className="text-xs font-semibold">2. PV Panels Status <span className="text-red-500">*</span></Label>
-                    <Select value={panelStatus} onValueChange={(val) => setPanelStatus(val || 'Good')}>
+                    <Select value={panelStatus} onValueChange={(val) => setPanelStatus(val || '')}>
                       <SelectTrigger className="h-9 text-xs bg-white">
-                        <SelectValue />
+                        <SelectValue placeholder="Select status..." />
                       </SelectTrigger>
                       <SelectContent>
                         {AUDIT_STATUSES.map((st) => (
@@ -2288,9 +2233,9 @@ export function InstallerAuditModal({
                   {!isGridTied && (
                     <div className="space-y-1">
                       <Label className="text-xs font-semibold">3. Battery Storage Status <span className="text-red-500">*</span></Label>
-                      <Select value={batteryStatus} onValueChange={(val) => setBatteryStatus(val || 'Good')}>
+                      <Select value={batteryStatus} onValueChange={(val) => setBatteryStatus(val || '')}>
                         <SelectTrigger className="h-9 text-xs bg-white">
-                          <SelectValue />
+                          <SelectValue placeholder="Select status..." />
                         </SelectTrigger>
                         <SelectContent>
                           {AUDIT_STATUSES.map((st) => (
@@ -2302,9 +2247,9 @@ export function InstallerAuditModal({
                   )}
                   <div className="space-y-1">
                     <Label className="text-xs font-semibold">{isGridTied ? '3.' : '4.'} Structure &amp; GI Material <span className="text-red-500">*</span></Label>
-                    <Select value={structureStatus} onValueChange={(val) => setStructureStatus(val || 'Good')}>
+                    <Select value={structureStatus} onValueChange={(val) => setStructureStatus(val || '')}>
                       <SelectTrigger className="h-9 text-xs bg-white">
-                        <SelectValue />
+                        <SelectValue placeholder="Select status..." />
                       </SelectTrigger>
                       <SelectContent>
                         {AUDIT_STATUSES.map((st) => (
@@ -2318,9 +2263,9 @@ export function InstallerAuditModal({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
                   <div className="space-y-1">
                     <Label className="text-xs font-semibold">{isGridTied ? '4.' : '5.'} Cabling &amp; Conduits <span className="text-red-500">*</span></Label>
-                    <Select value={cableStatus} onValueChange={(val) => setCableStatus(val || 'Good')}>
+                    <Select value={cableStatus} onValueChange={(val) => setCableStatus(val || '')}>
                       <SelectTrigger className="h-9 text-xs bg-white">
-                        <SelectValue />
+                        <SelectValue placeholder="Select status..." />
                       </SelectTrigger>
                       <SelectContent>
                         {AUDIT_STATUSES.map((st) => (
@@ -2331,9 +2276,9 @@ export function InstallerAuditModal({
                   </div>
                   <div className="space-y-1">
                     <Label className="text-xs font-semibold">{isGridTied ? '5.' : '6.'} Earthing &amp; Protection <span className="text-red-500">*</span></Label>
-                    <Select value={earthingStatus} onValueChange={(val) => setEarthingStatus(val || 'Good')}>
+                    <Select value={earthingStatus} onValueChange={(val) => setEarthingStatus(val || '')}>
                       <SelectTrigger className="h-9 text-xs bg-white">
-                        <SelectValue />
+                        <SelectValue placeholder="Select status..." />
                       </SelectTrigger>
                       <SelectContent>
                         {AUDIT_STATUSES.map((st) => (
@@ -2344,9 +2289,9 @@ export function InstallerAuditModal({
                   </div>
                   <div className="space-y-1">
                     <Label className="text-xs font-semibold">{isGridTied ? '6.' : '7.'} Breakers &amp; Switchgear <span className="text-red-500">*</span></Label>
-                    <Select value={breakerStatus} onValueChange={(val) => setBreakerStatus(val || 'Good')}>
+                    <Select value={breakerStatus} onValueChange={(val) => setBreakerStatus(val || '')}>
                       <SelectTrigger className="h-9 text-xs bg-white">
-                        <SelectValue />
+                        <SelectValue placeholder="Select status..." />
                       </SelectTrigger>
                       <SelectContent>
                         {AUDIT_STATUSES.map((st) => (
@@ -2394,9 +2339,9 @@ export function InstallerAuditModal({
                   </div>
                   <div className="space-y-1">
                     <Label className="text-xs font-semibold">Lightning Protection <span className="text-red-500">*</span></Label>
-                    <Select value={lightningProtection} onValueChange={(val) => setLightningProtection(val || 'Installed')}>
+                    <Select value={lightningProtection} onValueChange={(val) => setLightningProtection(val || '')}>
                       <SelectTrigger className="h-9 text-xs bg-white">
-                        <SelectValue />
+                        <SelectValue placeholder="Select protection status..." />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="Installed">Installed &amp; Tested</SelectItem>

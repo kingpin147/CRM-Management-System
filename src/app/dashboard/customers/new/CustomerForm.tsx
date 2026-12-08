@@ -19,7 +19,7 @@ import { CustomerType } from '@prisma/client'
 import { ChevronRight, ChevronLeft, CheckCircle2, Check, Sparkles, Loader2, AlertCircle, Download, FileText, Camera, UploadCloud, Image as ImageIcon, X, Users, Gift, Zap } from 'lucide-react'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { AutoSuggestInput } from '@/components/ui/auto-suggest-input'
-import { CITIES_LIST, getAreasForCity, getDefaultDiscoForCity, getSubAreasForArea } from '@/lib/pakistan-cities-areas'
+import { CITIES_LIST, getAreasForCity, getSubAreasForArea } from '@/lib/pakistan-cities-areas'
 import { formatDiscoRefNo } from '@/lib/utils'
 import { SYSTEM_SIZES, INVERTER_SIZES, INVERTER_BRANDS, PANEL_BRANDS, BATTERY_BRANDS, IP_LIST, DISCO_LIST, STRUCTURE_TYPES, STRUCTURE_MATERIALS } from '@/lib/solar-constants'
 import { calculatePackageBreakdown, getEligibleFreeMonths, calculateBillingDurationMonths, calculateNextBillingDate, isCustomCapacityTier } from '@/lib/pricing'
@@ -91,7 +91,7 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
       inverterBrand: '',
       inverterType: '',
       inverterPhase: '',
-      noOfInverters: 1,
+      noOfInverters: '',
       inverterSerial: '',
       inverterCategory: '',
       inverterSize: '',
@@ -101,19 +101,19 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
       meterPhase: '',
       panelTechnology: '',
       panelBrand: '',
-      panelWattage: 0,
-      noOfPanels: 0,
+      panelWattage: '',
+      noOfPanels: '',
       panelType: '',
       panelWarrantyExpiry: '',
       batteryCategory: '',
       batteryType: '',
       batteryBrand: '',
-      noOfBatteries: 0,
+      noOfBatteries: '',
       batteryWarrantyExpiry: '',
-      inverterIngressProtection: 'IP65',
-      batteryIngressProtection: 'IP65',
+      inverterIngressProtection: '',
+      batteryIngressProtection: '',
       earthingType: '',
-      earthingOhms: '0',
+      earthingOhms: '',
       lastCheckDate: '',
       ingressProtection: '',
       structureType: '',
@@ -167,15 +167,9 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
   useEffect(() => {
     if (isGridTied) {
       form.setValue('noOfBatteries', 0)
-      form.setValue('batteryCategory', 'Not Installed')
-      form.setValue('batteryType', 'Not Installed')
       form.setValue('batteryBrand', '')
-      form.setValue('batteryAuditStatus', 'Good')
       setBatteryWarrantyList([])
       setBatteryPhotos([])
-      if (form.getValues('inverterType') === 'Hybrid') {
-        form.setValue('inverterType', 'OnGrid')
-      }
     }
   }, [isGridTied, form])
 
@@ -194,14 +188,12 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
     grandTotal,
   } = breakdown
 
-  const noOfInvertersValue = form.watch('noOfInverters') ?? 1
-  const [inverterList, setInverterList] = useState<Array<{ brand: string; serial: string; warrantyExpiry: string }>>([
-    { brand: '', serial: '', warrantyExpiry: '' }
-  ])
+  const noOfInvertersValue = form.watch('noOfInverters') ?? 0
+  const [inverterList, setInverterList] = useState<Array<{ brand: string; serial: string; warrantyExpiry: string }>>([])
 
   // Sync inverter list with noOfInverters count
   useEffect(() => {
-    const count = Math.max(1, Number(noOfInvertersValue) || 1)
+    const count = Math.max(0, Number(noOfInvertersValue) || 0)
     setInverterList(prev => {
       if (prev.length === count) return prev
       if (prev.length < count) {
@@ -260,7 +252,7 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
 
   // Keep inverterPhotos aligned with inverter count
   useEffect(() => {
-    const count = Math.max(1, Number(noOfInvertersValue) || 1)
+    const count = Math.max(0, Number(noOfInvertersValue) || 0)
     setInverterPhotos(prev => {
       if (prev.length === count) return prev
       if (prev.length < count) {
@@ -281,15 +273,6 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
       return prev.slice(0, count)
     })
   }, [noOfBatteriesValue])
-
-  // Auto-sync DISCO based on selected City
-  const selectedCity = form.watch('city')
-  useEffect(() => {
-    const disco = getDefaultDiscoForCity(selectedCity)
-    if (disco) {
-      form.setValue('disco', disco)
-    }
-  }, [selectedCity, form])
 
   // Auto-sync formatted address string
   const houseNoVal = form.watch('houseNo')
@@ -475,10 +458,7 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
       if (isGridTied) {
         formData.set('noOfBatteries', '0')
         formData.set('batteryBrand', '')
-        formData.set('batteryType', 'None')
-        formData.set('batteryCategory', 'N/A')
         formData.set('batteryIngressProtection', '')
-        formData.set('batteryAuditStatus', 'N/A')
         formData.delete('batteryImages')
       } else {
         if (batteryImageUrls.length > 0) {
@@ -784,11 +764,7 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                           <FormControl>
                             <AutoSuggestInput
                               value={field.value || ''}
-                              onChange={(val) => {
-                                field.onChange(val)
-                                const disco = getDefaultDiscoForCity(val)
-                                if (disco) form.setValue('disco', disco)
-                              }}
+                              onChange={field.onChange}
                               options={CITIES_LIST}
                               placeholder="Type or select city..."
                               className="h-10 text-xs bg-white font-semibold"
@@ -1544,7 +1520,7 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                     <FormField control={form.control} name="inverterIngressProtection" render={({ field }) => (
                       <FormItem>
                         <FormLabel className="text-xs font-semibold">inverter Ingress Protection (IP)</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value || 'IP65'}>
+                        <Select onValueChange={field.onChange} value={field.value || ''}>
                           <FormControl>
                             <SelectTrigger className="h-10 text-xs">
                               <SelectValue placeholder="Select IP Rating..." />
@@ -1588,7 +1564,7 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                               variant="outline"
                               size="sm"
                               onClick={() => {
-                                const current = Math.max(1, (Number(field.value) || 1) - 1)
+                                const current = Math.max(1, (Number(field.value) || 0) - 1)
                                 field.onChange(current)
                               }}
                               className="h-10 w-10 text-base font-bold bg-slate-100 hover:bg-slate-200 border-slate-300 cursor-pointer"
@@ -1599,10 +1575,10 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                               type="number"
                               min={1}
                               max={20}
-                              value={field.value || 1}
+                              value={field.value ?? ''}
                               onChange={(e) => {
-                                const val = Math.max(1, Number(e.target.value) || 1)
-                                field.onChange(val)
+                                const val = e.target.value
+                                field.onChange(val === '' ? '' : Math.max(1, Number(val) || 1))
                               }}
                               className="h-10 text-xs font-bold text-center font-mono bg-white"
                             />
@@ -1611,7 +1587,7 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                               variant="outline"
                               size="sm"
                               onClick={() => {
-                                const current = Math.min(20, (Number(field.value) || 1) + 1)
+                                const current = Math.min(20, Math.max(1, (Number(field.value) || 0) + 1))
                                 field.onChange(current)
                               }}
                               className="h-10 w-10 text-base font-bold bg-slate-100 hover:bg-slate-200 border-slate-300 cursor-pointer"
@@ -1629,13 +1605,13 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                   <div className="space-y-3 p-4 bg-slate-50/70 rounded-xl border border-slate-200">
                     <div className="flex items-center justify-between">
                       <p className="text-xs font-bold text-slate-800">
-                        Inverter Unit Details ({inverterList.length || 1} {inverterList.length === 1 ? 'Unit' : 'Units'})
+                        Inverter Unit Details ({inverterList.length} {inverterList.length === 1 ? 'Unit' : 'Units'})
                       </p>
                       
                     </div>
 
                     <div className="space-y-3">
-                      {(inverterList.length > 0 ? inverterList : [{ brand: form.watch('inverterBrand') || '', serial: form.watch('inverterSerial') || '', warrantyExpiry: form.watch('inverterWarrantyExpiry') || '' }]).map((inv, idx) => (
+                      {inverterList.map((inv, idx) => (
                         <div key={idx} className="p-4 bg-white rounded-xl border border-slate-200 shadow-2xs space-y-3.5">
                           <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                             <span className="text-xs font-bold text-slate-800">Inverter #{idx + 1} Configuration &amp; Photo</span>
@@ -1927,7 +1903,7 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                     <FormField control={form.control} name="batteryIngressProtection" render={({ field }) => (
                       <FormItem>
                         <FormLabel className="text-xs font-semibold">Battery Ingress Protection (IP)</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value || 'IP65'}>
+                        <Select onValueChange={field.onChange} value={field.value || ''}>
                           <FormControl>
                             <SelectTrigger className="h-10 text-xs">
                               <SelectValue placeholder="Select IP Rating..." />

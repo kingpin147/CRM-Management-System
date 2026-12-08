@@ -119,7 +119,7 @@ model SolarSystem {
   discoRefNo             String? // DISCO Reference Number / Consumer ID
   meterType              String // Green Meter, Non Green
   meterPhase             String? // Single Phase, Three Phase
-  zeroExportDevice       Boolean
+  zeroExportDevice       Boolean?
   inverterBrand          String
   inverterType           String // Hybrid, OnGrid, Hybrid+OnGrid
   inverterPhase          String // Single, Three
@@ -151,7 +151,7 @@ model SolarSystem {
   earthingLastCheck      DateTime?
   earthingAcOhms         Decimal?
   earthingDcOhms         Decimal?
-  lightningProtection    Boolean
+  lightningProtection    Boolean?
   breakerName            String
   ingressProtection      String? // 20, 65, 67, etc. (legacy)
   structureType          String? // Elevated, Standard, etc.
@@ -176,14 +176,14 @@ model SolarSystem {
   inverterUsername       String?
   inverterPassword       String?
   inverterInvoiceUrl     String?
-  netMetering            String?   @default("Yes") // Yes, No
-  pvDgController         String?   @default("Not Installed") // Installed, Not Installed
+  netMetering            String? // Yes, No
+  pvDgController         String? // Installed, Not Installed
   pvDgControllerBrand    String? // DSE, ComAp, DEIF, SmartGen, Woodward, SICES, Datakom, Lovato, SMA, Other
-  datalogger             String?   @default("Not Installed") // Installed, Not Installed
+  datalogger             String? // Installed, Not Installed
   dataloggerBrand        String? // Huawei, GoodWe, Solis, etc.
   monitoringEcosystem    String? // FusionSolar / Smart Dongle, etc.
-  lightningArrestor      String?   @default("Not Installed") // Installed, Not Installed
-  energyAnalyzer         String?   @default("Not Installed") // Chint, Acrel, Eastron, Other, Not Installed
+  lightningArrestor      String? // Installed, Not Installed
+  energyAnalyzer         String? // Chint, Acrel, Eastron, Other, Not Installed
 }
 
 model PackagePlan {
@@ -398,17 +398,17 @@ model SystemAuditDetail {
   id                  String       @id @default(uuid())
   auditId             String       @unique
   audit               SystemAudit  @relation(fields: [auditId], references: [id], onDelete: Cascade)
-  inverterStatus      String?      @default("Good")
-  panelStatus         String?      @default("Good")
-  batteryStatus       String?      @default("Good")
-  structureStatus     String?      @default("Good")
-  cableStatus         String?      @default("Good")
-  earthingStatus      String?      @default("Good")
-  breakerStatus       String?      @default("Good")
+  inverterStatus      String?
+  panelStatus         String?
+  batteryStatus       String?
+  structureStatus     String?
+  cableStatus         String?
+  earthingStatus      String?
+  breakerStatus       String?
   earthingAcOhms      Decimal?
   earthingDcOhms      Decimal?
   earthingLastCheck   DateTime?
-  lightningProtection Boolean?     @default(false)
+  lightningProtection Boolean?
   inverterImages      String[]     @default([])
   panelImages         String[]     @default([])
   batteryImages       String[]     @default([])

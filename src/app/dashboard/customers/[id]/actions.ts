@@ -9,6 +9,7 @@ import { sendInvoiceNotifications } from '@/utils/communication'
 import { calculateNextBillingDate, calculatePackageBreakdown, isCustomCapacityTier } from '@/lib/pricing'
 import { triggerRegistrationSMS } from '@/lib/integration-helpers'
 import { canUserEditCustomerProfile, canUserEditSolarSpecs } from '@/lib/permissions'
+import { hasSolarSystemDetails } from '@/lib/solar-system-details'
 
 export async function updateCustomer(formData: FormData) {
   const customerId = formData.get('customerId') as string
@@ -310,57 +311,61 @@ export async function saveSolarSystem(formData: FormData) {
     : (currentSystem?.discoRefNo || null)
 
   const meterType = formData.has('meterType')
-    ? ((formData.get('meterType') as string)?.trim() || 'Green Meter')
-    : (currentSystem?.meterType || 'Green Meter')
+    ? ((formData.get('meterType') as string)?.trim() || '')
+    : (currentSystem?.meterType || '')
 
   const meterPhase = formData.has('meterPhase')
-    ? ((formData.get('meterPhase') as string)?.trim() || 'Three Phase')
-    : (currentSystem?.meterPhase || 'Three Phase')
+    ? ((formData.get('meterPhase') as string)?.trim() || '')
+    : (currentSystem?.meterPhase || '')
 
   const zeroExportDevice = formData.has('zeroExportDevice')
-    ? (formData.get('zeroExportDevice') === 'true' || formData.get('zeroExportDevice') === 'Installed')
-    : (currentSystem?.zeroExportDevice ?? false)
+    ? formData.get('zeroExportDevice') === 'true' || formData.get('zeroExportDevice') === 'Installed'
+      ? true
+      : formData.get('zeroExportDevice') === 'false' || formData.get('zeroExportDevice') === 'Not Installed'
+        ? false
+        : null
+    : (currentSystem?.zeroExportDevice ?? null)
 
   const netMetering = formData.has('netMetering')
-    ? ((formData.get('netMetering') as string)?.trim() || 'Yes')
-    : (currentSystem?.netMetering || 'Yes')
+    ? ((formData.get('netMetering') as string)?.trim() || null)
+    : (currentSystem?.netMetering || null)
   
   // Inverter
-  const inverterBrand = formData.has('inverterBrand') && formData.get('inverterBrand')
-    ? (formData.get('inverterBrand') as string).trim()
-    : (currentSystem?.inverterBrand || 'Huawei')
+  const inverterBrand = formData.has('inverterBrand')
+    ? ((formData.get('inverterBrand') as string)?.trim() || '')
+    : (currentSystem?.inverterBrand || '')
 
-  const inverterType = formData.has('inverterType') && formData.get('inverterType')
-    ? (formData.get('inverterType') as string).trim()
-    : (currentSystem?.inverterType || 'Hybrid')
+  const inverterType = formData.has('inverterType')
+    ? ((formData.get('inverterType') as string)?.trim() || '')
+    : (currentSystem?.inverterType || '')
 
-  const inverterPhase = formData.has('inverterPhase') && formData.get('inverterPhase')
-    ? (formData.get('inverterPhase') as string).trim()
-    : (currentSystem?.inverterPhase || 'Three Phase')
+  const inverterPhase = formData.has('inverterPhase')
+    ? ((formData.get('inverterPhase') as string)?.trim() || '')
+    : (currentSystem?.inverterPhase || '')
 
-  const inverterCategory = formData.has('inverterCategory') && formData.get('inverterCategory')
-    ? (formData.get('inverterCategory') as string).trim()
-    : (currentSystem?.inverterCategory || 'Low Voltage')
+  const inverterCategory = formData.has('inverterCategory')
+    ? ((formData.get('inverterCategory') as string)?.trim() || '')
+    : (currentSystem?.inverterCategory || '')
 
-  const inverterSize = formData.has('inverterSize') && formData.get('inverterSize')
-    ? (formData.get('inverterSize') as string).trim()
-    : (currentSystem?.inverterSize || '10 kW')
+  const inverterSize = formData.has('inverterSize')
+    ? ((formData.get('inverterSize') as string)?.trim() || '')
+    : (currentSystem?.inverterSize || '')
 
   const noOfInverters = formData.has('noOfInverters')
-    ? (Number(formData.get('noOfInverters')) || 1)
-    : (currentSystem?.noOfInverters ?? 1)
+    ? (Number(formData.get('noOfInverters')) || 0)
+    : (currentSystem?.noOfInverters ?? 0)
 
   const pvDgController = formData.has('pvDgController')
-    ? ((formData.get('pvDgController') as string)?.trim() || 'Not Installed')
-    : (currentSystem?.pvDgController || 'Not Installed')
+    ? ((formData.get('pvDgController') as string)?.trim() || null)
+    : (currentSystem?.pvDgController || null)
 
   const pvDgControllerBrand = formData.has('pvDgControllerBrand')
     ? ((formData.get('pvDgControllerBrand') as string)?.trim() || null)
     : (currentSystem?.pvDgControllerBrand || null)
 
   const datalogger = formData.has('datalogger')
-    ? ((formData.get('datalogger') as string)?.trim() || 'Not Installed')
-    : (currentSystem?.datalogger || 'Not Installed')
+    ? ((formData.get('datalogger') as string)?.trim() || null)
+    : (currentSystem?.datalogger || null)
 
   const dataloggerBrand = formData.has('dataloggerBrand')
     ? ((formData.get('dataloggerBrand') as string)?.trim() || null)
@@ -376,7 +381,7 @@ export async function saveSolarSystem(formData: FormData) {
     ? ((formData.get('inverterInvoiceUrl') as string)?.trim() || null)
     : (currentSystem?.inverterInvoiceUrl || null)
   
-  let inverterSerial = currentSystem?.inverterSerial || ('SN-INV-' + Date.now().toString().slice(-6))
+  let inverterSerial = currentSystem?.inverterSerial || ''
   let inverterWarrantyEnd = currentSystem?.inverterWarrantyEnd || undefined
   let inverterSerials: string[] = currentSystem?.inverterSerials || []
   let inverterWarrantyEnds: Date[] = currentSystem?.inverterWarrantyEnds || []
@@ -402,7 +407,7 @@ export async function saveSolarSystem(formData: FormData) {
     if (rawWarranties) {
       try {
         const parsed = JSON.parse(rawWarranties) as string[]
-        inverterWarrantyEnds = parsed.map(w => w ? new Date(w) : new Date())
+        inverterWarrantyEnds = parsed.filter(Boolean).map(w => new Date(w))
       } catch (e) {
         console.error('Failed to parse inverterWarrantyEnds', e)
       }
@@ -417,23 +422,23 @@ export async function saveSolarSystem(formData: FormData) {
   // Panel
   const panelBrand = formData.has('panelBrand') && formData.get('panelBrand')
     ? (formData.get('panelBrand') as string).trim()
-    : (currentSystem?.panelBrand || 'Longi')
+    : (currentSystem?.panelBrand || '')
 
   const panelType = formData.has('panelType') && formData.get('panelType')
     ? (formData.get('panelType') as string).trim()
-    : (currentSystem?.panelType || 'Bifacial')
+    : (currentSystem?.panelType || '')
 
   const panelTechnology = formData.has('panelTechnology') && formData.get('panelTechnology')
     ? (formData.get('panelTechnology') as string).trim()
-    : (currentSystem?.panelTechnology || 'Topcon')
+    : (currentSystem?.panelTechnology || '')
 
   const panelWattage = formData.has('panelWattage')
-    ? (Number(formData.get('panelWattage')) || 585)
-    : (currentSystem?.panelWattage ?? 585)
+    ? (Number(formData.get('panelWattage')) || 0)
+    : (currentSystem?.panelWattage ?? 0)
 
   const noOfPanels = formData.has('noOfPanels')
-    ? (Number(formData.get('noOfPanels')) || 18)
-    : (currentSystem?.noOfPanels ?? 18)
+    ? (Number(formData.get('noOfPanels')) || 0)
+    : (currentSystem?.noOfPanels ?? 0)
 
   const totalWattage = panelWattage * noOfPanels
 
@@ -443,102 +448,93 @@ export async function saveSolarSystem(formData: FormData) {
     panelWarrantyEnd = panelWarrantyRaw ? new Date(panelWarrantyRaw) : undefined
   }
   
-  // Monitoring Time & Grid-Tied Mode
+  // Monitoring Time
   const monitoringTime = formData.has('monitoringTime')
     ? ((formData.get('monitoringTime') as string) || '').trim()
     : ''
-  const isGridTied = monitoringTime
-    ? (monitoringTime.toLowerCase() === 'grid tied' || monitoringTime === '24 hours' || inverterType === 'OnGrid')
-    : (inverterType === 'OnGrid')
 
   // Battery
-  const batteryBrand = isGridTied
-    ? ''
-    : (formData.has('batteryBrand')
-        ? ((formData.get('batteryBrand') as string) || '')
-        : (currentSystem?.batteryBrand || ''))
+  const batteryBrand = formData.has('batteryBrand')
+    ? ((formData.get('batteryBrand') as string) || '')
+    : (currentSystem?.batteryBrand || '')
 
-  const batteryType = isGridTied
-    ? 'None'
-    : (formData.has('batteryType')
-        ? ((formData.get('batteryType') as string) || 'Lithium')
-        : (currentSystem?.batteryType || 'Lithium'))
+  const batteryType = formData.has('batteryType')
+    ? ((formData.get('batteryType') as string) || '')
+    : (currentSystem?.batteryType || '')
 
-  const batteryCategory = isGridTied
-    ? 'N/A'
-    : (formData.has('batteryCategory')
-        ? ((formData.get('batteryCategory') as string) || 'Low Voltage')
-        : (currentSystem?.batteryCategory || 'Low Voltage'))
+  const batteryCategory = formData.has('batteryCategory')
+    ? ((formData.get('batteryCategory') as string) || '')
+    : (currentSystem?.batteryCategory || '')
 
-  const noOfBatteries = isGridTied
-    ? 0
-    : (formData.has('noOfBatteries')
-        ? (Number(formData.get('noOfBatteries')) || 0)
-        : (currentSystem?.noOfBatteries ?? 0))
+  const noOfBatteries = formData.has('noOfBatteries')
+    ? (Number(formData.get('noOfBatteries')) || 0)
+    : (currentSystem?.noOfBatteries ?? 0)
   
-  let batterySerial = isGridTied ? '' : (currentSystem?.batterySerial || '')
-  let batteryWarrantyEnd = (!isGridTied && currentSystem?.batteryWarrantyEnd) ? currentSystem.batteryWarrantyEnd : undefined
-  let batterySerials: string[] = isGridTied ? [] : (currentSystem?.batterySerials || [])
-  let batteryWarrantyEnds: Date[] = isGridTied ? [] : (currentSystem?.batteryWarrantyEnds || [])
+  let batterySerial = currentSystem?.batterySerial || ''
+  let batteryWarrantyEnd = currentSystem?.batteryWarrantyEnd || undefined
+  let batterySerials: string[] = currentSystem?.batterySerials || []
+  let batteryWarrantyEnds: Date[] = currentSystem?.batteryWarrantyEnds || []
   
-  if (!isGridTied) {
-    if (formData.has('batterySerials') || formData.has('batterySerial')) {
-      const rawSerials = formData.get('batterySerials') as string
-      if (rawSerials) {
-        try {
-          batterySerials = JSON.parse(rawSerials)
-        } catch (e) {
-          console.error('Failed to parse batterySerials', e)
-        }
-      } else if (formData.get('batterySerial')) {
-        batterySerial = (formData.get('batterySerial') as string).trim()
+  if (formData.has('batterySerials') || formData.has('batterySerial')) {
+    const rawSerials = formData.get('batterySerials') as string
+    if (rawSerials) {
+      try {
+        batterySerials = JSON.parse(rawSerials)
+      } catch (e) {
+        console.error('Failed to parse batterySerials', e)
       }
-      if (batterySerials.length > 0) batterySerial = batterySerials[0]
+    } else if (formData.get('batterySerial')) {
+      batterySerial = (formData.get('batterySerial') as string).trim()
     }
+    if (batterySerials.length > 0) batterySerial = batterySerials[0]
+  }
 
-    if (formData.has('batteryWarrantyEnds') || formData.get('batteryWarrantyEnd')) {
-      const rawWarranties = formData.get('batteryWarrantyEnds') as string
-      if (rawWarranties) {
-        try {
-          const parsed = JSON.parse(rawWarranties) as string[]
-          batteryWarrantyEnds = parsed.map(w => w ? new Date(w) : new Date())
-        } catch (e) {
-          console.error('Failed to parse batteryWarrantyEnds', e)
-        }
-      } else if (formData.get('batteryWarrantyEnd')) {
-        batteryWarrantyEnd = new Date(formData.get('batteryWarrantyEnd') as string)
+  if (formData.has('batteryWarrantyEnds') || formData.get('batteryWarrantyEnd')) {
+    const rawWarranties = formData.get('batteryWarrantyEnds') as string
+    if (rawWarranties) {
+      try {
+        const parsed = JSON.parse(rawWarranties) as string[]
+        batteryWarrantyEnds = parsed.map(w => w ? new Date(w) : new Date())
+      } catch (e) {
+        console.error('Failed to parse batteryWarrantyEnds', e)
       }
-      if (batteryWarrantyEnds.length > 0) batteryWarrantyEnd = batteryWarrantyEnds[0]
+    } else if (formData.get('batteryWarrantyEnd')) {
+      batteryWarrantyEnd = new Date(formData.get('batteryWarrantyEnd') as string)
     }
+    if (batteryWarrantyEnds.length > 0) batteryWarrantyEnd = batteryWarrantyEnds[0]
   }
 
   // Earthing & Specs (CRITICAL: preserve existing values if not submitted in formData)
   const earthing = (formData.has('earthing') && formData.get('earthing'))
     ? (formData.get('earthing') as string).trim()
-    : (currentSystem?.earthing || 'AC & DC Grounding')
+    : (currentSystem?.earthing || '')
 
   const earthingAcOhms = (formData.has('earthingAcOhms') && formData.get('earthingAcOhms') !== '' && formData.get('earthingAcOhms') !== null)
     ? Number(formData.get('earthingAcOhms'))
-    : (currentSystem?.earthingAcOhms != null ? Number(currentSystem.earthingAcOhms) : 1.2)
+    : (currentSystem?.earthingAcOhms != null ? Number(currentSystem.earthingAcOhms) : null)
 
   const earthingDcOhms = (formData.has('earthingDcOhms') && formData.get('earthingDcOhms') !== '' && formData.get('earthingDcOhms') !== null)
     ? Number(formData.get('earthingDcOhms'))
-    : (currentSystem?.earthingDcOhms != null ? Number(currentSystem.earthingDcOhms) : 0.8)
+    : (currentSystem?.earthingDcOhms != null ? Number(currentSystem.earthingDcOhms) : null)
 
   const lightningProtection = formData.has('lightningProtection')
-    ? (formData.get('lightningProtection') === 'true' || formData.get('lightningProtection') === 'Installed')
-    : (currentSystem?.lightningProtection ?? true)
+    ? formData.get('lightningProtection') === 'true' || formData.get('lightningProtection') === 'Installed'
+      ? true
+      : formData.get('lightningProtection') === 'false' || formData.get('lightningProtection') === 'Not Installed'
+        ? false
+        : null
+    : (currentSystem?.lightningProtection ?? null)
 
   const lightningArrestor = formData.has('lightningArrestor')
-    ? ((formData.get('lightningArrestor') as string) || 'Not Installed')
-    : (currentSystem?.lightningArrestor || 'Not Installed')
+    ? ((formData.get('lightningArrestor') as string) || null)
+    : (currentSystem?.lightningArrestor || null)
 
   const energyAnalyzer = formData.has('energyAnalyzer')
-    ? ((formData.get('energyAnalyzer') as string) || 'Not Installed')
-    : (currentSystem?.energyAnalyzer || 'Not Installed')
+    ? ((formData.get('energyAnalyzer') as string) || null)
+    : (currentSystem?.energyAnalyzer || null)
 
   const inputBreakerName = formData.has('breakerName') ? (formData.get('breakerName') as string)?.trim() : undefined
-  const breakerName = inputBreakerName || currentSystem?.breakerName || 'Schneider 32A MCB'
+  const breakerName = inputBreakerName ?? currentSystem?.breakerName ?? ''
 
   const structureType = (formData.has('structureType') && formData.get('structureType'))
     ? (formData.get('structureType') as string).trim()
@@ -603,15 +599,14 @@ export async function saveSolarSystem(formData: FormData) {
       ? (inverterImages.length > 0 ? inverterImages : (currentSystem?.inverterImages || []))
       : (currentSystem?.inverterImages || [])
 
-    const finalBatteryImages = isGridTied
-      ? []
-      : (batteryImages !== undefined
-          ? (batteryImages.length > 0 ? batteryImages : (currentSystem?.batteryImages || []))
-          : (currentSystem?.batteryImages || []))
+    const finalBatteryImages = batteryImages !== undefined
+      ? (batteryImages.length > 0 ? batteryImages : (currentSystem?.batteryImages || []))
+      : (currentSystem?.batteryImages || [])
 
     const finalPanelImages = panelImages !== undefined
       ? (panelImages.length > 0 ? panelImages : (currentSystem?.panelImages || []))
       : (currentSystem?.panelImages || [])
+    const hasSystemDetails = hasSolarSystemDetails(formData)
 
     // Track comprehensive changes for equipment & specs history audit with old and new values
     const changes: string[] = []
@@ -652,7 +647,11 @@ export async function saveSolarSystem(formData: FormData) {
       addSolarDiff('DISCO Ref No', currentSystem.discoRefNo, discoRefNo)
       addSolarDiff('Meter Type', currentSystem.meterType, meterType)
       addSolarDiff('Meter Phase', currentSystem.meterPhase, meterPhase)
-      addSolarDiff('Zero Export Device', currentSystem.zeroExportDevice ? 'Installed' : 'Not Installed', zeroExportDevice ? 'Installed' : 'Not Installed')
+      addSolarDiff(
+        'Zero Export Device',
+        currentSystem.zeroExportDevice == null ? '' : currentSystem.zeroExportDevice ? 'Installed' : 'Not Installed',
+        zeroExportDevice == null ? '' : zeroExportDevice ? 'Installed' : 'Not Installed'
+      )
       addSolarDiff('Net Metering', currentSystem.netMetering, netMetering)
       addSolarDiff('Lightning Arrestor', currentSystem.lightningArrestor, lightningArrestor)
       addSolarDiff('Energy Analyzer', currentSystem.energyAnalyzer, energyAnalyzer)
@@ -705,11 +704,12 @@ export async function saveSolarSystem(formData: FormData) {
       addSolarDiff('Structure Type', currentSystem.structureType, structureType)
       addSolarDiff('Installer Name', currentSystem.installerName, installerName)
       addSolarDiff('Installer Company', currentSystem.installerCompany, installerCompany)
-    } else {
+    } else if (hasSystemDetails) {
       changes.push(`Initial System Specs configured: Inverter ${inverterBrand} ${inverterSize || ''} (${inverterSerial}), Battery ${batteryBrand} (${batterySerial}), Panels ${panelBrand} ${panelWattage}W x${noOfPanels} (${totalWattage}W)`)
     }
 
-    await prisma.solarSystem.upsert({
+    if (hasSystemDetails) {
+      await prisma.solarSystem.upsert({
       where: { customerId },
       update: {
         disco,
@@ -820,7 +820,8 @@ export async function saveSolarSystem(formData: FormData) {
         panelImages: finalPanelImages,
         batteryImages: finalBatteryImages,
       }
-    })
+      })
+    }
 
     if (currentCustomer && changes.length > 0) {
       const supabase = await createClient()
@@ -1231,28 +1232,28 @@ export async function uploadEquipmentPhotos(formData: FormData) {
       },
       create: {
         customerId,
-        inverterBrand: 'General',
-        inverterType: 'Hybrid',
-        inverterPhase: 'Three Phase',
-        inverterCategory: 'Low Voltage',
-        noOfInverters: 1,
-        inverterSerial: 'SN-INV-' + Date.now().toString().slice(-6),
-        panelBrand: 'General',
-        panelType: 'Monofacial',
-        panelTechnology: 'TOPCON',
-        panelWattage: 585,
-        noOfPanels: 10,
-        totalWattage: 5850,
-        batteryBrand: 'General',
-        batteryType: 'Lithium',
-        batteryCategory: 'Low Voltage',
-        noOfBatteries: 1,
-        batterySerial: 'SN-BAT-' + Date.now().toString().slice(-6),
-        earthing: 'AC',
-        lightningProtection: false,
-        breakerName: 'MCB',
-        meterType: 'Green Meter',
-        zeroExportDevice: false,
+        inverterBrand: '',
+        inverterType: '',
+        inverterPhase: '',
+        inverterCategory: '',
+        noOfInverters: 0,
+        inverterSerial: '',
+        panelBrand: '',
+        panelType: '',
+        panelTechnology: '',
+        panelWattage: 0,
+        noOfPanels: 0,
+        totalWattage: 0,
+        batteryBrand: '',
+        batteryType: '',
+        batteryCategory: '',
+        noOfBatteries: 0,
+        batterySerial: '',
+        earthing: '',
+        lightningProtection: null,
+        breakerName: '',
+        meterType: '',
+        zeroExportDevice: null,
         inverterImages: newInverterImages || [],
         batteryImages: newBatteryImages || [],
       }

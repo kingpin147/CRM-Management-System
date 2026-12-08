@@ -29,7 +29,6 @@ import {
   ENERGY_ANALYZER_BRANDS,
   DATALOGGER_BRANDS,
   DATALOGGER_ECOSYSTEM_MAP,
-  getDataloggerEcosystem,
 } from '@/lib/solar-constants'
 import { CITIES_LIST, getAreasForCity, getSubAreasForArea } from '@/lib/pakistan-cities-areas'
 import { cn } from '@/lib/utils'
@@ -96,20 +95,20 @@ export function EditCrfModal({
   // Solar System Specifications
   const [disco, setDisco] = React.useState('')
   const [discoRefNo, setDiscoRefNo] = React.useState('')
-  const [meterType, setMeterType] = React.useState('Green Meter')
-  const [meterPhase, setMeterPhase] = React.useState('Three Phase')
-  const [netMetering, setNetMetering] = React.useState('Yes')
-  const [zeroExportDevice, setZeroExportDevice] = React.useState('No')
-  const [pvDgController, setPvDgController] = React.useState('Not Installed')
+  const [meterType, setMeterType] = React.useState('')
+  const [meterPhase, setMeterPhase] = React.useState('')
+  const [netMetering, setNetMetering] = React.useState('')
+  const [zeroExportDevice, setZeroExportDevice] = React.useState('')
+  const [pvDgController, setPvDgController] = React.useState('')
   const [pvDgControllerBrand, setPvDgControllerBrand] = React.useState('')
 
   const [inverterBrand, setInverterBrand] = React.useState('')
   const [customInverterBrand, setCustomInverterBrand] = React.useState('')
   const [inverterSize, setInverterSize] = React.useState('')
-  const [inverterType, setInverterType] = React.useState('Hybrid')
-  const [inverterPhase, setInverterPhase] = React.useState('Three Phase')
-  const [inverterCategory, setInverterCategory] = React.useState('Low Voltage')
-  const [noOfInverters, setNoOfInverters] = React.useState('1')
+  const [inverterType, setInverterType] = React.useState('')
+  const [inverterPhase, setInverterPhase] = React.useState('')
+  const [inverterCategory, setInverterCategory] = React.useState('')
+  const [noOfInverters, setNoOfInverters] = React.useState('')
   const [inverterSerial, setInverterSerial] = React.useState('')
   const [inverterWarrantyEnd, setInverterWarrantyEnd] = React.useState('')
   const [inverterUsername, setInverterUsername] = React.useState('')
@@ -117,63 +116,53 @@ export function EditCrfModal({
   const [inverterInvoiceUrl, setInverterInvoiceUrl] = React.useState('')
 
   // Datalogger Specifications
-  const [datalogger, setDatalogger] = React.useState('Not Installed')
+  const [datalogger, setDatalogger] = React.useState('')
   const [dataloggerBrand, setDataloggerBrand] = React.useState('')
   const [monitoringEcosystem, setMonitoringEcosystem] = React.useState('')
 
   const handleDataloggerBrandChange = (brand: string) => {
     setDataloggerBrand(brand)
-    const matched = getDataloggerEcosystem(brand)
-    if (matched) {
-      setMonitoringEcosystem(matched)
-    }
   }
 
   const handleInverterBrandChange = (brand: string) => {
     setInverterBrand(brand)
-    if (!dataloggerBrand || dataloggerBrand === inverterBrand) {
-      const matched = getDataloggerEcosystem(brand)
-      if (matched) {
-        setMonitoringEcosystem(matched)
-      }
-    }
   }
 
   const [panelBrand, setPanelBrand] = React.useState('')
-  const [panelType, setPanelType] = React.useState('Tier-1 Monofacial')
-  const [panelTechnology, setPanelTechnology] = React.useState('Topcon')
-  const [panelWattage, setPanelWattage] = React.useState('550')
+  const [panelType, setPanelType] = React.useState('')
+  const [panelTechnology, setPanelTechnology] = React.useState('')
+  const [panelWattage, setPanelWattage] = React.useState('')
   const [panelQuantity, setPanelQuantity] = React.useState('')
   const [panelWarrantyEnd, setPanelWarrantyEnd] = React.useState('')
 
   const [batteryBrand, setBatteryBrand] = React.useState('')
   const [customBatteryBrand, setCustomBatteryBrand] = React.useState('')
-  const [batteryType, setBatteryType] = React.useState('Lithium-ion')
-  const [batteryCategory, setBatteryCategory] = React.useState('Low Voltage (LV)')
-  const [batteryQty, setBatteryQty] = React.useState('0')
+  const [batteryType, setBatteryType] = React.useState('')
+  const [batteryCategory, setBatteryCategory] = React.useState('')
+  const [batteryQty, setBatteryQty] = React.useState('')
   const [batterySerial, setBatterySerial] = React.useState('')
   const [batteryWarrantyEnd, setBatteryWarrantyEnd] = React.useState('')
 
-  const [structureType, setStructureType] = React.useState('Elevated GI Structure')
-  const [structureMaterial, setStructureMaterial] = React.useState('Hot Dip Galvanized (HDG)')
-  const [inverterIngressProtection, setInverterIngressProtection] = React.useState('IP65')
-  const [batteryIngressProtection, setBatteryIngressProtection] = React.useState('IP65')
-  const [ingressProtection, setIngressProtection] = React.useState('IP65')
-  const [breakerName, setBreakerName] = React.useState('Schneider / ABB')
-  const [earthingType, setEarthingType] = React.useState('Both')
-  const [lightningProtection, setLightningProtection] = React.useState('No')
-  const [lightningArrestor, setLightningArrestor] = React.useState('Not Installed')
-  const [energyAnalyzer, setEnergyAnalyzer] = React.useState('Not Installed')
+  const [structureType, setStructureType] = React.useState('')
+  const [structureMaterial, setStructureMaterial] = React.useState('')
+  const [inverterIngressProtection, setInverterIngressProtection] = React.useState('')
+  const [batteryIngressProtection, setBatteryIngressProtection] = React.useState('')
+  const [ingressProtection, setIngressProtection] = React.useState('')
+  const [breakerName, setBreakerName] = React.useState('')
+  const [earthingType, setEarthingType] = React.useState('')
+  const [lightningProtection, setLightningProtection] = React.useState('')
+  const [lightningArrestor, setLightningArrestor] = React.useState('')
+  const [energyAnalyzer, setEnergyAnalyzer] = React.useState('')
   const [systemInstallationDate, setSystemInstallationDate] = React.useState('')
 
   // 7-Point Audit Checklist & Safety
-  const [inverterStatus, setInverterStatus] = React.useState('Good')
-  const [panelStatus, setPanelStatus] = React.useState('Good')
-  const [batteryStatus, setBatteryStatus] = React.useState('Good')
-  const [structureStatus, setStructureStatus] = React.useState('Good')
-  const [cableStatus, setCableStatus] = React.useState('Good')
-  const [earthingStatus, setEarthingStatus] = React.useState('Good')
-  const [breakerStatus, setBreakerStatus] = React.useState('Good')
+  const [inverterStatus, setInverterStatus] = React.useState('')
+  const [panelStatus, setPanelStatus] = React.useState('')
+  const [batteryStatus, setBatteryStatus] = React.useState('')
+  const [structureStatus, setStructureStatus] = React.useState('')
+  const [cableStatus, setCableStatus] = React.useState('')
+  const [earthingStatus, setEarthingStatus] = React.useState('')
+  const [breakerStatus, setBreakerStatus] = React.useState('')
 
   const [earthingAcOhms, setEarthingAcOhms] = React.useState('')
   const [earthingDcOhms, setEarthingDcOhms] = React.useState('')
@@ -239,19 +228,19 @@ export function EditCrfModal({
         const s = customer.solarSystem
         setDisco(s.disco || '')
         setDiscoRefNo(s.discoRefNo || '')
-        setMeterType(s.meterType || 'Green Meter')
-        setMeterPhase(s.meterPhase || 'Three Phase')
-        setNetMetering(s.netMetering || 'Yes')
-        setZeroExportDevice(s.zeroExportDevice ? 'Yes' : 'No')
-        setPvDgController(s.pvDgController || 'Not Installed')
+        setMeterType(s.meterType || '')
+        setMeterPhase(s.meterPhase || '')
+        setNetMetering(s.netMetering || '')
+        setZeroExportDevice(s.zeroExportDevice == null ? '' : s.zeroExportDevice ? 'Yes' : 'No')
+        setPvDgController(s.pvDgController || '')
         setPvDgControllerBrand(s.pvDgControllerBrand || '')
 
         setInverterBrand(s.inverterBrand || '')
         setInverterSize(s.inverterSize || '')
-        setInverterType(s.inverterType || 'Hybrid')
-        setInverterPhase(s.inverterPhase || 'Three Phase')
-        setInverterCategory(s.inverterCategory || 'Low Voltage')
-        setNoOfInverters(s.noOfInverters != null ? String(s.noOfInverters) : '1')
+        setInverterType(s.inverterType || '')
+        setInverterPhase(s.inverterPhase || '')
+        setInverterCategory(s.inverterCategory || '')
+        setNoOfInverters(s.noOfInverters != null && s.noOfInverters > 0 ? String(s.noOfInverters) : '')
         setInverterSerial(s.inverterSerials?.[0] || s.inverterSerial || '')
         setInverterUsername(s.inverterUsername || '')
         setInverterPassword(s.inverterPassword || '')
@@ -263,9 +252,9 @@ export function EditCrfModal({
         setCustomInverterBrand(isCustomInv ? s.inverterBrand : '')
 
         // Datalogger
-        setDatalogger(s.datalogger || (s.inverterUsername || s.inverterPassword ? 'Installed' : 'Not Installed'))
-        setDataloggerBrand(s.dataloggerBrand || s.inverterBrand || '')
-        setMonitoringEcosystem(s.monitoringEcosystem || getDataloggerEcosystem(s.dataloggerBrand || s.inverterBrand || '') || '')
+        setDatalogger(s.datalogger || '')
+        setDataloggerBrand(s.dataloggerBrand || '')
+        setMonitoringEcosystem(s.monitoringEcosystem || '')
 
         if (s.inverterWarrantyEnds?.[0]) {
           setInverterWarrantyEnd(new Date(s.inverterWarrantyEnds[0]).toISOString().split('T')[0])
@@ -276,20 +265,20 @@ export function EditCrfModal({
         }
 
         setPanelBrand(s.panelBrand || '')
-        setPanelType(s.panelType || 'Tier-1 Monofacial')
-        setPanelTechnology(s.panelTechnology || 'Topcon')
-        setPanelWattage(s.panelWattage != null ? String(s.panelWattage) : '550')
+        setPanelType(s.panelType || '')
+        setPanelTechnology(s.panelTechnology || '')
+        setPanelWattage(s.panelWattage != null && s.panelWattage > 0 ? String(s.panelWattage) : '')
         const pQty = s.noOfPanels !== undefined ? s.noOfPanels : s.panelQuantity
-        setPanelQuantity(pQty !== undefined && pQty !== null ? String(pQty) : '')
+        setPanelQuantity(pQty !== undefined && pQty !== null && pQty > 0 ? String(pQty) : '')
         setPanelWarrantyEnd(s.panelWarrantyEnd ? new Date(s.panelWarrantyEnd).toISOString().split('T')[0] : '')
 
         const isCustomBat = Boolean(s.batteryBrand && !BATTERY_BRANDS.includes(s.batteryBrand))
         setBatteryBrand(isCustomBat ? 'Other' : (s.batteryBrand || ''))
         setCustomBatteryBrand(isCustomBat ? s.batteryBrand : '')
-        setBatteryType(s.batteryType || 'Lithium-ion')
-        setBatteryCategory(s.batteryCategory || 'Low Voltage (LV)')
+        setBatteryType(s.batteryType || '')
+        setBatteryCategory(s.batteryCategory || '')
         const bQty = s.noOfBatteries !== undefined ? s.noOfBatteries : s.batteryQty
-        setBatteryQty(bQty !== undefined && bQty !== null ? String(bQty) : '0')
+        setBatteryQty(bQty !== undefined && bQty !== null && bQty > 0 ? String(bQty) : '')
         setBatterySerial(s.batterySerials?.[0] || s.batterySerial || '')
         if (s.batteryWarrantyEnds?.[0]) {
           setBatteryWarrantyEnd(new Date(s.batteryWarrantyEnds[0]).toISOString().split('T')[0])
@@ -299,31 +288,31 @@ export function EditCrfModal({
           setBatteryWarrantyEnd('')
         }
 
-        setStructureType(s.structureType || 'Elevated GI Structure')
-        setStructureMaterial(s.structureMaterial || 'Hot Dip Galvanized (HDG)')
-        setInverterIngressProtection((s as any).inverterIngressProtection || s.ingressProtection || 'IP65')
-        setBatteryIngressProtection((s as any).batteryIngressProtection || 'IP65')
-        setIngressProtection((s as any).inverterIngressProtection || s.ingressProtection || 'IP65')
-        setBreakerName(s.breakerName || 'Schneider / ABB')
-        setEarthingType(s.earthing || 'Both')
-        setLightningProtection(s.lightningProtection ? 'Yes' : 'No')
-        setLightningArrestor(s.lightningArrestor || (s.lightningProtection === true || s.lightningProtection === 'Yes' ? 'Installed' : 'Not Installed'))
-        setEnergyAnalyzer(s.energyAnalyzer || 'Not Installed')
+        setStructureType(s.structureType || '')
+        setStructureMaterial(s.structureMaterial || '')
+        setInverterIngressProtection((s as any).inverterIngressProtection || s.ingressProtection || '')
+        setBatteryIngressProtection((s as any).batteryIngressProtection || '')
+        setIngressProtection((s as any).inverterIngressProtection || s.ingressProtection || '')
+        setBreakerName(s.breakerName || '')
+        setEarthingType(s.earthing || '')
+        setLightningProtection(s.lightningProtection == null ? '' : s.lightningProtection ? 'Yes' : 'No')
+        setLightningArrestor(s.lightningArrestor || (s.lightningProtection === true || s.lightningProtection === 'Yes' ? 'Installed' : ''))
+        setEnergyAnalyzer(s.energyAnalyzer || '')
         setSystemInstallationDate(s.systemInstallationDate ? new Date(s.systemInstallationDate).toISOString().split('T')[0] : '')
 
-        setInverterStatus(s.inverterStatus || 'Good')
-        setPanelStatus(s.panelStatus || 'Good')
-        setBatteryStatus(s.batteryStatus || 'Good')
-        setStructureStatus(s.structureStatus || 'Good')
-        setCableStatus(s.cableStatus || 'Good')
-        setEarthingStatus(s.earthingStatus || 'Good')
-        setBreakerStatus(s.breakerStatus || 'Good')
+        setInverterStatus(s.inverterStatus || '')
+        setPanelStatus(s.panelStatus || '')
+        setBatteryStatus(s.batteryStatus || '')
+        setStructureStatus(s.structureStatus || '')
+        setCableStatus(s.cableStatus || '')
+        setEarthingStatus(s.earthingStatus || '')
+        setBreakerStatus(s.breakerStatus || '')
 
         setEarthingAcOhms(s.earthingAcOhms !== undefined && s.earthingAcOhms !== null ? String(s.earthingAcOhms) : '')
         setEarthingDcOhms(s.earthingDcOhms !== undefined && s.earthingDcOhms !== null ? String(s.earthingDcOhms) : '')
         setEarthingLastCheck(s.earthingLastCheck ? new Date(s.earthingLastCheck).toISOString().split('T')[0] : '')
         setInstallerName(s.installerName || '')
-        setInstallerCompany(s.installerCompany || 'EnergyGurus Technical Operations')
+        setInstallerCompany(s.installerCompany || '')
 
         setInverterImageUrl(s.inverterImages?.[0] || s.inverterPhoto || '')
         setPanelImageUrl(s.panelImages?.[0] || s.panelPhoto || '')
@@ -1020,8 +1009,8 @@ export function EditCrfModal({
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-slate-700">Meter Type</Label>
-                  <Select value={meterType} onValueChange={(v) => setMeterType(v || 'Green Meter')}>
-                    <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                  <Select value={meterType} onValueChange={(v) => setMeterType(v || '')}>
+                    <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select meter type..." /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="Green Meter" className="text-xs">Green Meter</SelectItem>
                       <SelectItem value="Non Green" className="text-xs">Standard (Non Green)</SelectItem>
@@ -1030,8 +1019,8 @@ export function EditCrfModal({
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-slate-700">Meter Phase</Label>
-                  <Select value={meterPhase} onValueChange={(v) => setMeterPhase(v || 'Three Phase')}>
-                    <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                  <Select value={meterPhase} onValueChange={(v) => setMeterPhase(v || '')}>
+                    <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select phase..." /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="Three Phase" className="text-xs">Three Phase</SelectItem>
                       <SelectItem value="Single Phase" className="text-xs">Single Phase</SelectItem>
@@ -1040,8 +1029,8 @@ export function EditCrfModal({
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-slate-700">Net Metering / Billing *</Label>
-                  <Select value={netMetering} onValueChange={(v) => setNetMetering(v || 'Yes')}>
-                    <SelectTrigger className="h-9 text-xs font-semibold"><SelectValue /></SelectTrigger>
+                  <Select value={netMetering} onValueChange={(v) => setNetMetering(v || '')}>
+                    <SelectTrigger className="h-9 text-xs font-semibold"><SelectValue placeholder="Select status..." /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="Yes" className="text-xs font-semibold text-emerald-700">Yes (Active / Enabled)</SelectItem>
                       <SelectItem value="No" className="text-xs text-slate-600">No (Disabled / N/A)</SelectItem>
@@ -1050,8 +1039,8 @@ export function EditCrfModal({
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-slate-700">Zero Export Device *</Label>
-                  <Select value={zeroExportDevice} onValueChange={(v) => setZeroExportDevice(v || 'No')}>
-                    <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                  <Select value={zeroExportDevice} onValueChange={(v) => setZeroExportDevice(v || '')}>
+                    <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select device status..." /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="Yes" className="text-xs font-semibold text-emerald-700">Installed</SelectItem>
                       <SelectItem value="No" className="text-xs">Not Installed</SelectItem>
@@ -1105,8 +1094,8 @@ export function EditCrfModal({
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-slate-700">Inverter Type</Label>
-                  <Select value={inverterType} onValueChange={(v) => setInverterType(v || 'Hybrid')}>
-                    <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                  <Select value={inverterType} onValueChange={(v) => setInverterType(v || '')}>
+                    <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select inverter type..." /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="Hybrid" className="text-xs">Hybrid</SelectItem>
                       <SelectItem value="OnGrid" className="text-xs">On-Grid</SelectItem>
@@ -1116,8 +1105,8 @@ export function EditCrfModal({
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-slate-700">Inverter Phase *</Label>
-                  <Select value={inverterPhase} onValueChange={(v) => setInverterPhase(v || 'Three Phase')}>
-                    <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                  <Select value={inverterPhase} onValueChange={(v) => setInverterPhase(v || '')}>
+                    <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select phase..." /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="Three Phase" className="text-xs">Three Phase</SelectItem>
                       <SelectItem value="Single Phase" className="text-xs">Single Phase</SelectItem>
@@ -1126,8 +1115,8 @@ export function EditCrfModal({
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-slate-700">Inverter Category *</Label>
-                  <Select value={inverterCategory} onValueChange={(v) => setInverterCategory(v || 'Low Voltage')}>
-                    <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                  <Select value={inverterCategory} onValueChange={(v) => setInverterCategory(v || '')}>
+                    <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select category..." /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="Low Voltage" className="text-xs">Low Voltage</SelectItem>
                       <SelectItem value="High Voltage" className="text-xs">High Voltage</SelectItem>
@@ -1145,8 +1134,8 @@ export function EditCrfModal({
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-slate-700">Inverter Ingress Protection (IP)</Label>
-                  <Select value={inverterIngressProtection} onValueChange={(v) => setInverterIngressProtection(v || 'IP65')}>
-                    <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                  <Select value={inverterIngressProtection} onValueChange={(v) => setInverterIngressProtection(v || '')}>
+                    <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select IP rating..." /></SelectTrigger>
                     <SelectContent>
                       {IP_LIST.map((ip) => (
                         <SelectItem key={ip} value={ip} className="text-xs">{ip}</SelectItem>
@@ -1185,8 +1174,8 @@ export function EditCrfModal({
                 {/* PV DG Controller */}
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-slate-700">PV DG Controller *</Label>
-                  <Select value={pvDgController} onValueChange={(v) => setPvDgController(v || 'Not Installed')}>
-                    <SelectTrigger className="h-9 text-xs font-semibold"><SelectValue /></SelectTrigger>
+                  <Select value={pvDgController} onValueChange={(v) => setPvDgController(v || '')}>
+                    <SelectTrigger className="h-9 text-xs font-semibold"><SelectValue placeholder="Select controller status..." /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="Installed" className="text-xs font-semibold text-emerald-700">Installed</SelectItem>
                       <SelectItem value="Not Installed" className="text-xs text-slate-600">Not Installed</SelectItem>
@@ -1208,15 +1197,8 @@ export function EditCrfModal({
                 {/* Datalogger Selection */}
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-slate-700">Datalogger *</Label>
-                  <Select value={datalogger} onValueChange={(v) => {
-                    setDatalogger(v || 'Not Installed')
-                    if (v === 'Installed' && !dataloggerBrand && inverterBrand) {
-                      setDataloggerBrand(inverterBrand)
-                      const eco = getDataloggerEcosystem(inverterBrand)
-                      if (eco) setMonitoringEcosystem(eco)
-                    }
-                  }}>
-                    <SelectTrigger className="h-9 text-xs font-semibold"><SelectValue /></SelectTrigger>
+                  <Select value={datalogger} onValueChange={(v) => setDatalogger(v || '')}>
+                    <SelectTrigger className="h-9 text-xs font-semibold"><SelectValue placeholder="Select datalogger status..." /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="Installed" className="text-xs font-semibold text-emerald-700">Installed</SelectItem>
                       <SelectItem value="Not Installed" className="text-xs text-slate-600">Not Installed</SelectItem>
@@ -1331,8 +1313,8 @@ export function EditCrfModal({
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-slate-700">Panel Technology</Label>
-                  <Select value={panelTechnology} onValueChange={(v) => setPanelTechnology(v || 'Topcon')}>
-                    <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                  <Select value={panelTechnology} onValueChange={(v) => setPanelTechnology(v || '')}>
+                    <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select technology..." /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="Topcon" className="text-xs">Topcon</SelectItem>
                       <SelectItem value="Mono Perc" className="text-xs">Mono PERC</SelectItem>
@@ -1372,8 +1354,8 @@ export function EditCrfModal({
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-slate-700">Panel Type</Label>
-                  <Select value={panelType} onValueChange={(v) => setPanelType(v || 'Tier-1 Monofacial')}>
-                    <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                  <Select value={panelType} onValueChange={(v) => setPanelType(v || '')}>
+                    <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select panel type..." /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="Tier-1 Monofacial" className="text-xs">Tier-1 Monofacial</SelectItem>
                       <SelectItem value="Tier-1 Bifacial" className="text-xs">Tier-1 Bifacial</SelectItem>
@@ -1446,8 +1428,8 @@ export function EditCrfModal({
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-slate-700">Battery Type</Label>
-                  <Select value={batteryType} onValueChange={(v) => setBatteryType(v || 'Lithium-ion')}>
-                    <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                  <Select value={batteryType} onValueChange={(v) => setBatteryType(v || '')}>
+                    <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select battery type..." /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="Lithium-ion" className="text-xs">Lithium-ion (LiFePO4)</SelectItem>
                       <SelectItem value="Tubular Lead Acid" className="text-xs">Tubular Deep Cycle</SelectItem>
@@ -1458,8 +1440,8 @@ export function EditCrfModal({
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-slate-700">Battery Ingress Protection (IP)</Label>
-                  <Select value={batteryIngressProtection} onValueChange={(v) => setBatteryIngressProtection(v || 'IP65')}>
-                    <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                  <Select value={batteryIngressProtection} onValueChange={(v) => setBatteryIngressProtection(v || '')}>
+                    <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select IP rating..." /></SelectTrigger>
                     <SelectContent>
                       {IP_LIST.map((ip) => (
                         <SelectItem key={ip} value={ip} className="text-xs">{ip}</SelectItem>
@@ -1529,10 +1511,10 @@ export function EditCrfModal({
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-slate-700">Lightning Arrestor *</Label>
                   <Select value={lightningArrestor} onValueChange={(v) => {
-                    setLightningArrestor(v || 'Not Installed')
-                    setLightningProtection(v === 'Installed' ? 'Yes' : 'No')
+                    setLightningArrestor(v || '')
+                    setLightningProtection(v ? (v === 'Installed' ? 'Yes' : 'No') : '')
                   }}>
-                    <SelectTrigger className="h-9 text-xs font-semibold"><SelectValue /></SelectTrigger>
+                    <SelectTrigger className="h-9 text-xs font-semibold"><SelectValue placeholder="Select arrestor status..." /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="Installed" className="text-xs font-semibold text-emerald-700">Installed</SelectItem>
                       <SelectItem value="Not Installed" className="text-xs text-slate-600">Not Installed</SelectItem>
@@ -1541,8 +1523,8 @@ export function EditCrfModal({
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-slate-700">Energy Analyzer *</Label>
-                  <Select value={energyAnalyzer} onValueChange={(v) => setEnergyAnalyzer(v || 'Not Installed')}>
-                    <SelectTrigger className="h-9 text-xs font-semibold"><SelectValue /></SelectTrigger>
+                  <Select value={energyAnalyzer} onValueChange={(v) => setEnergyAnalyzer(v || '')}>
+                    <SelectTrigger className="h-9 text-xs font-semibold"><SelectValue placeholder="Select analyzer..." /></SelectTrigger>
                     <SelectContent>
                       {ENERGY_ANALYZER_BRANDS.map((brand) => (
                         <SelectItem key={brand} value={brand} className="text-xs font-medium">
@@ -1555,7 +1537,7 @@ export function EditCrfModal({
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-slate-700">Earthing Protection *</Label>
                   <Select value={earthingType} onValueChange={(v) => {
-                    const val = v || 'Both'
+                    const val = v || ''
                     setEarthingType(val)
                     if (val === 'None') {
                       setEarthingAcOhms('0')
@@ -1566,7 +1548,7 @@ export function EditCrfModal({
                       setEarthingAcOhms('0')
                     }
                   }}>
-                    <SelectTrigger className="h-9 text-xs font-semibold"><SelectValue /></SelectTrigger>
+                    <SelectTrigger className="h-9 text-xs font-semibold"><SelectValue placeholder="Select earthing..." /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="Both" className="text-xs font-medium">Both AC &amp; DC Earthing</SelectItem>
                       <SelectItem value="AC" className="text-xs font-medium">AC Earthing Only</SelectItem>
@@ -1639,9 +1621,9 @@ export function EditCrfModal({
               ].map((item) => (
                 <div key={item.label} className="bg-white p-2 rounded-lg border border-slate-200 shadow-2xs space-y-1">
                   <span className="text-[10px] font-bold text-slate-600 block">{item.label}</span>
-                  <Select value={item.value} onValueChange={(val) => item.setter(val || 'Good')}>
+                  <Select value={item.value} onValueChange={(val) => item.setter(val || '')}>
                     <SelectTrigger className="h-7 text-[11px] font-semibold">
-                      <SelectValue />
+                      <SelectValue placeholder="Select status..." />
                     </SelectTrigger>
                     <SelectContent>
                       {AUDIT_STATUSES.map((st) => (

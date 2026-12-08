@@ -73,7 +73,7 @@ export const customerSchema = z.object({
   batteryIngressProtection: z.string().optional(),
   batteryWarrantyExpiry: z.string().optional(),
   earthingType: z.string().optional(),
-  earthingOhms: z.string().default('0'),
+  earthingOhms: z.string().default(''),
   lastCheckDate: z.string().optional(),
   ingressProtection: z.string().optional(),
   structureType: z.string().optional(),
