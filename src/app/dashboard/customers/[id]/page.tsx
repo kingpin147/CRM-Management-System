@@ -196,12 +196,12 @@ export default async function CustomerDetailPage({
       <div className="mt-6 space-y-6">
         {/* 1. Customer Profile Tab with Package Details Parked Below */}
         {activeTab === 'profile' && (
-          <div className="grid grid-cols-1 xl:grid-cols-2 items-start gap-4 xl:gap-5">
+          <div className="space-y-4 xl:space-y-5">
             {/* Customer Details Card - 2 Column Side by Side */}
             <Card className="shadow-sm border-slate-200 overflow-hidden bg-white">
               <SectionHeader>Customer Profile</SectionHeader>
               <CardContent className="p-0">
-                <div className="grid grid-cols-1 2xl:grid-cols-2 divide-y 2xl:divide-y-0 2xl:divide-x divide-slate-200">
+                <div className="grid grid-cols-1 xl:grid-cols-2 divide-y xl:divide-y-0 xl:divide-x divide-slate-200">
                   {/* Left Column: Personal & Contact Information */}
                   <div className="w-full">
                     <Table className="[&_td]:px-2 [&_td]:py-1.5 [&_td]:whitespace-normal">
@@ -380,7 +380,7 @@ export default async function CustomerDetailPage({
                 Package Details
               </SectionHeader>
               <CardContent className="p-0">
-                <div className="grid grid-cols-1 2xl:grid-cols-2 divide-y 2xl:divide-y-0 2xl:divide-x divide-slate-200">
+                <div className="grid grid-cols-1 xl:grid-cols-2 divide-y xl:divide-y-0 xl:divide-x divide-slate-200">
                   {/* Left Column: System & Package Spec */}
                   <div className="w-full">
                     <Table className="[&_td]:px-2 [&_td]:py-1.5 [&_td]:whitespace-normal">
