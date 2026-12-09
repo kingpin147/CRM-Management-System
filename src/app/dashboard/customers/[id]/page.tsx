@@ -65,7 +65,7 @@ export default async function CustomerDetailPage({
         orderBy: { createdAt: 'desc' }
       },
       ledgerEntries: {
-        orderBy: { createdAt: 'desc' }
+        orderBy: { createdAt: 'asc' }
       },
       invoices: {
         orderBy: { createdAt: 'desc' }
@@ -135,7 +135,7 @@ export default async function CustomerDetailPage({
   const totalInvoiced = (customer.invoices || []).reduce((acc: number, inv: any) => acc + (Number(inv.totalAmount) || 0), 0)
   const totalPaid = (customer.transactions || []).reduce((acc: number, tx: any) => acc + (Number(tx.amount) || 0), 0)
   const currentBalance = (customer.ledgerEntries && customer.ledgerEntries.length > 0)
-    ? Number(customer.ledgerEntries[0].balance)
+    ? Number(customer.ledgerEntries[customer.ledgerEntries.length - 1].balance)
     : (totalInvoiced - totalPaid)
   const currentPayable = Math.max(0, currentBalance)
 
@@ -180,7 +180,7 @@ export default async function CustomerDetailPage({
           <Link 
             key={t.id} 
             href={`/dashboard/customers/${id}?tab=${t.id}`}
-            className={`px-4 py-2 text-sm font-semibold border-b-2 whitespace-nowrap transition-all rounded-t-lg cursor-pointer ${
+            className={`shrink-0 px-2.5 2xl:px-4 py-1.5 2xl:py-2 text-xs 2xl:text-sm font-semibold border-b-2 whitespace-nowrap transition-all rounded-t-lg cursor-pointer ${
               activeTab === t.id
                 ? 'border-[#f16232] text-white font-bold bg-[#f16232] shadow-xs'
                 : 'border-[#136d86] text-white bg-[#136d86] hover:bg-[#136d86]/90 hover:text-white'
@@ -196,18 +196,18 @@ export default async function CustomerDetailPage({
       <div className="mt-6 space-y-6">
         {/* 1. Customer Profile Tab with Package Details Parked Below */}
         {activeTab === 'profile' && (
-          <div className="space-y-6">
+          <div className="grid grid-cols-1 xl:grid-cols-2 items-start gap-4 xl:gap-5">
             {/* Customer Details Card - 2 Column Side by Side */}
             <Card className="shadow-sm border-slate-200 overflow-hidden bg-white">
               <SectionHeader>Customer Profile</SectionHeader>
               <CardContent className="p-0">
-                <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+                <div className="grid grid-cols-1 2xl:grid-cols-2 divide-y 2xl:divide-y-0 2xl:divide-x divide-slate-200">
                   {/* Left Column: Personal & Contact Information */}
                   <div className="w-full">
-                    <Table>
+                    <Table className="[&_td]:px-2 [&_td]:py-1.5 [&_td]:whitespace-normal">
                       <TableBody>
                         <TableRow className="border-b hover:bg-transparent">
-                          <TableCell className="font-bold text-xs w-44 bg-slate-50 border-r border-slate-200 text-[#002868]">Customer ID</TableCell>
+                          <TableCell className="font-bold text-xs w-32 2xl:w-40 bg-slate-50 border-r border-slate-200 text-[#002868]">Customer ID</TableCell>
                           <TableCell className="font-mono text-xs font-bold text-[var(--color-ink)]">
                             {customer.customerCode?.replace(/\D/g, '') || customer.customerCode?.replace(/^[A-Za-z]+-/, '') || customer.id}
                           </TableCell>
@@ -246,10 +246,10 @@ export default async function CustomerDetailPage({
 
                   {/* Right Column: Address & Account Status */}
                   <div className="w-full">
-                    <Table>
+                    <Table className="[&_td]:px-2 [&_td]:py-1.5 [&_td]:whitespace-normal">
                       <TableBody>
                         <TableRow className="border-b hover:bg-transparent">
-                          <TableCell className="font-bold text-xs w-44 bg-slate-50 border-r border-slate-200 text-[#002868]">Installation Address:</TableCell>
+                          <TableCell className="font-bold text-xs w-32 2xl:w-40 bg-slate-50 border-r border-slate-200 text-[#002868]">Installation Address:</TableCell>
                           <TableCell className="text-xs text-[var(--color-ink)]">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                               <span className="font-medium">{customer.address || '—'}</span>
@@ -380,13 +380,13 @@ export default async function CustomerDetailPage({
                 Package Details
               </SectionHeader>
               <CardContent className="p-0">
-                <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+                <div className="grid grid-cols-1 2xl:grid-cols-2 divide-y 2xl:divide-y-0 2xl:divide-x divide-slate-200">
                   {/* Left Column: System & Package Spec */}
                   <div className="w-full">
-                    <Table>
+                    <Table className="[&_td]:px-2 [&_td]:py-1.5 [&_td]:whitespace-normal">
                       <TableBody>
                         <TableRow className="border-b hover:bg-transparent">
-                          <TableCell className="font-bold text-xs w-44 bg-slate-50 border-r border-slate-200 text-[#002868]">System Type:</TableCell>
+                          <TableCell className="font-bold text-xs w-32 2xl:w-40 bg-slate-50 border-r border-slate-200 text-[#002868]">System Type:</TableCell>
                           <TableCell className="text-xs">
                             <Badge variant="outline" className="bg-[#002868] text-white border-[#002868] font-bold shadow-xs">
                               {customer.packagePlan?.systemSizeKw || '1 – 10 kW'}
@@ -421,10 +421,10 @@ export default async function CustomerDetailPage({
 
                   {/* Right Column: Billing & Schedule */}
                   <div className="w-full">
-                    <Table>
+                    <Table className="[&_td]:px-2 [&_td]:py-1.5 [&_td]:whitespace-normal">
                       <TableBody>
                         <TableRow className="border-b hover:bg-transparent">
-                          <TableCell className="font-bold text-xs w-44 bg-slate-50 border-r border-slate-200 text-[#002868]">Billing Type</TableCell>
+                          <TableCell className="font-bold text-xs w-32 2xl:w-40 bg-slate-50 border-r border-slate-200 text-[#002868]">Billing Type</TableCell>
                           <TableCell className="text-xs">
                             <Badge variant="outline" className="bg-[#002868] text-white border-[#002868] font-bold shadow-xs mr-2">
                               {customer.packagePlan?.billingType || 'Monthly'}

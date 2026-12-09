@@ -109,7 +109,7 @@ export function MainNav({
 
   if (orientation === 'horizontal') {
     return (
-      <nav className="flex flex-wrap items-center gap-1 lg:gap-1.5">
+      <nav className="flex flex-nowrap items-center gap-1 lg:gap-1.5 overflow-x-auto">
         {/* Customer Search Tab */}
         <Link 
           href="/dashboard/customers" 
