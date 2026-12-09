@@ -434,6 +434,7 @@ export function InvoiceDocument({
   )
 
   const billingType = customer?.packagePlan?.billingType || 'Monthly'
+  const isFocCustomer = customer?.status === 'FOC_CONNECTION' || billingType === 'FOC'
   const billingMonth = getBillingPeriod(issueDate, billingType, isProratedInvoice)
   
   // Format Issue Date from actual issueDate (e.g. "14 Oct 2026")
@@ -457,7 +458,9 @@ export function InvoiceDocument({
   
   // Check if this invoice is the initial signup invoice (which includes the onboarding fee)
   const plan = customer?.packagePlan
-  const planOnboardingFee = plan?.onboardingFee != null ? Number(plan.onboardingFee) : 3000
+  const planOnboardingFee = isFocCustomer
+    ? 0
+    : (plan?.onboardingFee != null ? Number(plan.onboardingFee) : 3000)
   const planTotal = plan?.totalAmount != null ? Number(plan.totalAmount) : 0
   const isInitialInvoice = Boolean(
     planOnboardingFee > 0 &&
@@ -481,14 +484,18 @@ export function InvoiceDocument({
     const invTotal = invoice ? Number(invoice.totalAmount) : 0
     const invTax = invoice ? Number(invoice.salesTax) : (plan ? Number(plan.salesTaxAmount) : 0)
 
+    if (isFocCustomer && invoice && invTotal === 0) {
+      displaySubscriptionCharges = 0
+      displaySalesTax = 0
     // Guard against legacy bug where invoice.amount was stored as totalAmount
-    if (invAmt > 0 && invTotal > 0 && Math.abs(invAmt - invTotal) < 1 && invTax > 0) {
+    } else if (invAmt > 0 && invTotal > 0 && Math.abs(invAmt - invTotal) < 1 && invTax > 0) {
       displaySubscriptionCharges = Math.max(0, invTotal - invTax)
+      displaySalesTax = invTax
     } else {
       displaySubscriptionCharges = invAmt > 0 ? invAmt : (plan ? Number(plan.monthlyBasePrice) : 0)
+      displaySalesTax = invTax
     }
     displayOnboardingFee = 0
-    displaySalesTax = invTax
   }
 
   // Calculate Arrears from unpaid previous invoices

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { sendInvoiceNotifications } from '@/utils/communication'
+import { isFocConnection } from '@/lib/foc-notification-policy'
 
 export async function GET(request: NextRequest) {
   try {
@@ -31,6 +32,7 @@ export async function GET(request: NextRequest) {
     for (const customer of activeCustomers) {
       const plan = customer.packagePlan
       if (!plan) continue
+      if (isFocConnection(customer)) continue
 
       const lastInvoice = customer.invoices[0]
       const alreadyInvoicedThisMonth = lastInvoice && new Date(lastInvoice.createdAt) >= currentMonthStart

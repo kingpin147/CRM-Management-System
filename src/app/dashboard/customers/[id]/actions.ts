@@ -228,7 +228,9 @@ export async function createPackagePlan(formData: FormData) {
   const isExistingActivated = Boolean(existingPlan) && !isPreActivation
   const breakdown = calculatePackageBreakdown(systemSizeKw, packageTier, billingType, monitoringTime, monthlyBasePrice, appliedDiscount)
   
-  const effectiveOnboardingFee = isExistingActivated ? Number(existingPlan?.onboardingFee || 0) : breakdown.onboardingFee
+  const effectiveOnboardingFee = billingType === 'FOC'
+    ? 0
+    : (isExistingActivated ? Number(existingPlan?.onboardingFee || 0) : breakdown.onboardingFee)
   const salesTaxAmount = isExistingActivated ? breakdown.subscriptionSalesTax : breakdown.salesTax
   const totalAmount = isExistingActivated 
     ? Math.round(breakdown.priceAfterDiscount + breakdown.subscriptionSalesTax)
@@ -260,7 +262,7 @@ export async function createPackagePlan(formData: FormData) {
         monthlyBasePrice: effectiveBasePrice,
         appliedDiscount,
         salesTaxAmount,
-        onboardingFee: breakdown.onboardingFee,
+        onboardingFee: billingType === 'FOC' ? 0 : breakdown.onboardingFee,
         totalAmount: breakdown.grandTotal
       }
     })

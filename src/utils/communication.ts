@@ -2,6 +2,7 @@ import prisma from '@/lib/prisma'
 import { sendWhatsAppTemplate, sendWhatsAppText, formatWhatsAppPhone } from '@/lib/whatsapp'
 import { sendInvoiceEmail } from './brevo'
 import { formatDate } from '@/lib/utils'
+import { shouldSuppressFocNotification } from '@/lib/foc-notification-policy'
 
 export interface LogAndSendWhatsAppOptions {
   customerId: string
@@ -131,6 +132,14 @@ export async function sendInvoiceNotifications(params: {
   planName?: string
 }) {
   const { customer, invoice, planName } = params
+  if (await shouldSuppressFocNotification(customer.id, true)) {
+    const suppressed = {
+      success: false,
+      error: 'FOC customers do not receive automated notifications',
+    }
+    return { whatsapp: suppressed, email: suppressed }
+  }
+
   const monthName = new Date(invoice.billingPeriod).toLocaleString('en-US', { month: 'long', year: 'numeric' })
   const formattedDueDate = formatDate(invoice.dueDate)
   const amountNumber = Number(invoice.totalAmount) || 0

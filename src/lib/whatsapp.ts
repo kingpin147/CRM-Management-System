@@ -4,6 +4,7 @@
  */
 
 import prisma from '@/lib/prisma'
+import { shouldSuppressFocNotification } from '@/lib/foc-notification-policy'
 
 export interface SendWhatsAppTemplateOptions {
   customerId?: string
@@ -66,6 +67,14 @@ export async function sendWhatsAppTemplate(options: SendWhatsAppTemplateOptions)
     type,
     invoiceId,
   } = options
+
+  const automated = type !== 'MANUAL' && type !== 'BROADCAST'
+  if (await shouldSuppressFocNotification(customerId, automated)) {
+    return {
+      success: false,
+      error: 'FOC customers do not receive automated notifications',
+    }
+  }
 
   const formattedPhone = formatWhatsAppPhone(recipientPhone)
   if (!formattedPhone || formattedPhone.length < 10) {
@@ -230,6 +239,14 @@ export async function sendWhatsAppTemplate(options: SendWhatsAppTemplateOptions)
  */
 export async function sendWhatsAppText(options: SendWhatsAppTextOptions) {
   const { customerId, recipientPhone, message, type, invoiceId } = options
+
+  const automated = type !== 'MANUAL' && type !== 'BROADCAST'
+  if (await shouldSuppressFocNotification(customerId, automated)) {
+    return {
+      success: false,
+      error: 'FOC customers do not receive automated notifications',
+    }
+  }
 
   const formattedPhone = formatWhatsAppPhone(recipientPhone)
   if (!formattedPhone || formattedPhone.length < 10) {
