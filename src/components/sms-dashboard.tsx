@@ -430,11 +430,17 @@ www.energygurus.online`
     const sanitizedParam = broadcastBodyText
       .replace(/[\r\n\t]+/g, ' ')
       .replace(/ {2,}/g, ' ')
-      .trim()
-      .slice(0, 1024);
+      .trim();
 
     if (sendCustomBodyParam && !sanitizedParam) {
       setError('Please enter your custom broadcast message text.');
+      return;
+    }
+
+    if (sendCustomBodyParam && sanitizedParam.length > 900) {
+      setError(
+        `Custom message text is ${sanitizedParam.length} characters. Please shorten it to 900 characters or fewer so the full Meta template stays under WhatsApp's 1,024-character limit (#132005).`
+      );
       return;
     }
 
@@ -1034,8 +1040,14 @@ www.energygurus.online`
                       <Label className="text-xs font-semibold text-[#002868]">
                         Broadcast Message Body Text
                       </Label>
-                      <span className="text-[11px] font-mono text-slate-500">
-                        {broadcastBodyText.length} / 1024 chars
+                      <span
+                        className={`text-[11px] font-mono ${
+                          sendCustomBodyParam && broadcastBodyText.length > 900
+                            ? 'text-rose-600 font-semibold'
+                            : 'text-slate-500'
+                        }`}
+                      >
+                        {broadcastBodyText.length} / {sendCustomBodyParam ? '900 chars (Meta {{1}} limit)' : '1024 chars'}
                       </span>
                     </div>
                     <Textarea
