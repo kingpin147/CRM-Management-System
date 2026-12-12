@@ -395,10 +395,19 @@ export default async function CustomerDetailPage({
                         </TableRow>
                         <TableRow className="border-b hover:bg-transparent">
                           <TableCell className="font-bold text-xs bg-slate-50 border-r border-slate-200 text-[#002868]">Package:</TableCell>
-                          <TableCell className="text-xs">
+                          <TableCell className="text-xs flex flex-wrap items-center gap-2">
                             <Badge variant="outline" className="bg-[#002868] text-white border-[#002868] font-bold shadow-xs">
                               {customer.packagePlan?.packageTier || 'Basic'}
                             </Badge>
+                            {customer.packagePlan?.isMonitoringPromo || customer.packagePlan?.packageTier === 'Monitoring Promo' ? (
+                              <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 font-semibold text-[11px]">
+                                Monitoring Promo: Availed
+                              </Badge>
+                            ) : (
+                              <Badge variant="outline" className="bg-slate-100 text-slate-600 border-slate-200 font-medium text-[11px]">
+                                Monitoring Promo: Not Availed
+                              </Badge>
+                            )}
                           </TableCell>
                         </TableRow>
                         <TableRow className="border-b hover:bg-transparent">

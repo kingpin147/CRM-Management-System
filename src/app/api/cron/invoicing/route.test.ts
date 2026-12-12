@@ -67,6 +67,7 @@ describe('recurring FOC invoicing', () => {
         billingType: 'FOC',
         monitoringTime: '24 Hours',
         packageTier: 'Basic',
+        isMonitoringPromo: false,
         systemSizeKw: '1 - 5 kW',
         nextBillingDate: null,
         freeMonths: 0,

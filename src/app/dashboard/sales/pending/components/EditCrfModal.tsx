@@ -17,6 +17,7 @@ import { Badge } from '@/components/ui/badge'
 import { AutoSuggestInput } from '@/components/ui/auto-suggest-input'
 import {
   SYSTEM_SIZES,
+  MONITORING_PROMO_SIZES,
   INVERTER_SIZES,
   INVERTER_BRANDS,
   PANEL_BRANDS,
@@ -33,11 +34,11 @@ import {
 import { CITIES_LIST, getAreasForCity, getSubAreasForArea } from '@/lib/pakistan-cities-areas'
 import { cn } from '@/lib/utils'
 import { CheckCircle2, Edit3, Loader2, Save, FileText, User, Zap, Wrench, ShieldCheck, Sun, Battery, HardHat, Gift, ExternalLink, ZoomIn } from 'lucide-react'
-import { calculatePackageBreakdown, getEligibleFreeMonths, calculateBillingDurationMonths, isCustomCapacityTier } from '@/lib/pricing'
+import { calculatePackageBreakdown, getEligibleFreeMonths, calculateBillingDurationMonths, isCustomCapacityTier, isMonitoringPromo, MONITORING_PROMO_PACKAGE } from '@/lib/pricing'
 import { SectionHeader } from '@/components/ui/section-header'
 import { CameraPhotoCapture } from '@/components/ui/CameraPhotoCapture'
 
-const PACKAGES = ['Basic', 'Moderate', 'Comprehensive']
+const PACKAGES = ['Basic', 'Moderate', 'Comprehensive', MONITORING_PROMO_PACKAGE]
 const BILLING_TYPES = ['Monthly', 'Quarterly', 'Half Yearly', 'Yearly']
 const MONITORING_TIMES = ['Hybrid', 'Grid Tied']
 const AUDIT_STATUSES = ['Excellent', 'Good', 'Fair', 'Service Required', 'Replacement Required', 'None']
@@ -175,10 +176,23 @@ export function EditCrfModal({
   const [batteryImageUrl, setBatteryImageUrl] = React.useState('')
 
   // Dynamic pricing breakdown
-  const isCustomCapacity = isCustomCapacityTier(systemSizeKw)
+  const isPromo = isMonitoringPromo(packageTier)
+  const isCustomCapacity = !isPromo && isCustomCapacityTier(systemSizeKw)
   const breakdown = React.useMemo(() => {
     return calculatePackageBreakdown(systemSizeKw, packageTier, billingType, monitoringTime, customPrice, specialDiscount)
   }, [systemSizeKw, packageTier, billingType, monitoringTime, customPrice, specialDiscount])
+
+  React.useEffect(() => {
+    if (isPromo) {
+      if (billingType !== 'Monthly' && billingType !== 'Yearly') setBillingType('Monthly')
+      if (freeMonths !== 0) setFreeMonths(0)
+      if (monitoringTime !== 'Monitoring Only') setMonitoringTime('Monitoring Only')
+      if (specialDiscount !== 50) setSpecialDiscount(50)
+      if (!MONITORING_PROMO_SIZES.includes(systemSizeKw)) setSystemSizeKw('1 - 5 kW')
+    } else if (monitoringTime === 'Monitoring Only') {
+      setMonitoringTime('Hybrid')
+    }
+  }, [isPromo, billingType, freeMonths, monitoringTime, specialDiscount, systemSizeKw])
 
   // Sync payment amount with calculated total whenever breakdown changes
   React.useEffect(() => {
@@ -723,6 +737,7 @@ export function EditCrfModal({
               2. Package Selection &amp; Billing Calculation
             </SectionHeader>
             <div className={`grid grid-cols-1 sm:grid-cols-2 ${isCustomCapacity ? 'md:grid-cols-3 lg:grid-cols-6' : 'md:grid-cols-4'} gap-3`}>
+              {!isPromo && (
               <div className="space-y-1">
                 <Label className="text-xs font-semibold text-slate-700">System Capacity</Label>
                 <Select value={systemSizeKw} onValueChange={(val) => {
@@ -742,6 +757,7 @@ export function EditCrfModal({
                   </SelectContent>
                 </Select>
               </div>
+              )}
 
               {isCustomCapacity && (
                 <div className="space-y-1">
@@ -784,6 +800,22 @@ export function EditCrfModal({
                 </Select>
               </div>
 
+              {isPromo && (
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-slate-700">System Size</Label>
+                  <Select value={systemSizeKw} onValueChange={(val) => setSystemSizeKw(val || '1 - 5 kW')}>
+                    <SelectTrigger className="h-9 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {MONITORING_PROMO_SIZES.map((s) => (
+                        <SelectItem key={s} value={s} className="text-xs">{s}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
               <div className="space-y-1">
                 <Label className="text-xs font-semibold text-slate-700">Billing Cycle</Label>
                 <Select value={billingType} onValueChange={(val) => setBillingType(val || 'Monthly')}>
@@ -791,13 +823,14 @@ export function EditCrfModal({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {BILLING_TYPES.map((b) => (
+                    {(isPromo ? ['Monthly', 'Yearly'] : BILLING_TYPES).map((b) => (
                       <SelectItem key={b} value={b} className="text-xs">{b}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
 
+              {!isPromo && (
               <div className="space-y-1">
                 <Label className="text-xs font-semibold text-slate-700">Monitoring Window</Label>
                 <Select value={monitoringTime} onValueChange={(val) => setMonitoringTime(val || 'Hybrid')}>
@@ -811,10 +844,11 @@ export function EditCrfModal({
                   </SelectContent>
                 </Select>
               </div>
+              )}
             </div>
 
             {/* Promotional Free Months Checkpoint */}
-            {getEligibleFreeMonths(billingType) > 0 && (
+            {getEligibleFreeMonths(billingType, packageTier) > 0 && (
               <div className="bg-gradient-to-r from-orange-50/80 via-amber-50/60 to-emerald-50/60 border border-orange-200/90 rounded-xl p-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <label className="flex items-center gap-2.5 cursor-pointer select-none text-xs font-semibold text-slate-800">
@@ -823,14 +857,14 @@ export function EditCrfModal({
                       checked={freeMonths > 0}
                       onChange={(e) => {
                         const isChecked = e.target.checked
-                        const eligible = getEligibleFreeMonths(billingType)
+                        const eligible = getEligibleFreeMonths(billingType, packageTier)
                         setFreeMonths(isChecked ? eligible : 0)
                       }}
                       className="h-4 w-4 rounded border-slate-300 text-[#F58220] focus:ring-[#F58220]"
                     />
                     <Gift className="w-3.5 h-3.5 text-[#F58220]" />
                     <span>
-                      {getEligibleFreeMonths(billingType) === 1 ? '1 Month Free Promotion' : '2 Months Free Promotion'}
+                      {getEligibleFreeMonths(billingType, packageTier) === 1 ? '1 Month Free Promotion' : '2 Months Free Promotion'}
                     </span>
                     <Badge className={freeMonths > 0 ? "bg-emerald-600 text-white text-[10px] font-bold px-1.5 py-0" : "bg-orange-100 text-orange-800 border-orange-200 text-[10px] font-semibold px-1.5 py-0"}>
                       {freeMonths > 0 ? 'Applied' : 'Available'}

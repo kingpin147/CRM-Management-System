@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { CustomerType, CustomerStatus } from '@prisma/client'
 import prisma from '@/lib/prisma'
-import { calculateNextBillingDate, isCustomCapacityTier } from '@/lib/pricing'
+import { calculateNextBillingDate, isCustomCapacityTier, isMonitoringPromo } from '@/lib/pricing'
 import { hasSolarSystemDetails } from '@/lib/solar-system-details'
 
 async function generateCustomerCode(): Promise<string> {
@@ -258,6 +258,7 @@ export async function createCustomer(formData: FormData) {
           create: {
             systemSizeKw,
             packageTier,
+            isMonitoringPromo: isMonitoringPromo(packageTier),
             billingType,
             monitoringTime,
             freeMonths,

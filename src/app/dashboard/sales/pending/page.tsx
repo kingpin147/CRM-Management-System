@@ -2,7 +2,7 @@ import prisma from '@/lib/prisma'
 import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { ManagerApprovalView } from './ManagerApprovalView'
-import { calculateNextBillingDate } from '@/lib/pricing'
+import { calculateNextBillingDate, isMonitoringPromo } from '@/lib/pricing'
 import { syncPreActivationBilling } from '@/lib/sync-initial-billing'
 import { hasSolarSystemDetails } from '@/lib/solar-system-details'
 
@@ -267,6 +267,7 @@ export default async function PendingSalesPage() {
           customerId,
           systemSizeKw: systemSizeKw || '1-10 kW',
           packageTier: packageTier || 'Basic',
+          isMonitoringPromo: isMonitoringPromo(packageTier),
           billingType: billingType || 'Monthly',
           monitoringTime: monitoringTime || 'Hybrid',
           freeMonths: freeMonths ?? 0,
@@ -279,6 +280,7 @@ export default async function PendingSalesPage() {
         update: {
           systemSizeKw,
           packageTier,
+          ...(packageTier !== undefined ? { isMonitoringPromo: isMonitoringPromo(packageTier) } : {}),
           billingType,
           monitoringTime,
           ...(freeMonths !== undefined ? { freeMonths } : {}),

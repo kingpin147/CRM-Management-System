@@ -28,6 +28,11 @@ export const SYSTEM_SIZES = [
   '31 kW & Above',
 ]
 
+export const MONITORING_PROMO_SIZES = [
+  '1 - 5 kW',
+  ...Array.from({ length: 25 }, (_, i) => `${i + 6} kW`),
+]
+
 export const INVERTER_BRANDS = [
   'Knox', 'Fronius', 'Livoltek', 'GoodWe', 'Galaxy', 'Solis', 'CoreTech', 'Inverex',
   'Ziewnic', 'Itel', 'Sunviour', 'Yinergy', 'Huawei', 'SAJ', 'Fox ESS', 'Solplanet',

@@ -7,8 +7,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { SYSTEM_SIZES } from '@/lib/solar-constants'
-import { calculatePackageBreakdown, getEligibleFreeMonths, isCustomCapacityTier } from '@/lib/pricing'
+import { SYSTEM_SIZES, MONITORING_PROMO_SIZES } from '@/lib/solar-constants'
+import { calculatePackageBreakdown, getEligibleFreeMonths, isCustomCapacityTier, isMonitoringPromo, MONITORING_PROMO_PACKAGE } from '@/lib/pricing'
 import { createPackagePlan } from './actions'
 import { Gift, Zap } from 'lucide-react'
 
@@ -40,13 +40,25 @@ export function PackageFormDialog({
   const [basePrice, setBasePrice] = useState<number | ''>(initialData?.monthlyBasePrice ?? '')
   const [discount, setDiscount] = useState<number | ''>(initialData?.appliedDiscount ?? '')
 
+  const isPromo = isMonitoringPromo(packageTier)
+
   useEffect(() => {
+    if (isPromo) {
+      if (billingType !== 'Monthly' && billingType !== 'Yearly') setBillingType('Monthly')
+      if (freeMonths !== 0) setFreeMonths(0)
+      if (monitoringTime !== 'Monitoring Only') setMonitoringTime('Monitoring Only')
+      if (!MONITORING_PROMO_SIZES.includes(systemSizeKw)) setSystemSizeKw('1 - 5 kW')
+      const b = calculatePackageBreakdown(systemSizeKw, packageTier, billingType === 'Yearly' ? 'Yearly' : 'Monthly', 'Monitoring Only')
+      setBasePrice(b.baseMonthlyRate)
+      setDiscount(50)
+      return
+    }
     if (systemSizeKw && packageTier && monitoringTime && billingType && !initialData) {
       const b = calculatePackageBreakdown(systemSizeKw, packageTier, billingType, monitoringTime, basePrice)
       if (basePrice === '') setBasePrice(b.baseMonthlyRate)
       setDiscount(b.discountPct)
     }
-  }, [systemSizeKw, packageTier, monitoringTime, billingType, initialData, basePrice])
+  }, [isPromo, systemSizeKw, packageTier, monitoringTime, billingType, initialData, basePrice, freeMonths])
 
   async function handleSubmit(formData: FormData) {
     setLoading(true)
@@ -114,14 +126,14 @@ export function PackageFormDialog({
                 <SelectValue placeholder="Select System Size" />
               </SelectTrigger>
               <SelectContent>
-                {SYSTEM_SIZES.map((size) => (
+                {(isPromo ? MONITORING_PROMO_SIZES : SYSTEM_SIZES).map((size) => (
                   <SelectItem key={size} value={size}>{size}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
 
-          {isCustomCapacityTier(systemSizeKw) && (
+          {!isPromo && isCustomCapacityTier(systemSizeKw) && (
             <div className="space-y-1.5">
               <Label htmlFor="customSystemSize" className="text-xs font-semibold text-[#002868]">Custom System Size *</Label>
               <Input
@@ -144,10 +156,12 @@ export function PackageFormDialog({
                 <SelectItem value="Basic">Basic</SelectItem>
                 <SelectItem value="Moderate">Moderate</SelectItem>
                 <SelectItem value="Comprehensive">Comprehensive</SelectItem>
+                <SelectItem value={MONITORING_PROMO_PACKAGE}>Monitoring Promo</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
+          {!isPromo && (
           <div className="space-y-1.5">
             <Label htmlFor="monitoringTime" className="text-xs font-semibold text-[var(--color-ink)]">Monitoring Window</Label>
             <Select name="monitoringTime" value={monitoringTime} onValueChange={setMonitoringTime}>
@@ -160,6 +174,7 @@ export function PackageFormDialog({
               </SelectContent>
             </Select>
           </div>
+          )}
         </div>
 
         {/* Right Column: Pricing & Discount */}
@@ -181,17 +196,26 @@ export function PackageFormDialog({
                   <SelectValue placeholder="Select Billing Cycle" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Monthly">Monthly</SelectItem>
-                  <SelectItem value="Quarterly">Quarterly</SelectItem>
-                  <SelectItem value="Half Yearly">Half Yearly</SelectItem>
-                  <SelectItem value="Yearly">Yearly</SelectItem>
-                  <SelectItem value="FOC">FOC (Free of Cost)</SelectItem>
+                  {isPromo ? (
+                    <>
+                      <SelectItem value="Monthly">Monthly (50% Off)</SelectItem>
+                      <SelectItem value="Yearly">Yearly (50% Off)</SelectItem>
+                    </>
+                  ) : (
+                    <>
+                      <SelectItem value="Monthly">Monthly</SelectItem>
+                      <SelectItem value="Quarterly">Quarterly</SelectItem>
+                      <SelectItem value="Half Yearly">Half Yearly</SelectItem>
+                      <SelectItem value="Yearly">Yearly</SelectItem>
+                      <SelectItem value="FOC">FOC (Free of Cost)</SelectItem>
+                    </>
+                  )}
                 </SelectContent>
               </Select>
             </div>
 
             {/* Checkpoint for Promotional Free Months */}
-            {getEligibleFreeMonths(billingType) > 0 && (
+            {getEligibleFreeMonths(billingType, packageTier) > 0 && (
               <div className="bg-amber-50/80 border border-amber-200 rounded-lg p-2.5">
                 <label className="flex items-center gap-2 cursor-pointer select-none text-xs font-semibold text-amber-950">
                   <input

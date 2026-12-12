@@ -60,10 +60,28 @@ export const PRICING_MATRIX: Record<
   },
 }
 
+export const MONITORING_PROMO_PACKAGE = 'Monitoring Promo'
+
+export function isMonitoringPromo(packageTier?: string | null): boolean {
+  return (packageTier || '').trim() === MONITORING_PROMO_PACKAGE
+}
+
+export function getMonitoringPromoFullRate(systemSizeKw?: string | null): number {
+  const s = (systemSizeKw || '').trim().toLowerCase()
+  if (!s || s === '1 - 5 kw' || s === '1-5 kw') return 600
+  const match = s.match(/^(\d+)\s*kw/)
+  if (match) {
+    const kw = Number(match[1])
+    if (kw >= 1 && kw <= 5) return 600
+    if (kw >= 6 && kw <= 30) return kw * 120
+  }
+  return 600
+}
+
 export function isCustomCapacityTier(size?: string | null): boolean {
   if (!size) return false
   const s = size.trim().toLowerCase()
-  if (s.startsWith('30') || s.startsWith('31') || s.includes('above')) return true
+  if (s.startsWith('31') || s.includes('above')) return true
   const standardRanges = [
     '1 - 5 kw',
     '6 - 10 kw',
@@ -72,7 +90,9 @@ export function isCustomCapacityTier(size?: string | null): boolean {
     '21 - 25 kw',
     '26 - 30 kw',
   ]
-  return !standardRanges.includes(s)
+  if (standardRanges.includes(s)) return false
+  if (/^([6-9]|[12]\d|30)\s*kw$/.test(s)) return false
+  return true
 }
 
 export function getBaseMonthlyRate(
@@ -102,6 +122,35 @@ export function calculatePackageBreakdown(
   customBasePrice?: number | string | null,
   specialDiscountPct?: number | string | null
 ): PricingBreakdown {
+  if (isMonitoringPromo(packageTier)) {
+    const baseMonthlyRate = getMonitoringPromoFullRate(systemSizeKw)
+    const months = billingType === 'Yearly' ? 12 : 1
+    const subtotalBeforeDiscount = baseMonthlyRate * months
+    const discountPct = 50
+    const discountAmount = subtotalBeforeDiscount * 0.5
+    const priceAfterDiscount = subtotalBeforeDiscount - discountAmount
+    const subscriptionSalesTax = Math.round(priceAfterDiscount * 0.05)
+    const onboardingFee = 0
+    const onboardingSalesTax = 0
+    const salesTax = subscriptionSalesTax
+    const grandTotal = Math.round(priceAfterDiscount + salesTax)
+
+    return {
+      baseMonthlyRate,
+      months,
+      subtotalBeforeDiscount,
+      discountPct,
+      discountAmount,
+      priceAfterDiscount,
+      subscriptionSalesTax,
+      onboardingSalesTax,
+      salesTax,
+      onboardingFee,
+      isOnboardingWaived: true,
+      grandTotal,
+    }
+  }
+
   const isCustom = isCustomCapacityTier(systemSizeKw)
   const numCustomPrice = customBasePrice !== undefined && customBasePrice !== null && customBasePrice !== ''
     ? Number(customBasePrice)
@@ -192,7 +241,11 @@ export function calculatePackageBreakdown(
  * - Half Yearly or Yearly: 2 Months Free
  * - Others: 0
  */
-export function getEligibleFreeMonths(billingType?: string | null): number {
+export function getEligibleFreeMonths(
+  billingType?: string | null,
+  packageTier?: string | null
+): number {
+  if (isMonitoringPromo(packageTier)) return 0
   if (billingType === 'Monthly' || billingType === 'Quarterly') return 1
   if (billingType === 'Half Yearly' || billingType === 'Yearly') return 2
   return 0

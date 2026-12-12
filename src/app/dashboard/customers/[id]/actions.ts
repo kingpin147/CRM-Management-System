@@ -6,7 +6,7 @@ import { CustomerStatus, CustomerType, TicketStatus, TicketType } from '@prisma/
 import prisma from '@/lib/prisma'
 import { createClient } from '@/utils/supabase/server'
 import { sendInvoiceNotifications } from '@/utils/communication'
-import { calculateNextBillingDate, calculatePackageBreakdown, isCustomCapacityTier } from '@/lib/pricing'
+import { calculateNextBillingDate, calculatePackageBreakdown, isCustomCapacityTier, isMonitoringPromo } from '@/lib/pricing'
 import { triggerRegistrationSMS } from '@/lib/integration-helpers'
 import { canUserEditCustomerProfile, canUserEditSolarSpecs } from '@/lib/permissions'
 import { hasSolarSystemDetails } from '@/lib/solar-system-details'
@@ -243,6 +243,7 @@ export async function createPackagePlan(formData: FormData) {
       update: {
         systemSizeKw,
         packageTier,
+        isMonitoringPromo: isMonitoringPromo(packageTier),
         billingType,
         monitoringTime,
         freeMonths,
@@ -256,6 +257,7 @@ export async function createPackagePlan(formData: FormData) {
         customerId,
         systemSizeKw,
         packageTier,
+        isMonitoringPromo: isMonitoringPromo(packageTier),
         billingType,
         monitoringTime,
         freeMonths,

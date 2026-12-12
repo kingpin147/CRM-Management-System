@@ -191,7 +191,8 @@ model PackagePlan {
   customerId       String    @unique
   customer         Customer  @relation(fields: [customerId], references: [id])
   systemSizeKw     String // 1-10 kW, 10-20 kW, 20-30 kW, 30+ kW (Dropdown)
-  packageTier      String // Basic, Moderate, Comprehensive (Dropdown)
+  packageTier      String // Basic, Moderate, Comprehensive, Monitoring Promo (Dropdown)
+  isMonitoringPromo Boolean @default(false)
   billingType      String // Monthly, Quarterly, Half Yearly, Yearly, FOC (Dropdown)
   monitoringTime   String // 12 Hours, 24 Hours (Dropdown)
   nextBillingDate  DateTime?

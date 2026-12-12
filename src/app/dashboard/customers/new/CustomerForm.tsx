@@ -21,8 +21,8 @@ import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { AutoSuggestInput } from '@/components/ui/auto-suggest-input'
 import { CITIES_LIST, getAreasForCity, getSubAreasForArea } from '@/lib/pakistan-cities-areas'
 import { formatDiscoRefNo } from '@/lib/utils'
-import { SYSTEM_SIZES, INVERTER_SIZES, INVERTER_BRANDS, PANEL_BRANDS, BATTERY_BRANDS, IP_LIST, DISCO_LIST, STRUCTURE_TYPES, STRUCTURE_MATERIALS } from '@/lib/solar-constants'
-import { calculatePackageBreakdown, getEligibleFreeMonths, calculateBillingDurationMonths, calculateNextBillingDate, isCustomCapacityTier } from '@/lib/pricing'
+import { SYSTEM_SIZES, MONITORING_PROMO_SIZES, INVERTER_SIZES, INVERTER_BRANDS, PANEL_BRANDS, BATTERY_BRANDS, IP_LIST, DISCO_LIST, STRUCTURE_TYPES, STRUCTURE_MATERIALS } from '@/lib/solar-constants'
+import { calculatePackageBreakdown, getEligibleFreeMonths, calculateBillingDurationMonths, calculateNextBillingDate, isCustomCapacityTier, isMonitoringPromo, MONITORING_PROMO_PACKAGE } from '@/lib/pricing'
 import { SectionHeader } from '@/components/ui/section-header'
 import { CnicCameraCapture } from '@/components/ui/CnicCameraCapture'
 import { CameraPhotoCapture } from '@/components/ui/CameraPhotoCapture'
@@ -140,8 +140,9 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
   const systemSizeKw   = form.watch('systemSizeKw')
   const customSystemSize = form.watch('customSystemSize')
   const customPrice    = form.watch('customPrice')
-  const isCustomCapacity = isCustomCapacityTier(systemSizeKw)
   const packageTier    = form.watch('packageTier')
+  const isPromo        = isMonitoringPromo(packageTier)
+  const isCustomCapacity = !isPromo && isCustomCapacityTier(systemSizeKw)
   const billingType    = form.watch('billingType')
   const monitoringTime = form.watch('monitoringTime')
   const isGridTied     = (monitoringTime || '').trim().toLowerCase() === 'grid tied' || (monitoringTime || '').trim() === '24 hours'
@@ -150,18 +151,43 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
   const totalPanelWattage = panelWattage * noOfPanels
 
   const freeMonthsValue = form.watch('freeMonths') || 0
-  const eligibleFreeMonths = getEligibleFreeMonths(billingType)
+  const eligibleFreeMonths = getEligibleFreeMonths(billingType, packageTier)
+
+  // Keep Monitoring Promo fields & constraints synced
+  useEffect(() => {
+    if (isPromo) {
+      if (billingType !== 'Monthly' && billingType !== 'Yearly') {
+        form.setValue('billingType', 'Monthly')
+      }
+      if ((form.getValues('freeMonths') || 0) !== 0) {
+        form.setValue('freeMonths', 0)
+      }
+      if (form.getValues('monitoringTime') !== 'Monitoring Only') {
+        form.setValue('monitoringTime', 'Monitoring Only')
+      }
+      if (!MONITORING_PROMO_SIZES.includes(systemSizeKw || '')) {
+        form.setValue('systemSizeKw', '1 - 5 kW')
+      }
+    } else {
+      if (form.getValues('monitoringTime') === 'Monitoring Only') {
+        form.setValue('monitoringTime', '')
+      }
+      if (systemSizeKw && !SYSTEM_SIZES.includes(systemSizeKw) && MONITORING_PROMO_SIZES.includes(systemSizeKw)) {
+        form.setValue('systemSizeKw', '1 - 5 kW')
+      }
+    }
+  }, [isPromo, billingType, systemSizeKw, form])
 
   // Automatically adjust freeMonths if billingType changes
   useEffect(() => {
     const current = form.getValues('freeMonths') || 0
-    const eligible = getEligibleFreeMonths(billingType)
+    const eligible = getEligibleFreeMonths(billingType, packageTier)
     if (eligible === 0) {
       if (current !== 0) form.setValue('freeMonths', 0)
     } else if (current > 0 && current !== eligible) {
       form.setValue('freeMonths', eligible)
     }
-  }, [billingType, form])
+  }, [billingType, packageTier, form])
 
   // When Grid Tied is selected, clear battery fields and align inverter type
   useEffect(() => {
@@ -944,7 +970,8 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                   </div>
 
                   <div className={`grid grid-cols-1 ${isCustomCapacity ? 'sm:grid-cols-2 lg:grid-cols-4' : 'md:grid-cols-2'} gap-6`}>
-                    {/* System Type (Capacity) */}
+                    {/* System Type (Capacity) — hidden for Monitoring Promo (uses exact System Size instead) */}
+                    {!isPromo && (
                     <FormField
                       control={form.control}
                       name="systemSizeKw"
@@ -976,6 +1003,7 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                         </FormItem>
                       )}
                     />
+                    )}
 
                     {/* System Size (Custom manual entry when 31 kW & Above selected) */}
                     {isCustomCapacity && (
@@ -1042,6 +1070,7 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                               <SelectItem value="Basic">Basic</SelectItem>
                               <SelectItem value="Moderate">Moderate</SelectItem>
                               <SelectItem value="Comprehensive">Comprehensive</SelectItem>
+                              <SelectItem value={MONITORING_PROMO_PACKAGE}>Monitoring Promo</SelectItem>
                             </SelectContent>
                           </Select>
                           <FormMessage />
@@ -1049,7 +1078,33 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                       )}
                     />
 
-                    {/* Billing Type (Revised Discounts: 7% Quarterly, 15% Half Yearly, 30% Yearly) */}
+                    {/* System Size (exact kW dropdown shown when Monitoring Promo is selected) */}
+                    {isPromo && (
+                      <FormField
+                        control={form.control}
+                        name="systemSizeKw"
+                        render={({ field, fieldState }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs font-semibold">System Size *</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value || '1 - 5 kW'}>
+                              <FormControl>
+                                <SelectTrigger className={`w-full h-10 rounded-lg border-slate-200 text-sm font-sans ${fieldState.error ? 'border-red-500 ring-2 ring-red-200 bg-red-50/20' : ''}`}>
+                                  <SelectValue placeholder="Select System Size..." />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {MONITORING_PROMO_SIZES.map((size) => (
+                                  <SelectItem key={size} value={size}>{size}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    )}
+
+                    {/* Billing Type (Monitoring Promo: Monthly & Yearly only; Standard: all 5) */}
                     <FormField
                       control={form.control}
                       name="billingType"
@@ -1063,11 +1118,20 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="Monthly">Monthly</SelectItem>
-                              <SelectItem value="Quarterly">Quarterly (7% Off)</SelectItem>
-                              <SelectItem value="Half Yearly">Half Yearly (15% Off)</SelectItem>
-                              <SelectItem value="Yearly">Yearly (30% Off)</SelectItem>
-                              <SelectItem value="FOC">FOC (Free of Cost)</SelectItem>
+                              {isPromo ? (
+                                <>
+                                  <SelectItem value="Monthly">Monthly (50% Off)</SelectItem>
+                                  <SelectItem value="Yearly">Yearly (50% Off)</SelectItem>
+                                </>
+                              ) : (
+                                <>
+                                  <SelectItem value="Monthly">Monthly</SelectItem>
+                                  <SelectItem value="Quarterly">Quarterly (7% Off)</SelectItem>
+                                  <SelectItem value="Half Yearly">Half Yearly (15% Off)</SelectItem>
+                                  <SelectItem value="Yearly">Yearly (30% Off)</SelectItem>
+                                  <SelectItem value="FOC">FOC (Free of Cost)</SelectItem>
+                                </>
+                              )}
                             </SelectContent>
                           </Select>
                           <FormMessage />
@@ -1075,7 +1139,8 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                       )}
                     />
 
-                    {/* Monitoring Time */}
+                    {/* Monitoring Time — hidden when Monitoring Promo is selected */}
+                    {!isPromo && (
                     <FormField
                       control={form.control}
                       name="monitoringTime"
@@ -1097,6 +1162,7 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                         </FormItem>
                       )}
                     />
+                    )}
                   </div>
 
                   {/* Dynamic Promotional Free Months Checkpoint */}
@@ -1211,9 +1277,15 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
 
                     {/* Informational On-Boarding policy reminder banner */}
                     <div className="pt-2.5 border-t border-slate-200/80 text-[11px] text-slate-500">
-                      <span>
-                        <strong className="text-slate-700">On-Boarding Policy:</strong> PKR 3,000/- on sign up (applicable to all packages, not waived on Yearly) + 5% sales tax (PKR 150) = <strong className="text-slate-700">Total On-Boarding: PKR 3,150</strong>.
-                      </span>
+                      {isPromo ? (
+                        <span>
+                          <strong className="text-slate-700">Monitoring Promo Policy:</strong> 50% promotional discount applied on Monitoring Only plans (Monthly &amp; Yearly). On-Boarding fee is waived.
+                        </span>
+                      ) : (
+                        <span>
+                          <strong className="text-slate-700">On-Boarding Policy:</strong> PKR 3,000/- on sign up (applicable to all packages, not waived on Yearly) + 5% sales tax (PKR 150) = <strong className="text-slate-700">Total On-Boarding: PKR 3,150</strong>.
+                        </span>
+                      )}
                     </div>
                   </div>
 
