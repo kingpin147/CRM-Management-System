@@ -135,7 +135,7 @@ export default function SMSDashboard() {
   const [campaignName, setCampaignName] = useState('Energy Gurus Solar Monitoring & O&M');
   const [broadcastMediaType, setBroadcastMediaType] = useState<'image' | 'text' | 'document' | 'video'>('image');
   const [broadcastTemplate, setBroadcastTemplate] = useState('solar_promotional_offer');
-  const [sendCustomBodyParam, setSendCustomBodyParam] = useState(false);
+  const [sendCustomBodyParam, setSendCustomBodyParam] = useState(true);
   const [pamphletUrl, setPamphletUrl] = useState('https://crm.energygurus.online/solar_flyer.png');
   const [documentUrl, setDocumentUrl] = useState('');
   const [documentFilename, setDocumentFilename] = useState('');
@@ -924,7 +924,7 @@ www.energygurus.online`
                             onClick={() => {
                               setBroadcastMediaType(opt.id);
                               const templateMap: Record<typeof opt.id, { name: string; customParam: boolean }> = {
-                                image: { name: 'solar_promotional_offer', customParam: false },
+                                image: { name: 'solar_promotional_offer', customParam: true },
                                 text: { name: 'custom_broadcast_text', customParam: true },
                                 document: { name: 'custom_broadcast_document', customParam: true },
                                 video: { name: 'custom_broadcast_video', customParam: true },
