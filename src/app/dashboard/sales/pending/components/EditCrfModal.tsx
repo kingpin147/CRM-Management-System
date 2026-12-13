@@ -187,7 +187,8 @@ export function EditCrfModal({
       if (billingType !== 'Monthly' && billingType !== 'Yearly') setBillingType('Monthly')
       if (freeMonths !== 0) setFreeMonths(0)
       if (monitoringTime !== 'Monitoring Only') setMonitoringTime('Monitoring Only')
-      if (specialDiscount !== 50) setSpecialDiscount(50)
+      const targetDiscount = billingType === 'Yearly' ? 50 : 0
+      if (specialDiscount !== targetDiscount) setSpecialDiscount(targetDiscount)
       if (!MONITORING_PROMO_SIZES.includes(systemSizeKw)) setSystemSizeKw('1 - 5 kW')
     } else if (monitoringTime === 'Monitoring Only') {
       setMonitoringTime('Hybrid')
@@ -824,7 +825,9 @@ export function EditCrfModal({
                   </SelectTrigger>
                   <SelectContent>
                     {(isPromo ? ['Monthly', 'Yearly'] : BILLING_TYPES).map((b) => (
-                      <SelectItem key={b} value={b} className="text-xs">{b}</SelectItem>
+                      <SelectItem key={b} value={b} className="text-xs">
+                        {isPromo && b === 'Yearly' ? 'Yearly (50% Off)' : b}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>

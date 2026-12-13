@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { AutoSuggestInput } from '@/components/ui/auto-suggest-input'
 import { DateInput } from '@/components/ui/date-input'
 import { submitInstallerAudit, saveSolarSpecsOnly } from './actions'
+import { isMonitoringPromo } from '@/lib/pricing'
 import { formatDiscoRefNo, cn } from '@/lib/utils'
 import {
   SYSTEM_SIZES,
@@ -71,15 +72,16 @@ export function InstallerAuditModal({
 }: InstallerAuditModalProps) {
   const solar = customer?.solarSystem || {}
   const plan = customer?.packagePlan || {}
+  const isPromo = isMonitoringPromo(plan?.packageTier) || Boolean(plan?.isMonitoringPromo)
 
   const scrollContainerRef = React.useRef<HTMLDivElement>(null)
-  const [activeTab, setActiveTab] = React.useState<'specs' | 'audit'>(initialTab)
+  const [activeTab, setActiveTab] = React.useState<'specs' | 'audit'>(isPromo ? 'specs' : initialTab)
 
   React.useEffect(() => {
     if (isOpen) {
-      setActiveTab(initialTab)
+      setActiveTab(isPromo ? 'specs' : initialTab)
     }
-  }, [isOpen, initialTab])
+  }, [isOpen, initialTab, isPromo])
   const lastTabChangeTime = React.useRef<number>(0)
 
   const [isSubmitting, setIsSubmitting] = React.useState(false)
@@ -704,24 +706,26 @@ export function InstallerAuditModal({
   }
 
   const validateSpecs = (): string | null => {
-    // Section 1: DISCO Utility & Meter Connection
-    if (!disco?.trim()) {
-      return 'Please specify the DISCO Utility Company in Section 1.'
-    }
-    if (!discoRefNo?.trim()) {
-      return 'Please enter the Consumer Reference # in Section 1.'
-    }
-    if (!meterType?.trim()) {
-      return 'Please select the Meter Type in Section 1.'
+    // Section 1: DISCO Utility & Meter Connection (only Meter Phase required for Monitoring Promo)
+    if (!isPromo) {
+      if (!disco?.trim()) {
+        return 'Please specify the DISCO Utility Company in Section 1.'
+      }
+      if (!discoRefNo?.trim()) {
+        return 'Please enter the Consumer Reference # in Section 1.'
+      }
+      if (!meterType?.trim()) {
+        return 'Please select the Meter Type in Section 1.'
+      }
+      if (!zeroExportDevice?.trim()) {
+        return 'Please select the Zero Export Device status in Section 1.'
+      }
+      if (!netMetering?.trim()) {
+        return 'Please select Net Metering / Net Billing status in Section 1.'
+      }
     }
     if (!meterPhase?.trim()) {
-      return 'Please select the Meter Phase in Section 1.'
-    }
-    if (!zeroExportDevice?.trim()) {
-      return 'Please select the Zero Export Device status in Section 1.'
-    }
-    if (!netMetering?.trim()) {
-      return 'Please select Net Metering / Net Billing status in Section 1.'
+      return 'Please select the Meter Phase.'
     }
 
     // Section 2: Inverter Unit Specifications
@@ -757,7 +761,7 @@ export function InstallerAuditModal({
         return `Please select the Warranty Expiry Date for Inverter Unit ${i + 1} in Section 2.`
       }
     }
-    if (!breakerName?.trim()) {
+    if (!isPromo && !breakerName?.trim()) {
       return 'Please enter the Breaker & Switchgear specification in Section 2 (Inverter Specs).'
     }
     if (pvDgController === 'Installed' && !pvDgControllerBrand?.trim()) {
@@ -765,6 +769,10 @@ export function InstallerAuditModal({
     }
     if (datalogger === 'Installed' && !dataloggerBrand?.trim()) {
       return 'Please enter or select the Datalogger Brand in Section 2.'
+    }
+
+    if (isPromo) {
+      return null
     }
 
     // Section 3: Battery Energy Storage System (BESS)
@@ -950,18 +958,22 @@ export function InstallerAuditModal({
     return formData
   }
 
-  const handleSaveSpecsDraft = async () => {
+  const handleSaveSpecsDraft = async (completePromoSpecs = false) => {
     setIsSavingDraft(true)
     setError(null)
     setSaveSuccessMsg(null)
     try {
       const fd = buildSpecsFormData()
+      if (completePromoSpecs) {
+        fd.append('completePromoSpecs', 'true')
+        fd.append('installerName', installerName || 'Installer Team')
+      }
       const res = await fetch('/api/installer/save-specs', { method: 'POST', body: fd })
       const data = await res.json()
       if (!res.ok || data.error) {
         throw new Error(data.error || 'Failed to save hardware specs')
       }
-      setSaveSuccessMsg('Hardware Specs successfully saved to database!')
+      setSaveSuccessMsg(completePromoSpecs ? 'Inverter specs saved! Moving to next stage...' : 'Hardware Specs successfully saved to database!')
       setTimeout(() => setSaveSuccessMsg(null), 3000)
       return true
     } catch (err: any) {
@@ -983,11 +995,22 @@ export function InstallerAuditModal({
     }
     setError(null)
     // Persist specs directly to database so data is never lost
-    const saved = await handleSaveSpecsDraft()
+    const saved = await handleSaveSpecsDraft(isPromo)
     if (!saved) {
       if (scrollContainerRef.current) {
         scrollContainerRef.current.scrollTo({ top: 0, behavior: 'smooth' })
       }
+      return
+    }
+
+    if (isPromo) {
+      if (typeof window !== 'undefined' && customer?.id) {
+        try {
+          localStorage.removeItem(`installer_audit_draft_${customer.id}`)
+        } catch {}
+      }
+      if (onSuccess) onSuccess()
+      onClose()
       return
     }
 
@@ -1158,8 +1181,9 @@ export function InstallerAuditModal({
               }`}
             >
               <Sun className="h-3.5 w-3.5" />
-              <span>Step 1: Solar Hardware Specs</span>
+              <span>{isPromo ? 'Inverter Specifications (Monitoring Promo)' : 'Step 1: Solar Hardware Specs'}</span>
             </button>
+            {!isPromo && (
             <div
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 select-none ${
                 activeTab === 'audit'
@@ -1171,6 +1195,7 @@ export function InstallerAuditModal({
               <ShieldCheck className="h-3.5 w-3.5" />
               <span>Step 2: 7-Point Audit Checklist</span>
             </div>
+            )}
           </div>
         </DialogHeader>
 
@@ -1190,7 +1215,8 @@ export function InstallerAuditModal({
         <form onSubmit={handleSubmit} className="space-y-5 pt-2">
           {activeTab === 'specs' && (
             <div className="space-y-4 animate-in fade-in duration-150">
-              {/* 1. Meter & Utility Section */}
+              {/* 1. Meter & Utility Section — hidden for Monitoring Promo */}
+              {!isPromo && (
               <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
                 <div className="flex items-center justify-between border-b border-slate-200 pb-2">
                   <p className="text-xs font-bold text-[#002868] uppercase tracking-wide">1. DISCO Utility &amp; Meter Connection</p>
@@ -1266,6 +1292,7 @@ export function InstallerAuditModal({
                   </div>
                 </div>
               </div>
+              )}
 
               {/* 2. Inverter Specs */}
               <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
@@ -1390,15 +1417,30 @@ export function InstallerAuditModal({
                       className="h-9 text-xs font-mono bg-white font-bold"
                     />
                   </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs font-semibold">Breaker &amp; Switchgear Spec <span className="text-red-500">*</span></Label>
-                    <Input
-                      value={breakerName}
-                      onChange={(e) => setBreakerName(e.target.value)}
-                      placeholder="e.g. Schneider / ABB AC/DC Breakers"
-                      className="h-9 text-xs bg-white"
-                    />
-                  </div>
+                  {isPromo ? (
+                    <div className="space-y-1">
+                      <Label className="text-xs font-semibold">Meter Phase <span className="text-red-500">*</span></Label>
+                      <Select value={meterPhase} onValueChange={(val) => setMeterPhase(val || '')}>
+                        <SelectTrigger className="h-9 text-xs bg-white">
+                          <SelectValue placeholder="Select phase..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Three Phase">Three Phase</SelectItem>
+                          <SelectItem value="Single Phase">Single Phase</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  ) : (
+                    <div className="space-y-1">
+                      <Label className="text-xs font-semibold">Breaker &amp; Switchgear Spec <span className="text-red-500">*</span></Label>
+                      <Input
+                        value={breakerName}
+                        onChange={(e) => setBreakerName(e.target.value)}
+                        placeholder="e.g. Schneider / ABB AC/DC Breakers"
+                        className="h-9 text-xs bg-white"
+                      />
+                    </div>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
@@ -1626,7 +1668,9 @@ export function InstallerAuditModal({
                 ))}
               </div>
 
-              {/* 3. Battery Energy Storage System (BESS) - Only for Hybrid / Non-Grid-Tied */}
+              {/* 3. Battery Energy Storage System (BESS) — hidden for Grid-Tied & Monitoring Promo */}
+              {!isPromo && (
+              <>
               {!isGridTied && (
                 <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
                   <div className="flex items-center justify-between border-b border-slate-200 pb-2">
@@ -2185,10 +2229,12 @@ export function InstallerAuditModal({
                   </div>
                 </div>
               </div>
+              </>
+              )}
             </div>
           )}
 
-          {activeTab === 'audit' && (
+          {activeTab === 'audit' && !isPromo && (
             <div className="space-y-4 animate-in fade-in duration-150">
               <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl">
                 <p className="text-xs font-bold text-amber-950">Technical Inspection Checklist (Part 3)</p>
@@ -2378,7 +2424,7 @@ export function InstallerAuditModal({
                   type="button"
                   variant="outline"
                   disabled={isSavingDraft || isSubmitting}
-                  onClick={handleSaveSpecsDraft}
+                  onClick={() => handleSaveSpecsDraft(false)}
                   className="text-xs border-amber-300 text-amber-900 bg-amber-50 hover:bg-amber-100 font-bold gap-1.5 cursor-pointer shadow-2xs"
                 >
                   {isSavingDraft ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5 text-amber-600" />}
@@ -2392,7 +2438,7 @@ export function InstallerAuditModal({
                   className="bg-[#135d86] hover:bg-[#f16232] text-white font-bold text-xs gap-2 px-6 shadow-md cursor-pointer transition-colors"
                 >
                   {isSavingDraft ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-                  Save &amp; Go Next <ArrowRight className="h-3.5 w-3.5" />
+                  {isPromo ? 'Save & Move Next' : 'Save & Go Next'} <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </div>
             ) : (

@@ -346,7 +346,7 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
     const hasTab1Error = errorKeys.some(k => tab1Fields.includes(k))
     const hasTab2Error = errorKeys.some(k => tab2Fields.includes(k))
 
-    let tabTarget = 3
+    let tabTarget = isPromo ? 2 : 3
     if (hasTab1Error) {
       tabTarget = 1
     } else if (hasTab2Error) {
@@ -552,12 +552,17 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
     }
   }
 
-  // 3-step tabs
-  const tabs = [
-    { id: 1, label: 'Customer Details' },
-    { id: 2, label: 'Solar System Details' },
-    { id: 3, label: 'System Audit Details' },
-  ]
+  // 3-step tabs (Audit step hidden for Monitoring Promo)
+  const tabs = isPromo
+    ? [
+        { id: 1, label: 'Customer Details' },
+        { id: 2, label: 'Solar System Details' },
+      ]
+    : [
+        { id: 1, label: 'Customer Details' },
+        { id: 2, label: 'Solar System Details' },
+        { id: 3, label: 'System Audit Details' },
+      ]
 
 
   const DISCO_LIST = ['LESCO', 'IESCO', 'K-Electric', 'FESCO', 'MEPCO', 'PESCO', 'GEPCO', 'QESCO', 'HESCO', 'SEPCO', 'TESCO', 'Other']
@@ -1120,7 +1125,7 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                             <SelectContent>
                               {isPromo ? (
                                 <>
-                                  <SelectItem value="Monthly">Monthly (50% Off)</SelectItem>
+                                  <SelectItem value="Monthly">Monthly</SelectItem>
                                   <SelectItem value="Yearly">Yearly (50% Off)</SelectItem>
                                 </>
                               ) : (
@@ -1279,7 +1284,7 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                     <div className="pt-2.5 border-t border-slate-200/80 text-[11px] text-slate-500">
                       {isPromo ? (
                         <span>
-                          <strong className="text-slate-700">Monitoring Promo Policy:</strong> 50% promotional discount applied on Monitoring Only plans (Monthly &amp; Yearly). On-Boarding fee is waived.
+                          <strong className="text-slate-700">Monitoring Promo Policy:</strong> Monthly billed at full rate (0% discount); Yearly includes 50% promotional discount. On-Boarding fee is waived.
                         </span>
                       ) : (
                         <span>
@@ -1431,7 +1436,8 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                   <h2 className="text-lg font-bold text-[var(--color-graphite)]">2. Solar System Details</h2>
                 </div>
 
-                {/* 1. Meter & Utility Details */}
+                {/* 1. Meter & Utility Details — hidden for Monitoring Promo (Inverter-only flow) */}
+                {!isPromo && (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                   {/* Meter Type */}
                   <FormField control={form.control} name="meterType" render={({ field, fieldState }) => (
@@ -1510,6 +1516,7 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                     )
                   }} />
                 </div>
+                )}
 
                 {/* 2. Inverter Configuration Section */}
                 <div className="space-y-4 pt-2 border-t border-line/60">
@@ -1782,6 +1789,9 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                   </div>
                 </div>
 
+                {/* 3. Solar Panels, 4. Battery Storage & 5. Mounting — hidden for Monitoring Promo (Inverter-only flow) */}
+                {!isPromo && (
+                <>
                 {/* 3. Solar Panels Section */}
                 <div className="space-y-4 pt-2 border-t border-line/60">
                   <h3 className="text-xs font-bold text-[#002868] uppercase tracking-wider">Solar Panel Specifications</h3>
@@ -2200,14 +2210,36 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                     )} />
                   </div>
                 </div>
+                </>
+                )}
 
                 <div className="flex justify-between pt-4 border-t border-line">
                   <Button type="button" variant="outline" onClick={() => setActiveTab(1)} className="text-xs gap-2 cursor-pointer">
                     <ChevronLeft className="w-4 h-4" /> Previous: Customer Details
                   </Button>
-                  <Button type="button" onClick={() => handleNextTab(3)} className="bg-[#135d86] hover:bg-[#f16232] text-white font-bold text-xs gap-2 px-6 shadow-sm cursor-pointer">
-                    Next: Installer Details <ChevronRight className="w-4 h-4" />
-                  </Button>
+                  {isPromo ? (
+                    <Button
+                      type="submit"
+                      disabled={uploading || form.formState.isSubmitting}
+                      className="bg-[#135d86] hover:bg-[#f16232] text-white font-bold text-sm px-8 h-11 shadow-md gap-2.5 cursor-pointer disabled:opacity-75"
+                    >
+                      {uploading || form.formState.isSubmitting ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin text-white" />
+                          Creating Sale...
+                        </>
+                      ) : (
+                        <>
+                          <Check className="w-4 h-4" />
+                          Save &amp; Create Sale
+                        </>
+                      )}
+                    </Button>
+                  ) : (
+                    <Button type="button" onClick={() => handleNextTab(3)} className="bg-[#135d86] hover:bg-[#f16232] text-white font-bold text-xs gap-2 px-6 shadow-sm cursor-pointer">
+                      Next: Installer Details <ChevronRight className="w-4 h-4" />
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -2216,7 +2248,7 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
           {/* ═══════════════════════════════════════════════════════════
               TAB 3: Installer Details & System Audit (Updated)
           ═══════════════════════════════════════════════════════════ */}
-          {activeTab === 3 && (
+          {activeTab === 3 && !isPromo && (
             <Card className="shadow-sm border-line bg-white animate-reveal">
               <CardContent className="p-6 space-y-6">
                 <div className="border-b border-line pb-3">

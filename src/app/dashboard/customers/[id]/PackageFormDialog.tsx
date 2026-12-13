@@ -48,9 +48,10 @@ export function PackageFormDialog({
       if (freeMonths !== 0) setFreeMonths(0)
       if (monitoringTime !== 'Monitoring Only') setMonitoringTime('Monitoring Only')
       if (!MONITORING_PROMO_SIZES.includes(systemSizeKw)) setSystemSizeKw('1 - 5 kW')
-      const b = calculatePackageBreakdown(systemSizeKw, packageTier, billingType === 'Yearly' ? 'Yearly' : 'Monthly', 'Monitoring Only')
+      const effectiveBilling = billingType === 'Yearly' ? 'Yearly' : 'Monthly'
+      const b = calculatePackageBreakdown(systemSizeKw, packageTier, effectiveBilling, 'Monitoring Only')
       setBasePrice(b.baseMonthlyRate)
-      setDiscount(50)
+      setDiscount(b.discountPct)
       return
     }
     if (systemSizeKw && packageTier && monitoringTime && billingType && !initialData) {
@@ -198,7 +199,7 @@ export function PackageFormDialog({
                 <SelectContent>
                   {isPromo ? (
                     <>
-                      <SelectItem value="Monthly">Monthly (50% Off)</SelectItem>
+                      <SelectItem value="Monthly">Monthly</SelectItem>
                       <SelectItem value="Yearly">Yearly (50% Off)</SelectItem>
                     </>
                   ) : (

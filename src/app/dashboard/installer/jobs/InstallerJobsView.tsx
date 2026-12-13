@@ -14,6 +14,7 @@ import { activateIpNocConnection, assignInstallerToAudit } from './actions'
 import { useRouter } from 'next/navigation'
 import { SectionHeader } from '@/components/ui/section-header'
 import { formatDate, calculateNextAuditDate, getAuditFrequencyLabel } from '@/lib/utils'
+import { isMonitoringPromo } from '@/lib/pricing'
 
 interface InstallerJobsViewProps {
   customers: any[]
@@ -108,7 +109,10 @@ export function InstallerJobsView({
   }, [customers, isIPNOC, isOMManager, isInstaller, isSuperAdmin])
 
   const systemAuditCustomers = React.useMemo(() => {
-    return customers.filter((c: any) => !isNewSignup(c) || c.status === 'CONNECTION_ACTIVE' || Boolean(c.solarSystem?.lastAuditDate) || (c.systemAudits && c.systemAudits.length > 0))
+    return customers.filter((c: any) => {
+      if (isMonitoringPromo(c.packagePlan?.packageTier) || c.packagePlan?.isMonitoringPromo) return false
+      return !isNewSignup(c) || c.status === 'CONNECTION_ACTIVE' || Boolean(c.solarSystem?.lastAuditDate) || (c.systemAudits && c.systemAudits.length > 0)
+    })
   }, [customers])
 
   // Customers whose audit is DUE — next audit date is today or in the past, OR has a pending audit record
@@ -580,8 +584,13 @@ export function InstallerJobsView({
                         </div>
                       </TableCell>
 
-                      {/* Audit Status & Schedule */}
+                      {/* Audit Status & Schedule (hidden/skipped for Monitoring Promo) */}
                       <TableCell className="border-r text-center">
+                        {(isMonitoringPromo(c.packagePlan?.packageTier) || c.packagePlan?.isMonitoringPromo) ? (
+                          <Badge variant="outline" className="bg-emerald-50 text-emerald-800 border-emerald-200 font-semibold text-[11px]">
+                            Promo: Inverter Only
+                          </Badge>
+                        ) : (
                         <div className="space-y-1 inline-flex flex-col items-center">
                           {onDemandAudit && onDemandAudit.status === 'PENDING' ? (
                             <Badge variant="outline" className="rounded-full bg-blue-50 text-blue-900 border-blue-200 font-semibold text-[10px] shadow-2xs">
@@ -610,6 +619,7 @@ export function InstallerJobsView({
                             </span>
                           </div>
                         </div>
+                        )}
                       </TableCell>
 
                       {/* Job Card & Actions Column */}
@@ -640,7 +650,8 @@ export function InstallerJobsView({
                             </Button>
                           </div>
 
-                          {/* Dedicated System Audit Link & PDF Download */}
+                          {/* Dedicated System Audit Link & PDF Download — hidden for Monitoring Promo */}
+                          {!(isMonitoringPromo(c.packagePlan?.packageTier) || c.packagePlan?.isMonitoringPromo) && (
                           <div className="flex items-center gap-1">
                             <button
                               type="button"
@@ -662,6 +673,7 @@ export function InstallerJobsView({
                               <span>PDF</span>
                             </a>
                           </div>
+                          )}
 
                           {/* NOC Process to Activate Action */}
                           {c.status === 'PENDING_IP_NOC' && (isIPNOC || isSuperAdmin) && c.status !== 'CONNECTION_ACTIVE' && (

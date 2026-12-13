@@ -250,9 +250,36 @@ export async function POST(req: NextRequest) {
       })
     }
 
+    const completePromoSpecs = formData.get('completePromoSpecs') === 'true'
+    if (completePromoSpecs) {
+      const existingCustomer = await prisma.customer.findUnique({
+        where: { id: customerId },
+        select: { status: true, customerCode: true, fullName: true }
+      })
+
+      const updatedCustomer = await prisma.customer.update({
+        where: { id: customerId },
+        data: { status: 'PENDING_ACTIVATION' }
+      })
+
+      await prisma.customerHistory.create({
+        data: {
+          customerId,
+          customerCode: updatedCustomer.customerCode || customerId,
+          customerName: updatedCustomer.fullName || 'Customer',
+          actionType: 'STATUS_CHANGE',
+          oldStatus: (existingCustomer?.status as any) || null,
+          newStatus: 'PENDING_ACTIVATION',
+          notes: 'Completed Inverter Specs for Monitoring Promo (System Audit skipped per promo policy). Routed to O&M Manager for activation.',
+          performedBy: (formData.get('installerName') as string) || 'Installer Team'
+        }
+      })
+    }
+
     revalidatePath('/dashboard/installer/jobs')
     revalidatePath('/dashboard/sales/pending')
     revalidatePath(`/dashboard/customers/${customerId}`)
+    revalidatePath('/dashboard/customers')
 
     return NextResponse.json({ success: true })
   } catch (error: any) {

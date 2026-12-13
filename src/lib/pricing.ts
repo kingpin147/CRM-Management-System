@@ -124,10 +124,11 @@ export function calculatePackageBreakdown(
 ): PricingBreakdown {
   if (isMonitoringPromo(packageTier)) {
     const baseMonthlyRate = getMonitoringPromoFullRate(systemSizeKw)
-    const months = billingType === 'Yearly' ? 12 : 1
+    const isYearly = billingType === 'Yearly'
+    const months = isYearly ? 12 : 1
     const subtotalBeforeDiscount = baseMonthlyRate * months
-    const discountPct = 50
-    const discountAmount = subtotalBeforeDiscount * 0.5
+    const discountPct = isYearly ? 50 : 0
+    const discountAmount = isYearly ? subtotalBeforeDiscount * 0.5 : 0
     const priceAfterDiscount = subtotalBeforeDiscount - discountAmount
     const subscriptionSalesTax = Math.round(priceAfterDiscount * 0.05)
     const onboardingFee = 0
