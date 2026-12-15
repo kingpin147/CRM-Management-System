@@ -134,7 +134,7 @@ export function InstallerJobsView({
 
       // Calculate next audit date; if it's today or in the past, audit is due
       const nextAuditDate = calculateNextAuditDate(
-        c.solarSystem?.lastAuditDate || c.activationDate || c.signupDate,
+        c.solarSystem.lastAuditDate,
         c.packagePlan?.packageTier
       )
       if (!nextAuditDate) return true // Can't determine, show it
@@ -610,12 +610,16 @@ export function InstallerJobsView({
                           <div className="text-[10px] text-slate-500 font-medium">
                             <span>Next Audit: </span>
                             <span className="font-mono font-bold text-slate-800">
-                              {formatDate(
-                                calculateNextAuditDate(
-                                  c.solarSystem?.lastAuditDate || c.activationDate || c.signupDate,
-                                  c.packagePlan?.packageTier
-                                )
-                              )}
+                              {c.solarSystem?.nextAuditDate
+                                ? formatDate(c.solarSystem.nextAuditDate)
+                                : c.solarSystem?.lastAuditDate
+                                ? formatDate(
+                                    calculateNextAuditDate(
+                                      c.solarSystem.lastAuditDate,
+                                      c.packagePlan?.packageTier
+                                    )
+                                  )
+                                : 'Pending First Audit'}
                             </span>
                           </div>
                         </div>

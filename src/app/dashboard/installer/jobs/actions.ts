@@ -3,7 +3,7 @@
 import prisma from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
 import { calculateNextAuditDate, getAuditFrequencyLabel, formatDate } from '@/lib/utils'
-import { calculateNextBillingDate } from '@/lib/pricing'
+import { calculateNextBillingDate, isMonitoringPromo } from '@/lib/pricing'
 import { triggerRegistrationSMS } from '@/lib/integration-helpers'
 import { hasSolarSystemDetails } from '@/lib/solar-system-details'
 
@@ -32,6 +32,7 @@ export async function submitInstallerAudit(formData: FormData) {
     where: { id: customerId },
     include: { packagePlan: true, solarSystem: true }
   })
+  const isPromo = isMonitoringPromo(customerRecord?.packagePlan?.packageTier) || Boolean(customerRecord?.packagePlan?.isMonitoringPromo)
 
   // Part 2: Utility & Meter Connection
   const disco = (formData.get('disco') as string) || ''
@@ -84,10 +85,12 @@ export async function submitInstallerAudit(formData: FormData) {
   const panelWarrantyEnd = parseDateSafe(formData.get('panelWarrantyEnd') as string)
 
   // Server-side validations for Part 2 (Solar Hardware Specs)
-  if (!disco.trim()) throw new Error('DISCO Utility Company is required in Section 1.')
-  if (!discoRefNo.trim()) throw new Error('Consumer Reference # is required in Section 1.')
-  if (!meterType.trim()) throw new Error('Meter Type is required in Section 1.')
-  if (!meterPhase.trim()) throw new Error('Meter Phase is required in Section 1.')
+  if (!isPromo) {
+    if (!disco.trim()) throw new Error('DISCO Utility Company is required in Section 1.')
+    if (!discoRefNo.trim()) throw new Error('Consumer Reference # is required in Section 1.')
+    if (!meterType.trim()) throw new Error('Meter Type is required in Section 1.')
+    if (!meterPhase.trim()) throw new Error('Meter Phase is required in Section 1.')
+  }
   if (!inverterBrand.trim()) throw new Error('Inverter Brand is required in Section 2.')
   if (!inverterSize.trim()) throw new Error('Inverter Size/Capacity is required in Section 2.')
   if (!inverterType.trim()) throw new Error('Inverter Type is required in Section 2.')
@@ -101,13 +104,19 @@ export async function submitInstallerAudit(formData: FormData) {
   if (inverterWarrantyEnds.length === 0 || inverterWarrantyEnds.length < noOfInverters) {
     throw new Error('All Inverter Unit Warranty Expiry Dates must be provided in Section 2.')
   }
-  if (!panelBrand.trim()) throw new Error('Solar PV Panel Brand is required in Section 3.')
-  if (!panelTechnology.trim()) throw new Error('Solar PV Panel Technology is required in Section 3.')
-  if (!panelType.trim()) throw new Error('Solar PV Panel Type is required in Section 3.')
-  if (panelWattage <= 0) throw new Error('Valid Solar Panel Wattage is required in Section 3.')
-  if (noOfPanels <= 0) throw new Error('Valid Number of Solar Panels is required in Section 3.')
-  if (!panelWarrantyEnd) {
-    throw new Error('Valid Solar Panel Warranty Expiry Date is required in Section 3.')
+  if (isPromo) {
+    if (!inverterUsername) throw new Error('Inverter User Name is required for Monitoring Promo.')
+    if (!inverterPassword) throw new Error('Inverter Password is required for Monitoring Promo.')
+  }
+  if (!isPromo) {
+    if (!panelBrand.trim()) throw new Error('Solar PV Panel Brand is required in Section 3.')
+    if (!panelTechnology.trim()) throw new Error('Solar PV Panel Technology is required in Section 3.')
+    if (!panelType.trim()) throw new Error('Solar PV Panel Type is required in Section 3.')
+    if (panelWattage <= 0) throw new Error('Valid Solar Panel Wattage is required in Section 3.')
+    if (noOfPanels <= 0) throw new Error('Valid Number of Solar Panels is required in Section 3.')
+    if (!panelWarrantyEnd) {
+      throw new Error('Valid Solar Panel Warranty Expiry Date is required in Section 3.')
+    }
   }
 
   // Battery Energy Storage System (BESS)
@@ -125,7 +134,7 @@ export async function submitInstallerAudit(formData: FormData) {
     .map(d => parseDateSafe(d))
     .filter((d): d is Date => d !== null)
 
-  if (!isGridTied && noOfBatteries > 0) {
+  if (!isPromo && !isGridTied && noOfBatteries > 0) {
     if (!batteryBrand.trim() || batteryBrand.trim().toUpperCase() === 'N/A') {
       throw new Error('Battery Brand is required in Section 4 when number of batteries is greater than 0.')
     }
@@ -150,12 +159,14 @@ export async function submitInstallerAudit(formData: FormData) {
   const lightningArrestor = (formData.get('lightningArrestor') as string) || ''
   const energyAnalyzer = (formData.get('energyAnalyzer') as string) || ''
 
-  if (!structureType.trim()) throw new Error('Structure Type is required in Section 5.')
-  if (!structureMaterial.trim()) throw new Error('Structure Material is required in Section 5.')
-  if (!breakerName.trim()) throw new Error('Breaker & Switchgear Specification is required in Section 2 (Inverter Specs).')
-  if (!earthing.trim()) throw new Error('Earthing Protection Type is required in Section 5.')
-  if (!systemInstallationDate) {
-    throw new Error('Valid System Installation Date is required in Section 5.')
+  if (!isPromo) {
+    if (!structureType.trim()) throw new Error('Structure Type is required in Section 5.')
+    if (!structureMaterial.trim()) throw new Error('Structure Material is required in Section 5.')
+    if (!breakerName.trim()) throw new Error('Breaker & Switchgear Specification is required in Section 2 (Inverter Specs).')
+    if (!earthing.trim()) throw new Error('Earthing Protection Type is required in Section 5.')
+    if (!systemInstallationDate) {
+      throw new Error('Valid System Installation Date is required in Section 5.')
+    }
   }
 
   const inverterStatus = (formData.get('inverterStatus') as string) || ''
@@ -166,28 +177,30 @@ export async function submitInstallerAudit(formData: FormData) {
   const earthingStatus = (formData.get('earthingStatus') as string) || ''
   const breakerStatus = (formData.get('breakerStatus') as string) || ''
 
-  if (!inverterStatus.trim()) throw new Error('Inverter Operating Condition is required in Part 3 Checklist.')
-  if (!panelStatus.trim()) throw new Error('Solar PV Panels Status is required in Part 3 Checklist.')
-  if (!isGridTied && !batteryStatus.trim()) throw new Error('Battery Storage Health Status is required in Part 3 Checklist.')
-  if (!structureStatus.trim()) throw new Error('Mounting Structure Status is required in Part 3 Checklist.')
-  if (!cableStatus.trim()) throw new Error('Cabling & Conduits Status is required in Part 3 Checklist.')
-  if (!earthingStatus.trim()) throw new Error('Earthing & Protection Status is required in Part 3 Checklist.')
-  if (!breakerStatus.trim()) throw new Error('Breakers & Switchgear Status is required in Part 3 Checklist.')
+  if (!isPromo) {
+    if (!inverterStatus.trim()) throw new Error('Inverter Operating Condition is required in Part 3 Checklist.')
+    if (!panelStatus.trim()) throw new Error('Solar PV Panels Status is required in Part 3 Checklist.')
+    if (!isGridTied && !batteryStatus.trim()) throw new Error('Battery Storage Health Status is required in Part 3 Checklist.')
+    if (!structureStatus.trim()) throw new Error('Mounting Structure Status is required in Part 3 Checklist.')
+    if (!cableStatus.trim()) throw new Error('Cabling & Conduits Status is required in Part 3 Checklist.')
+    if (!earthingStatus.trim()) throw new Error('Earthing & Protection Status is required in Part 3 Checklist.')
+    if (!breakerStatus.trim()) throw new Error('Breakers & Switchgear Status is required in Part 3 Checklist.')
+  }
 
   // Safety Parameters
   const earthingAcOhmsRaw = formData.get('earthingAcOhms') as string
   const earthingDcOhmsRaw = formData.get('earthingDcOhms') as string
-  if (earthingAcOhmsRaw === null || earthingAcOhmsRaw === undefined || earthingAcOhmsRaw.trim() === '' || isNaN(Number(earthingAcOhmsRaw)) || Number(earthingAcOhmsRaw) < 0) {
+  if (!isPromo && (earthingAcOhmsRaw === null || earthingAcOhmsRaw === undefined || earthingAcOhmsRaw.trim() === '' || isNaN(Number(earthingAcOhmsRaw)) || Number(earthingAcOhmsRaw) < 0)) {
     throw new Error('Valid AC Earthing Resistance (Ω) is required in Part 3.')
   }
-  if (earthingDcOhmsRaw === null || earthingDcOhmsRaw === undefined || earthingDcOhmsRaw.trim() === '' || isNaN(Number(earthingDcOhmsRaw)) || Number(earthingDcOhmsRaw) < 0) {
+  if (!isPromo && (earthingDcOhmsRaw === null || earthingDcOhmsRaw === undefined || earthingDcOhmsRaw.trim() === '' || isNaN(Number(earthingDcOhmsRaw)) || Number(earthingDcOhmsRaw) < 0)) {
     throw new Error('Valid DC Earthing Resistance (Ω) is required in Part 3.')
   }
-  const earthingAcOhms = Number(earthingAcOhmsRaw)
-  const earthingDcOhms = Number(earthingDcOhmsRaw)
+  const earthingAcOhms = earthingAcOhmsRaw && !isNaN(Number(earthingAcOhmsRaw)) ? Number(earthingAcOhmsRaw) : 0
+  const earthingDcOhms = earthingDcOhmsRaw && !isNaN(Number(earthingDcOhmsRaw)) ? Number(earthingDcOhmsRaw) : 0
 
   const earthingLastCheck = parseDateSafe(formData.get('earthingLastCheck') as string)
-  if (!earthingLastCheck) throw new Error('Valid Earthing Inspection Date is required in Part 3.')
+  if (!isPromo && !earthingLastCheck) throw new Error('Valid Earthing Inspection Date is required in Part 3.')
 
   const lightningProtectionValue = formData.get('lightningProtection')
   const lightningProtection = lightningProtectionValue === 'true' || lightningProtectionValue === 'Installed' || lightningProtectionValue === 'Yes'

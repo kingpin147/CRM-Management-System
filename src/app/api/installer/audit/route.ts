@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
 import { calculateNextAuditDate, getAuditFrequencyLabel, formatDate } from '@/lib/utils'
+import { isMonitoringPromo } from '@/lib/pricing'
 
 function parseDateSafe(val: any): Date | null {
   if (!val || typeof val !== 'string' || val.trim() === '') return null
@@ -32,6 +33,7 @@ export async function POST(req: NextRequest) {
       where: { id: customerId },
       include: { packagePlan: true, solarSystem: true }
     })
+    const isPromo = isMonitoringPromo(customerRecord?.packagePlan?.packageTier) || Boolean(customerRecord?.packagePlan?.isMonitoringPromo)
 
     // Part 2: Utility & Meter Connection
     const disco = (formData.get('disco') as string) || ''
@@ -84,10 +86,12 @@ export async function POST(req: NextRequest) {
     const panelWarrantyEnd = parseDateSafe(formData.get('panelWarrantyEnd') as string)
 
     // Server-side validations for Part 2 (Solar Hardware Specs)
-    if (!disco.trim()) return NextResponse.json({ error: 'DISCO Utility Company is required in Section 1.' }, { status: 400 })
-    if (!discoRefNo.trim()) return NextResponse.json({ error: 'Consumer Reference # is required in Section 1.' }, { status: 400 })
-    if (!meterType.trim()) return NextResponse.json({ error: 'Meter Type is required in Section 1.' }, { status: 400 })
-    if (!meterPhase.trim()) return NextResponse.json({ error: 'Meter Phase is required in Section 1.' }, { status: 400 })
+    if (!isPromo) {
+      if (!disco.trim()) return NextResponse.json({ error: 'DISCO Utility Company is required in Section 1.' }, { status: 400 })
+      if (!discoRefNo.trim()) return NextResponse.json({ error: 'Consumer Reference # is required in Section 1.' }, { status: 400 })
+      if (!meterType.trim()) return NextResponse.json({ error: 'Meter Type is required in Section 1.' }, { status: 400 })
+      if (!meterPhase.trim()) return NextResponse.json({ error: 'Meter Phase is required in Section 1.' }, { status: 400 })
+    }
     if (!inverterBrand.trim()) return NextResponse.json({ error: 'Inverter Brand is required in Section 2.' }, { status: 400 })
     if (!inverterSize.trim()) return NextResponse.json({ error: 'Inverter Size/Capacity is required in Section 2.' }, { status: 400 })
     if (!inverterType.trim()) return NextResponse.json({ error: 'Inverter Type is required in Section 2.' }, { status: 400 })
@@ -101,13 +105,19 @@ export async function POST(req: NextRequest) {
     if (inverterWarrantyEnds.length === 0 || inverterWarrantyEnds.length < noOfInverters) {
       return NextResponse.json({ error: 'All Inverter Unit Warranty Expiry Dates must be provided in Section 2.' }, { status: 400 })
     }
-    if (!panelBrand.trim()) return NextResponse.json({ error: 'Solar PV Panel Brand is required in Section 3.' }, { status: 400 })
-    if (!panelTechnology.trim()) return NextResponse.json({ error: 'Solar PV Panel Technology is required in Section 3.' }, { status: 400 })
-    if (!panelType.trim()) return NextResponse.json({ error: 'Solar PV Panel Type is required in Section 3.' }, { status: 400 })
-    if (panelWattage <= 0) return NextResponse.json({ error: 'Valid Solar Panel Wattage is required in Section 3.' }, { status: 400 })
-    if (noOfPanels <= 0) return NextResponse.json({ error: 'Valid Number of Solar Panels is required in Section 3.' }, { status: 400 })
-    if (!panelWarrantyEnd) {
-      return NextResponse.json({ error: 'Valid Solar Panel Warranty Expiry Date is required in Section 3.' }, { status: 400 })
+    if (isPromo) {
+      if (!inverterUsername) return NextResponse.json({ error: 'Inverter User Name is required for Monitoring Promo.' }, { status: 400 })
+      if (!inverterPassword) return NextResponse.json({ error: 'Inverter Password is required for Monitoring Promo.' }, { status: 400 })
+    }
+    if (!isPromo) {
+      if (!panelBrand.trim()) return NextResponse.json({ error: 'Solar PV Panel Brand is required in Section 3.' }, { status: 400 })
+      if (!panelTechnology.trim()) return NextResponse.json({ error: 'Solar PV Panel Technology is required in Section 3.' }, { status: 400 })
+      if (!panelType.trim()) return NextResponse.json({ error: 'Solar PV Panel Type is required in Section 3.' }, { status: 400 })
+      if (panelWattage <= 0) return NextResponse.json({ error: 'Valid Solar Panel Wattage is required in Section 3.' }, { status: 400 })
+      if (noOfPanels <= 0) return NextResponse.json({ error: 'Valid Number of Solar Panels is required in Section 3.' }, { status: 400 })
+      if (!panelWarrantyEnd) {
+        return NextResponse.json({ error: 'Valid Solar Panel Warranty Expiry Date is required in Section 3.' }, { status: 400 })
+      }
     }
 
     // Battery Energy Storage System (BESS)
@@ -125,7 +135,7 @@ export async function POST(req: NextRequest) {
       .map(d => parseDateSafe(d))
       .filter((d): d is Date => d !== null)
 
-    if (!isGridTied && noOfBatteries > 0) {
+    if (!isPromo && !isGridTied && noOfBatteries > 0) {
       if (!batteryBrand.trim() || batteryBrand.trim().toUpperCase() === 'N/A') {
         return NextResponse.json({ error: 'Battery Brand is required in Section 4 when number of batteries is greater than 0.' }, { status: 400 })
       }
@@ -150,12 +160,14 @@ export async function POST(req: NextRequest) {
     const energyAnalyzer = (formData.get('energyAnalyzer') as string) || ''
     const systemInstallationDate = parseDateSafe(formData.get('systemInstallationDate') as string)
 
-    if (!structureType.trim()) return NextResponse.json({ error: 'Structure Type is required in Section 5.' }, { status: 400 })
-    if (!structureMaterial.trim()) return NextResponse.json({ error: 'Structure Material is required in Section 5.' }, { status: 400 })
-    if (!breakerName.trim()) return NextResponse.json({ error: 'Breaker & Switchgear Specification is required in Section 2 (Inverter Specs).' }, { status: 400 })
-    if (!earthing.trim()) return NextResponse.json({ error: 'Earthing Protection Type is required in Section 5.' }, { status: 400 })
-    if (!systemInstallationDate) {
-      return NextResponse.json({ error: 'Valid System Installation Date is required in Section 5.' }, { status: 400 })
+    if (!isPromo) {
+      if (!structureType.trim()) return NextResponse.json({ error: 'Structure Type is required in Section 5.' }, { status: 400 })
+      if (!structureMaterial.trim()) return NextResponse.json({ error: 'Structure Material is required in Section 5.' }, { status: 400 })
+      if (!breakerName.trim()) return NextResponse.json({ error: 'Breaker & Switchgear Specification is required in Section 2 (Inverter Specs).' }, { status: 400 })
+      if (!earthing.trim()) return NextResponse.json({ error: 'Earthing Protection Type is required in Section 5.' }, { status: 400 })
+      if (!systemInstallationDate) {
+        return NextResponse.json({ error: 'Valid System Installation Date is required in Section 5.' }, { status: 400 })
+      }
     }
 
     const inverterStatus = (formData.get('inverterStatus') as string) || ''
@@ -166,28 +178,30 @@ export async function POST(req: NextRequest) {
     const earthingStatus = (formData.get('earthingStatus') as string) || ''
     const breakerStatus = (formData.get('breakerStatus') as string) || ''
 
-    if (!inverterStatus.trim()) return NextResponse.json({ error: 'Inverter Operating Condition is required in Part 3 Checklist.' }, { status: 400 })
-    if (!panelStatus.trim()) return NextResponse.json({ error: 'Solar PV Panels Status is required in Part 3 Checklist.' }, { status: 400 })
-    if (!isGridTied && !batteryStatus.trim()) return NextResponse.json({ error: 'Battery Storage Health Status is required in Part 3 Checklist.' }, { status: 400 })
-    if (!structureStatus.trim()) return NextResponse.json({ error: 'Mounting Structure Status is required in Part 3 Checklist.' }, { status: 400 })
-    if (!cableStatus.trim()) return NextResponse.json({ error: 'Cabling & Conduits Status is required in Part 3 Checklist.' }, { status: 400 })
-    if (!earthingStatus.trim()) return NextResponse.json({ error: 'Earthing & Protection Status is required in Part 3 Checklist.' }, { status: 400 })
-    if (!breakerStatus.trim()) return NextResponse.json({ error: 'Breakers & Switchgear Status is required in Part 3 Checklist.' }, { status: 400 })
+    if (!isPromo) {
+      if (!inverterStatus.trim()) return NextResponse.json({ error: 'Inverter Operating Condition is required in Part 3 Checklist.' }, { status: 400 })
+      if (!panelStatus.trim()) return NextResponse.json({ error: 'Solar PV Panels Status is required in Part 3 Checklist.' }, { status: 400 })
+      if (!isGridTied && !batteryStatus.trim()) return NextResponse.json({ error: 'Battery Storage Health Status is required in Part 3 Checklist.' }, { status: 400 })
+      if (!structureStatus.trim()) return NextResponse.json({ error: 'Mounting Structure Status is required in Part 3 Checklist.' }, { status: 400 })
+      if (!cableStatus.trim()) return NextResponse.json({ error: 'Cabling & Conduits Status is required in Part 3 Checklist.' }, { status: 400 })
+      if (!earthingStatus.trim()) return NextResponse.json({ error: 'Earthing & Protection Status is required in Part 3 Checklist.' }, { status: 400 })
+      if (!breakerStatus.trim()) return NextResponse.json({ error: 'Breakers & Switchgear Status is required in Part 3 Checklist.' }, { status: 400 })
+    }
 
     // Safety Parameters
     const earthingAcOhmsRaw = formData.get('earthingAcOhms') as string
     const earthingDcOhmsRaw = formData.get('earthingDcOhms') as string
-    if (earthingAcOhmsRaw === null || earthingAcOhmsRaw === undefined || earthingAcOhmsRaw.trim() === '' || isNaN(Number(earthingAcOhmsRaw)) || Number(earthingAcOhmsRaw) < 0) {
+    if (!isPromo && (earthingAcOhmsRaw === null || earthingAcOhmsRaw === undefined || earthingAcOhmsRaw.trim() === '' || isNaN(Number(earthingAcOhmsRaw)) || Number(earthingAcOhmsRaw) < 0)) {
       return NextResponse.json({ error: 'Valid AC Earthing Resistance (Ω) is required in Part 3.' }, { status: 400 })
     }
-    if (earthingDcOhmsRaw === null || earthingDcOhmsRaw === undefined || earthingDcOhmsRaw.trim() === '' || isNaN(Number(earthingDcOhmsRaw)) || Number(earthingDcOhmsRaw) < 0) {
+    if (!isPromo && (earthingDcOhmsRaw === null || earthingDcOhmsRaw === undefined || earthingDcOhmsRaw.trim() === '' || isNaN(Number(earthingDcOhmsRaw)) || Number(earthingDcOhmsRaw) < 0)) {
       return NextResponse.json({ error: 'Valid DC Earthing Resistance (Ω) is required in Part 3.' }, { status: 400 })
     }
-    const earthingAcOhms = Number(earthingAcOhmsRaw)
-    const earthingDcOhms = Number(earthingDcOhmsRaw)
+    const earthingAcOhms = earthingAcOhmsRaw && !isNaN(Number(earthingAcOhmsRaw)) ? Number(earthingAcOhmsRaw) : 0
+    const earthingDcOhms = earthingDcOhmsRaw && !isNaN(Number(earthingDcOhmsRaw)) ? Number(earthingDcOhmsRaw) : 0
 
     const earthingLastCheck = parseDateSafe(formData.get('earthingLastCheck') as string)
-    if (!earthingLastCheck) return NextResponse.json({ error: 'Valid Earthing Inspection Date is required in Part 3.' }, { status: 400 })
+    if (!isPromo && !earthingLastCheck) return NextResponse.json({ error: 'Valid Earthing Inspection Date is required in Part 3.' }, { status: 400 })
 
     const lightningProtectionValue = formData.get('lightningProtection')
     const lightningProtection = lightningProtectionValue === 'true' || lightningProtectionValue === 'Installed' || lightningProtectionValue === 'Yes'

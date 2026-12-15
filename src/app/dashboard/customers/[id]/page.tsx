@@ -1264,7 +1264,7 @@ export default async function CustomerDetailPage({
                         <TableRow className="border-b hover:bg-transparent">
                           <TableCell className="font-bold text-xs w-44 bg-slate-50 border-r border-slate-200 text-[#002868]">1st Audit Date</TableCell>
                           <TableCell className="text-xs font-mono font-semibold text-slate-800">
-                            {formatDate(customer.solarSystem?.firstAuditDate || customer.solarSystem?.systemInstallationDate || customer.activationDate || customer.signupDate)}
+                            {customer.solarSystem?.firstAuditDate ? formatDate(customer.solarSystem.firstAuditDate) : 'Not Audited Yet'}
                           </TableCell>
                         </TableRow>
 
@@ -1272,9 +1272,9 @@ export default async function CustomerDetailPage({
                         <TableRow className="border-b hover:bg-transparent">
                           <TableCell className="font-bold text-xs bg-slate-50 border-r border-slate-200 text-[#002868]">Date of Last Audit</TableCell>
                           <TableCell className="text-xs font-mono font-bold text-[#002868]">
-                            {customer.solarSystem?.lastAuditDate 
-                              ? formatDate(customer.solarSystem.lastAuditDate) 
-                              : (customer.solarSystem?.systemInstallationDate ? formatDate(customer.solarSystem.systemInstallationDate) : 'Pending Schedule')}
+                            {customer.solarSystem?.lastAuditDate
+                              ? formatDate(customer.solarSystem.lastAuditDate)
+                              : 'Pending Schedule'}
                           </TableCell>
                         </TableRow>
 
@@ -1284,13 +1284,16 @@ export default async function CustomerDetailPage({
                           <TableCell className="text-xs font-mono font-bold text-amber-900">
                             <div className="flex items-center gap-2">
                               <span>
-                                {formatDate(
-                                  customer.solarSystem?.nextAuditDate ||
-                                  calculateNextAuditDate(
-                                    customer.solarSystem?.lastAuditDate || customer.solarSystem?.firstAuditDate || customer.activationDate || customer.signupDate,
-                                    customer.packagePlan?.packageTier
-                                  )
-                                )}
+                                {customer.solarSystem?.nextAuditDate
+                                  ? formatDate(customer.solarSystem.nextAuditDate)
+                                  : (customer.solarSystem?.lastAuditDate || customer.solarSystem?.firstAuditDate)
+                                  ? formatDate(
+                                      calculateNextAuditDate(
+                                        customer.solarSystem?.lastAuditDate || customer.solarSystem?.firstAuditDate,
+                                        customer.packagePlan?.packageTier
+                                      )
+                                    )
+                                  : 'Pending First Audit'}
                               </span>
                               <Badge variant="outline" className="bg-amber-100 text-amber-900 border-amber-300 font-bold text-[10px]">
                                 {getAuditFrequencyLabel(customer.packagePlan?.packageTier)}
@@ -1417,23 +1420,7 @@ export default async function CustomerDetailPage({
                   </TableHeader>
                   <TableBody>
                     {(() => {
-                      const auditList = (customer.systemAudits && customer.systemAudits.length > 0)
-                        ? customer.systemAudits
-                        : (customer.solarSystem?.lastAuditDate || customer.solarSystem?.systemInstallationDate)
-                        ? [
-                            {
-                              id: 'audit-baseline-1',
-                              auditNumber: `AUD-${customer.crfNumber?.replace(/\D/g, '') || customer.customerCode?.replace(/\D/g, '') || '001'}`,
-                              auditType: 'INITIAL',
-                              status: 'COMPLETED',
-                              completedDate: customer.solarSystem?.lastAuditDate || customer.solarSystem?.systemInstallationDate || customer.activationDate || customer.signupDate,
-                              createdAt: customer.solarSystem?.lastAuditDate || customer.solarSystem?.systemInstallationDate || customer.activationDate || customer.signupDate,
-                              performedBy: customer.solarSystem?.installerName || customer.assignedInstaller?.fullName || 'Installer Team',
-                              details: customer.solarSystem,
-                              notes: 'Initial solar installation & 7-point baseline inspection completed.'
-                            }
-                          ]
-                        : []
+                      const auditList = customer.systemAudits || []
 
                       if (auditList.length === 0) {
                         return (

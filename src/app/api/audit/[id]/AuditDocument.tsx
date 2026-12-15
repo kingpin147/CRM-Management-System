@@ -333,11 +333,11 @@ export function AuditDocument({
 }) {
   const solar = customer?.solarSystem || {}
   const plan = customer?.packagePlan || {}
-  const firstAudit = (solar as any)?.firstAuditDate || solar?.systemInstallationDate || customer.activationDate || customer.signupDate
-  const lastAudit = solar?.lastAuditDate || solar?.systemInstallationDate
+  const firstAudit = (solar as any)?.firstAuditDate || null
+  const lastAudit = solar?.lastAuditDate || null
 
-  const baseDateForNext = lastAudit || firstAudit || customer.signupDate
-  const nextAudit = (solar as any)?.nextAuditDate || calculateNextAuditDate(baseDateForNext, plan.packageTier)
+  const baseDateForNext = lastAudit || firstAudit
+  const nextAudit = (solar as any)?.nextAuditDate || (baseDateForNext ? calculateNextAuditDate(baseDateForNext, plan.packageTier) : null)
 
   const crfDisplay = customer.crfNumber || (customer.customerCode ? `CRF-${customer.customerCode.replace(/\D/g, '')}` : 'CRF-PENDING')
   const customerIdDisplay = customer.customerCode?.replace(/\D/g, '') || customer.customerCode || customer.id

@@ -723,9 +723,9 @@ export function InstallerAuditModal({
       if (!netMetering?.trim()) {
         return 'Please select Net Metering / Net Billing status in Section 1.'
       }
-    }
-    if (!meterPhase?.trim()) {
-      return 'Please select the Meter Phase.'
+      if (!meterPhase?.trim()) {
+        return 'Please select the Meter Phase in Section 1.'
+      }
     }
 
     // Section 2: Inverter Unit Specifications
@@ -772,6 +772,12 @@ export function InstallerAuditModal({
     }
 
     if (isPromo) {
+      if (!inverterUsername?.trim()) {
+        return 'Please enter the Inverter User Name in the Inverter section.'
+      }
+      if (!inverterPassword?.trim()) {
+        return 'Please enter the Inverter Password in the Inverter section.'
+      }
       return null
     }
 
@@ -1419,7 +1425,7 @@ export function InstallerAuditModal({
                   </div>
                   {isPromo ? (
                     <div className="space-y-1">
-                      <Label className="text-xs font-semibold">Meter Phase <span className="text-red-500">*</span></Label>
+                      <Label className="text-xs font-semibold">Meter Phase</Label>
                       <Select value={meterPhase} onValueChange={(val) => setMeterPhase(val || '')}>
                         <SelectTrigger className="h-9 text-xs bg-white">
                           <SelectValue placeholder="Select phase..." />
@@ -1540,7 +1546,9 @@ export function InstallerAuditModal({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-1">
-                      <Label className="text-xs font-semibold text-[#002868]">Inverter User Name</Label>
+                      <Label className="text-xs font-semibold text-[#002868]">
+                        Inverter User Name {isPromo && <span className="text-red-500">*</span>}
+                      </Label>
                       <Input
                         value={inverterUsername}
                         onChange={(e) => setInverterUsername(e.target.value)}
@@ -1549,7 +1557,9 @@ export function InstallerAuditModal({
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs font-semibold text-[#002868]">Inverter Password</Label>
+                      <Label className="text-xs font-semibold text-[#002868]">
+                        Inverter Password {isPromo && <span className="text-red-500">*</span>}
+                      </Label>
                       <Input
                         value={inverterPassword}
                         onChange={(e) => setInverterPassword(e.target.value)}
