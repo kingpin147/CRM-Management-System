@@ -101,9 +101,13 @@ export async function createCustomer(formData: FormData) {
   const salesTaxAmount = Number(formData.get('salesTaxAmount') || 0)
   const onboardingFee = Number(formData.get('onboardingFee') || 0)
   const totalAmount = Number(formData.get('totalAmount') || 0)
-  const paidAmount = Number(formData.get('paidAmount') || 0)
   const paymentMode = (formData.get('paymentMode') as string) || ''
   const paymentDescription = (formData.get('paymentDescription') as string) || ''
+  const rawPaidAmount = Number(formData.get('paidAmount') || 0)
+  const paidAmount =
+    paymentMode === 'None' || paymentMode === 'Will Pay Later'
+      ? 0
+      : Math.max(0, Number.isFinite(rawPaidAmount) ? rawPaidAmount : 0)
 
   // Solar System fields (Blank/null when not provided)
   const disco = (formData.get('disco') as string) || null

@@ -195,10 +195,7 @@ export function EditCrfModal({
     }
   }, [isPromo, billingType, freeMonths, monitoringTime, specialDiscount, systemSizeKw])
 
-  // Sync payment amount with calculated total whenever breakdown changes
-  React.useEffect(() => {
-    setPaymentAmount(String(breakdown.grandTotal))
-  }, [breakdown.grandTotal])
+  // Do NOT overwrite paymentAmount when breakdown changes; preserve the user's entered amount (including 0)
 
   // Populate form state whenever selected customer changes
   React.useEffect(() => {
@@ -336,15 +333,18 @@ export function EditCrfModal({
 
       if ((customer as any).transactions && (customer as any).transactions.length > 0) {
         const tx = (customer as any).transactions[0]
-        setPaymentAmount(tx.amount ? String(tx.amount) : '')
+        setPaymentAmount(tx.amount != null ? String(tx.amount) : '0')
         if (tx.paymentMethod) {
           const parts = tx.paymentMethod.split(' | ')
-          setPaymentMode(parts[0] || 'Cash')
+          setPaymentMode(parts[0] || 'None')
           setPaymentDescription(parts.slice(1).join(' | ') || '')
+        } else {
+          setPaymentMode('None')
+          setPaymentDescription('')
         }
       } else {
-        setPaymentAmount('')
-        setPaymentMode('Cash')
+        setPaymentAmount('0')
+        setPaymentMode('None')
         setPaymentDescription('')
       }
     }
@@ -988,11 +988,22 @@ export function EditCrfModal({
 
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-slate-700">Payment Mode</Label>
-                  <Select value={paymentMode} onValueChange={(val) => setPaymentMode(val || '')}>
+                  <Select
+                    value={paymentMode}
+                    onValueChange={(val) => {
+                      const nextMode = val || ''
+                      setPaymentMode(nextMode)
+                      if (nextMode === 'None' || nextMode === 'Will Pay Later') {
+                        setPaymentAmount('0')
+                      }
+                    }}
+                  >
                     <SelectTrigger className="h-9 text-xs">
                       <SelectValue placeholder="Select Payment Mode..." />
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="None">None</SelectItem>
+                      <SelectItem value="Will Pay Later">Will Pay Later</SelectItem>
                       <SelectItem value="Cash">Cash</SelectItem>
                       <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
                       <SelectItem value="Cheque">Cheque</SelectItem>

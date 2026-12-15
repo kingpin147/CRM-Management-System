@@ -1317,13 +1317,23 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel className="text-xs font-semibold">Payment Mode</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value || ''}>
+                            <Select
+                              onValueChange={(val) => {
+                                field.onChange(val)
+                                if (val === 'None' || val === 'Will Pay Later') {
+                                  form.setValue('paidAmount', 0)
+                                }
+                              }}
+                              value={field.value || ''}
+                            >
                               <FormControl>
                                 <SelectTrigger className="w-full h-10 rounded-lg border-slate-200 text-sm font-sans">
                                   <SelectValue placeholder="Select Payment Mode..." />
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
+                                <SelectItem value="None">None</SelectItem>
+                                <SelectItem value="Will Pay Later">Will Pay Later</SelectItem>
                                 <SelectItem value="Cash">Cash</SelectItem>
                                 <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
                                 <SelectItem value="Cheque">Cheque</SelectItem>

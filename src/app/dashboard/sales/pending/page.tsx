@@ -469,36 +469,77 @@ export default async function PendingSalesPage() {
       })
     }
 
-    // 4. Upsert Transaction if paymentAmount and paymentMode are provided
-    const paymentAmount = paymentAmountStr !== '' && paymentAmountStr !== null ? parseFloat(paymentAmountStr) : undefined
-    if (paymentAmount !== undefined && paymentMode) {
-      const methodStr = paymentDescription
-        ? `${paymentMode} | ${paymentDescription}`
-        : paymentMode
-      
+    // 4. Sync Transaction & Ledger Entry with paymentAmount (handles 0 / None / Will Pay Later properly)
+    const parsedPaymentAmount =
+      paymentAmountStr !== '' && paymentAmountStr !== null ? parseFloat(paymentAmountStr) : undefined
+    if (parsedPaymentAmount !== undefined && Number.isFinite(parsedPaymentAmount)) {
+      const isNoPaymentMode = paymentMode === 'None' || paymentMode === 'Will Pay Later'
+      const effectiveAmount = isNoPaymentMode ? 0 : Math.max(0, parsedPaymentAmount)
+
       const existingTransaction = await prisma.transaction.findFirst({
-        where: { customerId }
+        where: { customerId },
+        orderBy: { createdAt: 'asc' },
+      })
+      const existingCreditLedger = await prisma.ledgerEntry.findFirst({
+        where: { customerId, credit: { gt: 0 } },
+        orderBy: { createdAt: 'asc' },
       })
 
-      if (existingTransaction) {
-        await prisma.transaction.update({
-          where: { id: existingTransaction.id },
-          data: {
-            amount: paymentAmount,
-            paymentMethod: methodStr,
-          }
-        })
-      } else if (paymentAmount > 0) {
-        await prisma.transaction.create({
-          data: {
-            customerId,
-            amount: paymentAmount,
-            paymentMethod: methodStr,
-            status: 'COMPLETED',
-          }
-        })
+      if (effectiveAmount <= 0) {
+        if (existingTransaction) {
+          await prisma.transaction.delete({ where: { id: existingTransaction.id } })
+        }
+        if (existingCreditLedger) {
+          await prisma.ledgerEntry.delete({ where: { id: existingCreditLedger.id } })
+        }
+      } else {
+        const cleanMode = paymentMode && !isNoPaymentMode ? paymentMode : 'Cash'
+        const methodStr = paymentDescription ? `${cleanMode} | ${paymentDescription}` : cleanMode
+
+        if (existingTransaction) {
+          await prisma.transaction.update({
+            where: { id: existingTransaction.id },
+            data: {
+              amount: effectiveAmount,
+              paymentMethod: methodStr,
+            },
+          })
+        } else {
+          await prisma.transaction.create({
+            data: {
+              customerId,
+              amount: effectiveAmount,
+              paymentMethod: methodStr,
+              status: 'COMPLETED',
+            },
+          })
+        }
+
+        if (existingCreditLedger) {
+          await prisma.ledgerEntry.update({
+            where: { id: existingCreditLedger.id },
+            data: {
+              credit: effectiveAmount,
+              narration: `Initial Payment Received via ${methodStr}`,
+            },
+          })
+        } else {
+          await prisma.ledgerEntry.create({
+            data: {
+              customerId,
+              date: new Date(),
+              narration: `Initial Payment Received via ${methodStr}`,
+              debit: 0,
+              credit: effectiveAmount,
+              balance: 0,
+            },
+          })
+        }
       }
     }
+
+    // Re-sync initial invoice status (PAID vs UNPAID) and ledger running balances after payment update
+    await syncPreActivationBilling(customerId)
 
     revalidatePath('/dashboard/sales/pending')
     revalidatePath('/dashboard/customers')
