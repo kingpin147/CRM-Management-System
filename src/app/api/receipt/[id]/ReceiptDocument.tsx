@@ -302,7 +302,21 @@ export function ReceiptDocument({
   
   const customerIdDigits = customer?.customerCode ? customer.customerCode.replace(/^[A-Za-z]+-/, '') : (customer?.id || '9742')
   const amount = Number(receipt?.credit || receipt?.amount || 50000)
-  const narration = receipt?.narration || 'Payment received for INV-2026-007 via Bank Alfalah / 1Link'
+  const narration = receipt?.narration || ''
+
+  // Extract selected payment mode from paymentMethod or narration
+  const rawModeFromField = receipt?.paymentMethod
+    ? String(receipt.paymentMethod).split(' | ')[0].trim()
+    : ''
+  const rawModeFromNarration =
+    narration.match(/\(([^)]+)\)/)?.[1]?.trim() ||
+    narration.match(/\bvia\s+([^|\-:]+)/i)?.[1]?.trim() ||
+    ''
+  const selectedMode = rawModeFromField || rawModeFromNarration
+  const descriptionLine =
+    selectedMode && !['none', 'will pay later'].includes(selectedMode.toLowerCase())
+      ? `Thank You for Your Payment. Payment Received by ${selectedMode}`
+      : 'Thank You for Your Payment. Payment Received'
 
   return (
     <Document>
@@ -405,7 +419,7 @@ export function ReceiptDocument({
               <Text style={styles.tableHeaderCol3}>Amount (PKR)</Text>
             </View>
             <View style={styles.tableRow}>
-              <Text style={styles.tableCol1}>Thank You for Your Payment. Payment Received</Text>
+              <Text style={styles.tableCol1}>{descriptionLine}</Text>
               <Text style={styles.tableCol3}>{amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</Text>
             </View>
           </View>
