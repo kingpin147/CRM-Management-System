@@ -405,7 +405,7 @@ export function ReceiptDocument({
               <Text style={styles.tableHeaderCol3}>Amount (PKR)</Text>
             </View>
             <View style={styles.tableRow}>
-              <Text style={styles.tableCol1}>{narration}</Text>
+              <Text style={styles.tableCol1}>Thank You for Your Payment. Payment Received</Text>
               <Text style={styles.tableCol3}>{amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</Text>
             </View>
           </View>
