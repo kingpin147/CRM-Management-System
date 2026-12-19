@@ -111,7 +111,18 @@ export async function createCustomer(formData: FormData) {
 
   // Solar System fields (Blank/null when not provided)
   const disco = (formData.get('disco') as string) || null
-  const discoRefNo = (formData.get('discoRefNo') as string) || null
+  const noOfMeters = Math.max(1, Number(formData.get('noOfMeters') || 1) || 1)
+  const rawDiscoRefNos = formData.get('discoRefNos') as string | null
+  let discoRefNos: string[] = []
+  if (rawDiscoRefNos) {
+    try {
+      const parsed = JSON.parse(rawDiscoRefNos)
+      if (Array.isArray(parsed)) discoRefNos = parsed.map((v) => String(v || '').trim()).filter(Boolean)
+    } catch {}
+  }
+  const rawDiscoRefNo = ((formData.get('discoRefNo') as string) || '').trim()
+  if (discoRefNos.length === 0 && rawDiscoRefNo) discoRefNos = [rawDiscoRefNo]
+  const discoRefNo = discoRefNos[0] || rawDiscoRefNo || null
   const meterType = (formData.get('meterType') as string) || ''
   const meterPhase = (formData.get('meterPhase') as string) || null
   const netMetering = (formData.get('netMetering') as string) || null
@@ -278,6 +289,8 @@ export async function createCustomer(formData: FormData) {
           create: {
             disco,
             discoRefNo,
+            discoRefNos,
+            noOfMeters,
             meterType,
             meterPhase,
             netMetering,

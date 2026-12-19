@@ -96,6 +96,18 @@ export function EditCrfModal({
   // Solar System Specifications
   const [disco, setDisco] = React.useState('')
   const [discoRefNo, setDiscoRefNo] = React.useState('')
+  const [noOfMeters, setNoOfMeters] = React.useState<number>(1)
+  const [discoRefNos, setDiscoRefNos] = React.useState<string[]>([''])
+
+  const handleNoOfMetersChange = (count: number) => {
+    const valid = Math.max(1, Math.min(10, count || 1))
+    setNoOfMeters(valid)
+    setDiscoRefNos((prev) => {
+      const next = [...prev]
+      while (next.length < valid) next.push('')
+      return next.slice(0, valid)
+    })
+  }
   const [meterType, setMeterType] = React.useState('')
   const [meterPhase, setMeterPhase] = React.useState('')
   const [netMetering, setNetMetering] = React.useState('')
@@ -240,6 +252,14 @@ export function EditCrfModal({
         const s = customer.solarSystem
         setDisco(s.disco || '')
         setDiscoRefNo(s.discoRefNo || '')
+        const existingRefs: string[] = Array.isArray(s.discoRefNos) && s.discoRefNos.length > 0
+          ? s.discoRefNos
+          : (s.discoRefNo ? [s.discoRefNo] : [''])
+        const metersCount = Math.max(1, Number(s.noOfMeters) || existingRefs.length || 1)
+        const paddedRefs = [...existingRefs]
+        while (paddedRefs.length < metersCount) paddedRefs.push('')
+        setNoOfMeters(metersCount)
+        setDiscoRefNos(paddedRefs.slice(0, metersCount))
         setMeterType(s.meterType || '')
         setMeterPhase(s.meterPhase || '')
         setNetMetering(s.netMetering || '')
@@ -425,7 +445,10 @@ export function EditCrfModal({
 
       // Utility & DISCO specs
       formData.append('disco', disco)
-      formData.append('discoRefNo', discoRefNo)
+      const cleanDiscoRefs = discoRefNos.slice(0, noOfMeters).map((v) => v.trim()).filter(Boolean)
+    formData.append('noOfMeters', String(noOfMeters))
+    formData.append('discoRefNos', JSON.stringify(cleanDiscoRefs))
+    formData.append('discoRefNo', cleanDiscoRefs[0] || discoRefNo)
       formData.append('meterType', meterType)
       formData.append('meterPhase', meterPhase)
       formData.append('netMetering', netMetering)
@@ -1046,15 +1069,39 @@ export function EditCrfModal({
                     placeholder="e.g. LESCO, FESCO"
                   />
                 </div>
-                <div className="space-y-1 sm:col-span-2">
-                  <Label className="text-xs font-semibold text-slate-700">Consumer Reference # / ID</Label>
-                  <Input 
-                    value={discoRefNo} 
-                    onChange={(e) => setDiscoRefNo(e.target.value)} 
-                    className="h-9 text-xs font-mono" 
-                    placeholder="e.g. 04 11223 3445500 U"
-                  />
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-slate-700">Number of Meters</Label>
+                  <Select value={String(noOfMeters)} onValueChange={(v) => handleNoOfMetersChange(Number(v) || 1)}>
+                    <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Meters..." /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="1" className="text-xs">1 Meter</SelectItem>
+                      <SelectItem value="2" className="text-xs">2 Meters</SelectItem>
+                      <SelectItem value="3" className="text-xs">3 Meters</SelectItem>
+                      <SelectItem value="4" className="text-xs">4 Meters</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
+                {Array.from({ length: noOfMeters }).map((_, idx) => (
+                  <div key={`crf-meter-${idx}`} className="space-y-1 sm:col-span-2">
+                    <Label className="text-xs font-semibold text-slate-700">
+                      {disco || 'LESCO'} Consumer ID {noOfMeters > 1 ? `#${idx + 1}` : '/ Ref #'}
+                    </Label>
+                    <Input
+                      value={discoRefNos[idx] || ''}
+                      onChange={(e) => {
+                        const val = e.target.value
+                        setDiscoRefNos((prev) => {
+                          const next = [...prev]
+                          next[idx] = val
+                          return next
+                        })
+                        if (idx === 0) setDiscoRefNo(val)
+                      }}
+                      className="h-9 text-xs font-mono"
+                      placeholder="e.g. 04 11223 3445500 U"
+                    />
+                  </div>
+                ))}
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-slate-700">Meter Type</Label>
                   <Select value={meterType} onValueChange={(v) => setMeterType(v || '')}>

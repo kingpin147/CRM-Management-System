@@ -36,7 +36,17 @@ export async function submitInstallerAudit(formData: FormData) {
 
   // Part 2: Utility & Meter Connection
   const disco = (formData.get('disco') as string) || ''
-  const discoRefNo = (formData.get('discoRefNo') as string) || ''
+  const noOfMeters = Math.max(1, Number(formData.get('noOfMeters') || 1) || 1)
+  let discoRefNos: string[] = []
+  const rawDiscoRefNos = formData.get('discoRefNos') as string | null
+  if (rawDiscoRefNos) {
+    try {
+      const parsed = JSON.parse(rawDiscoRefNos)
+      if (Array.isArray(parsed)) discoRefNos = parsed.map((v) => String(v || '').trim()).filter(Boolean)
+    } catch {}
+  }
+  const discoRefNo = discoRefNos[0] || (formData.get('discoRefNo') as string) || ''
+  if (discoRefNos.length === 0 && discoRefNo.trim()) discoRefNos = [discoRefNo.trim()]
   const meterType = (formData.get('meterType') as string) || ''
   const meterPhase = (formData.get('meterPhase') as string) || ''
   const zeroExportValue = formData.get('zeroExportDevice')
@@ -244,6 +254,8 @@ export async function submitInstallerAudit(formData: FormData) {
       netMetering,
       disco,
       discoRefNo,
+      discoRefNos,
+      noOfMeters,
       inverterBrand,
       inverterType,
       inverterPhase,
@@ -312,6 +324,8 @@ export async function submitInstallerAudit(formData: FormData) {
       netMetering,
       disco,
       discoRefNo,
+      discoRefNos,
+      noOfMeters,
       inverterBrand,
       inverterType,
       inverterPhase,
@@ -546,7 +560,17 @@ export async function saveSolarSpecsOnly(formData: FormData) {
 
   // Part 2: Utility & Meter Connection
   const disco = (formData.get('disco') as string) || ''
-  const discoRefNo = (formData.get('discoRefNo') as string) || ''
+  const noOfMeters = Math.max(1, Number(formData.get('noOfMeters') || 1) || 1)
+  let discoRefNos: string[] = []
+  const rawDiscoRefNos = formData.get('discoRefNos') as string | null
+  if (rawDiscoRefNos) {
+    try {
+      const parsed = JSON.parse(rawDiscoRefNos)
+      if (Array.isArray(parsed)) discoRefNos = parsed.map((v) => String(v || '').trim()).filter(Boolean)
+    } catch {}
+  }
+  const discoRefNo = discoRefNos[0] || (formData.get('discoRefNo') as string) || ''
+  if (discoRefNos.length === 0 && discoRefNo.trim()) discoRefNos = [discoRefNo.trim()]
   const meterType = (formData.get('meterType') as string) || ''
   const meterPhase = (formData.get('meterPhase') as string) || ''
   const zeroExportValue = formData.get('zeroExportDevice')
@@ -654,6 +678,8 @@ export async function saveSolarSpecsOnly(formData: FormData) {
       netMetering,
       disco,
       discoRefNo,
+      discoRefNos,
+      noOfMeters,
       inverterBrand,
       inverterType,
       inverterPhase,
@@ -709,6 +735,8 @@ export async function saveSolarSpecsOnly(formData: FormData) {
       netMetering,
       disco,
       discoRefNo,
+      discoRefNos,
+      noOfMeters,
       inverterBrand,
       inverterType,
       inverterPhase,

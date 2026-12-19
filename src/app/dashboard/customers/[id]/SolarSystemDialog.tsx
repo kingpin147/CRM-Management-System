@@ -97,6 +97,26 @@ export function SolarSystemDialog({
   // Utility & Protection
   const [disco, setDisco] = React.useState(solarSystem?.disco || '')
   const [discoRefNo, setDiscoRefNo] = React.useState(solarSystem?.discoRefNo || '')
+  const [noOfMeters, setNoOfMeters] = React.useState<number>(() => {
+    const refs = solarSystem?.discoRefNos?.length ? solarSystem.discoRefNos : (solarSystem?.discoRefNo ? [solarSystem.discoRefNo] : [])
+    return Math.max(1, Number(solarSystem?.noOfMeters) || refs.length || 1)
+  })
+  const [discoRefNos, setDiscoRefNos] = React.useState<string[]>(() => {
+    const refs = solarSystem?.discoRefNos?.length ? [...solarSystem.discoRefNos] : (solarSystem?.discoRefNo ? [solarSystem.discoRefNo] : [''])
+    const count = Math.max(1, Number(solarSystem?.noOfMeters) || refs.length || 1)
+    while (refs.length < count) refs.push('')
+    return refs.slice(0, count)
+  })
+
+  const handleNoOfMetersChange = (count: number) => {
+    const valid = Math.max(1, Math.min(10, count || 1))
+    setNoOfMeters(valid)
+    setDiscoRefNos((prev) => {
+      const next = [...prev]
+      while (next.length < valid) next.push('')
+      return next.slice(0, valid)
+    })
+  }
   const [meterType, setMeterType] = React.useState(solarSystem?.meterType || '')
   const [meterPhase, setMeterPhase] = React.useState(solarSystem?.meterPhase || '')
   const [zeroExportDevice, setZeroExportDevice] = React.useState(
@@ -141,6 +161,13 @@ export function SolarSystemDialog({
 
       setDisco(solarSystem.disco || '')
       setDiscoRefNo(solarSystem.discoRefNo || '')
+      const refs: string[] = solarSystem.discoRefNos?.length
+        ? [...solarSystem.discoRefNos]
+        : (solarSystem.discoRefNo ? [solarSystem.discoRefNo] : [''])
+      const count = Math.max(1, Number(solarSystem.noOfMeters) || refs.length || 1)
+      while (refs.length < count) refs.push('')
+      setNoOfMeters(count)
+      setDiscoRefNos(refs.slice(0, count))
       setMeterType(solarSystem.meterType || '')
       setMeterPhase(solarSystem.meterPhase || '')
       setZeroExportDevice(solarSystem.zeroExportDevice == null ? '' : (solarSystem.zeroExportDevice ? 'Installed' : 'Not Installed'))
@@ -323,7 +350,10 @@ export function SolarSystemDialog({
       formData.append('batteryWarrantyEnds', JSON.stringify(batteryWarrantyEnds.slice(0, noOfBatteries)))
 
       formData.append('disco', disco)
-      formData.append('discoRefNo', discoRefNo)
+      const cleanDiscoRefs = discoRefNos.slice(0, noOfMeters).map((v) => v.trim()).filter(Boolean)
+      formData.append('noOfMeters', String(noOfMeters))
+      formData.append('discoRefNos', JSON.stringify(cleanDiscoRefs))
+      formData.append('discoRefNo', cleanDiscoRefs[0] || discoRefNo)
       formData.append('meterType', meterType)
       formData.append('meterPhase', meterPhase)
       formData.append('zeroExportDevice', zeroExportDevice)
@@ -1022,14 +1052,39 @@ export function SolarSystemDialog({
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs font-semibold text-[var(--color-ink)]">{disco || 'DISCO'} Ref / Consumer ID #</Label>
-                    <Input
-                      value={discoRefNo}
-                      onChange={(e) => setDiscoRefNo(formatDiscoRefNo(e.target.value))}
-                      placeholder="e.g. 04-11515-0469701 U"
-                      className="h-9 text-xs border-[var(--color-line)] bg-white font-mono font-bold tracking-wider"
-                    />
+                    <Label className="text-xs font-semibold text-[var(--color-ink)]">Number of Meters</Label>
+                    <select
+                      value={noOfMeters}
+                      onChange={(e) => handleNoOfMetersChange(Number(e.target.value) || 1)}
+                      className="w-full h-9 px-2.5 rounded-lg border border-[var(--color-line)] text-xs font-medium text-[var(--color-ink)] bg-white"
+                    >
+                      <option value={1}>1 Meter</option>
+                      <option value={2}>2 Meters</option>
+                      <option value={3}>3 Meters</option>
+                      <option value={4}>4 Meters</option>
+                    </select>
                   </div>
+                  {Array.from({ length: noOfMeters }).map((_, idx) => (
+                    <div key={`solar-meter-${idx}`} className="space-y-1">
+                      <Label className="text-xs font-semibold text-[var(--color-ink)]">
+                        {disco || 'LESCO'} Consumer ID {noOfMeters > 1 ? `#${idx + 1}` : '#'}
+                      </Label>
+                      <Input
+                        value={discoRefNos[idx] || ''}
+                        onChange={(e) => {
+                          const formatted = formatDiscoRefNo(e.target.value)
+                          setDiscoRefNos((prev) => {
+                            const next = [...prev]
+                            next[idx] = formatted
+                            return next
+                          })
+                          if (idx === 0) setDiscoRefNo(formatted)
+                        }}
+                        placeholder="e.g. 04-11515-0469701 U"
+                        className="h-9 text-xs border-[var(--color-line)] bg-white font-mono font-bold tracking-wider"
+                      />
+                    </div>
+                  ))}
                   <div className="space-y-1">
                     <Label className="text-xs font-semibold text-[var(--color-ink)]">Meter Type</Label>
                     <select

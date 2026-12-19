@@ -136,6 +136,19 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
     },
   })
 
+  const [noOfMeters, setNoOfMeters] = useState<number>(1)
+  const [extraDiscoRefNos, setExtraDiscoRefNos] = useState<string[]>([])
+
+  const handleNoOfMetersChange = (count: number) => {
+    const valid = Math.max(1, Math.min(10, count || 1))
+    setNoOfMeters(valid)
+    setExtraDiscoRefNos((prev) => {
+      const next = [...prev]
+      while (next.length < valid - 1) next.push('')
+      return next.slice(0, Math.max(0, valid - 1))
+    })
+  }
+
   // Dynamic Pricing Calculation from Centralized Pricing Engine
   const systemSizeKw   = form.watch('systemSizeKw')
   const customSystemSize = form.watch('customSystemSize')
@@ -513,6 +526,13 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
       formData.set('onboardingFee',   Math.round(onboardingFee).toString())
       formData.set('totalAmount',     Math.round(grandTotal).toString())
       formData.set('freeMonths',         (values.freeMonths ?? 0).toString())
+      formData.set('noOfMeters', String(noOfMeters))
+      const allDiscoRefs = [
+        (values.discoRefNo || '').trim(),
+        ...extraDiscoRefNos.slice(0, Math.max(0, noOfMeters - 1)).map((s) => s.trim()),
+      ].filter(Boolean)
+      formData.set('discoRefNos', JSON.stringify(allDiscoRefs))
+      if (allDiscoRefs[0]) formData.set('discoRefNo', allDiscoRefs[0])
       if (cnicFrontUrl) {
         formData.append('cnicFrontUrl', cnicFrontUrl)
         formData.append('cnicImageUrl', cnicFrontUrl)
@@ -1505,12 +1525,35 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                     </FormItem>
                   )} />
 
-                  {/* DISCO Customer ID # */}
+                  {/* Number of Meters */}
+                  <FormItem>
+                    <FormLabel className="text-xs font-semibold">Number of Meters</FormLabel>
+                    <Select
+                      value={String(noOfMeters)}
+                      onValueChange={(v) => handleNoOfMetersChange(Number(v) || 1)}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="h-10 text-xs bg-white">
+                          <SelectValue placeholder="Select meters..." />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="1">1 Meter</SelectItem>
+                        <SelectItem value="2">2 Meters</SelectItem>
+                        <SelectItem value="3">3 Meters</SelectItem>
+                        <SelectItem value="4">4 Meters</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+
+                  {/* DISCO Customer ID # (Meter 1 + Extra Meters) */}
                   <FormField control={form.control} name="discoRefNo" render={({ field }) => {
                     const currentDisco = form.watch('disco') || 'LESCO'
                     return (
                       <FormItem className="md:col-span-3">
-                        <FormLabel className="text-xs font-bold text-[#002868]">{currentDisco} Customer ID #</FormLabel>
+                        <FormLabel className="text-xs font-bold text-[#002868]">
+                          {currentDisco} Consumer ID {noOfMeters > 1 ? '#1' : '#'}
+                        </FormLabel>
                         <FormControl>
                           <Input
                             placeholder="e.g. 04-11515-0469701 U"
@@ -1525,6 +1568,32 @@ export function CustomerForm({ users }: { users?: { id: string, fullName: string
                       </FormItem>
                     )
                   }} />
+
+                  {Array.from({ length: Math.max(0, noOfMeters - 1) }).map((_, idx) => {
+                    const currentDisco = form.watch('disco') || 'LESCO'
+                    return (
+                      <FormItem key={`extra-meter-${idx}`} className="md:col-span-3">
+                        <FormLabel className="text-xs font-bold text-[#002868]">
+                          {currentDisco} Consumer ID #{idx + 2}
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="e.g. 04-11515-0469701 U"
+                            value={extraDiscoRefNos[idx] || ''}
+                            onChange={(e) => {
+                              const formatted = formatDiscoRefNo(e.target.value)
+                              setExtraDiscoRefNos((prev) => {
+                                const next = [...prev]
+                                next[idx] = formatted
+                                return next
+                              })
+                            }}
+                            className="h-10 text-xs font-mono font-bold tracking-wider max-w-md"
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )
+                  })}
                 </div>
                 )}
 

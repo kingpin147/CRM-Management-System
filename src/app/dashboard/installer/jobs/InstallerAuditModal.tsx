@@ -92,6 +92,26 @@ export function InstallerAuditModal({
   // 1. DISCO Utility & Meter Connection
   const [disco, setDisco] = React.useState(solar.disco || '')
   const [discoRefNo, setDiscoRefNo] = React.useState(solar.discoRefNo || '')
+  const [noOfMeters, setNoOfMeters] = React.useState<number>(() => {
+    const refs = solar.discoRefNos?.length ? solar.discoRefNos : (solar.discoRefNo ? [solar.discoRefNo] : [])
+    return Math.max(1, Number(solar.noOfMeters) || refs.length || 1)
+  })
+  const [discoRefNos, setDiscoRefNos] = React.useState<string[]>(() => {
+    const refs = solar.discoRefNos?.length ? [...solar.discoRefNos] : (solar.discoRefNo ? [solar.discoRefNo] : [''])
+    const count = Math.max(1, Number(solar.noOfMeters) || refs.length || 1)
+    while (refs.length < count) refs.push('')
+    return refs.slice(0, count)
+  })
+
+  const handleNoOfMetersChange = (count: number) => {
+    const valid = Math.max(1, Math.min(10, count || 1))
+    setNoOfMeters(valid)
+    setDiscoRefNos((prev) => {
+      const next = [...prev]
+      while (next.length < valid) next.push('')
+      return next.slice(0, valid)
+    })
+  }
   const [meterType, setMeterType] = React.useState(solar.meterType || '')
   const [meterPhase, setMeterPhase] = React.useState(solar.meterPhase || '')
   const [zeroExportDevice, setZeroExportDevice] = React.useState(solar.zeroExportDevice == null ? '' : solar.zeroExportDevice ? 'Installed' : 'Not Installed')
@@ -338,6 +358,13 @@ export function InstallerAuditModal({
       // Section 1
       setDisco(s.disco || draft?.disco || '')
       setDiscoRefNo(s.discoRefNo || draft?.discoRefNo || '')
+      const existingRefs: string[] = s.discoRefNos?.length
+        ? [...s.discoRefNos]
+        : (s.discoRefNo ? [s.discoRefNo] : (draft?.discoRefNo ? [draft.discoRefNo] : ['']))
+      const metersCount = Math.max(1, Number(s.noOfMeters) || existingRefs.length || 1)
+      while (existingRefs.length < metersCount) existingRefs.push('')
+      setNoOfMeters(metersCount)
+      setDiscoRefNos(existingRefs.slice(0, metersCount))
       setMeterType(s.meterType || draft?.meterType || '')
       setMeterPhase(s.meterPhase || draft?.meterPhase || '')
       setZeroExportDevice(s.zeroExportDevice != null ? (s.zeroExportDevice ? 'Installed' : 'Not Installed') : (draft?.zeroExportDevice || ''))
@@ -886,7 +913,10 @@ export function InstallerAuditModal({
     const formData = new FormData()
     formData.append('customerId', customer.id)
     formData.append('disco', disco)
-    formData.append('discoRefNo', discoRefNo)
+    const cleanDiscoRefs = discoRefNos.slice(0, noOfMeters).map((v) => v.trim()).filter(Boolean)
+    formData.append('noOfMeters', String(noOfMeters))
+    formData.append('discoRefNos', JSON.stringify(cleanDiscoRefs))
+    formData.append('discoRefNo', cleanDiscoRefs[0] || discoRefNo)
     formData.append('meterType', meterType)
     formData.append('meterPhase', meterPhase)
     formData.append('zeroExportDevice', zeroExportDevice)
@@ -1240,14 +1270,40 @@ export function InstallerAuditModal({
                     />
                   </div>
                   <div className="space-y-1 sm:col-span-1">
-                    <Label className="text-xs font-semibold">Consumer Reference # <span className="text-red-500">*</span></Label>
-                    <Input
-                      value={discoRefNo}
-                      onChange={(e) => setDiscoRefNo(formatDiscoRefNo(e.target.value))}
-                      placeholder="e.g. 04-11515-0469701 U"
-                      className="h-9 text-xs font-mono bg-white uppercase font-bold"
-                    />
+                    <Label className="text-xs font-semibold">Number of Meters</Label>
+                    <Select value={String(noOfMeters)} onValueChange={(val) => handleNoOfMetersChange(Number(val) || 1)}>
+                      <SelectTrigger className="h-9 text-xs bg-white">
+                        <SelectValue placeholder="Select meters..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="1">1 Meter</SelectItem>
+                        <SelectItem value="2">2 Meters</SelectItem>
+                        <SelectItem value="3">3 Meters</SelectItem>
+                        <SelectItem value="4">4 Meters</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
+                  {Array.from({ length: noOfMeters }).map((_, idx) => (
+                    <div key={`inst-meter-${idx}`} className="space-y-1 sm:col-span-1">
+                      <Label className="text-xs font-semibold">
+                        {disco || 'LESCO'} Consumer ID {noOfMeters > 1 ? `#${idx + 1}` : '#'} {idx === 0 && <span className="text-red-500">*</span>}
+                      </Label>
+                      <Input
+                        value={discoRefNos[idx] || ''}
+                        onChange={(e) => {
+                          const formatted = formatDiscoRefNo(e.target.value)
+                          setDiscoRefNos((prev) => {
+                            const next = [...prev]
+                            next[idx] = formatted
+                            return next
+                          })
+                          if (idx === 0) setDiscoRefNo(formatted)
+                        }}
+                        placeholder="e.g. 04-11515-0469701 U"
+                        className="h-9 text-xs font-mono bg-white uppercase font-bold"
+                      />
+                    </div>
+                  ))}
                   <div className="space-y-1 sm:col-span-1">
                     <Label className="text-xs font-semibold">Meter Type <span className="text-red-500">*</span></Label>
                     <Select value={meterType} onValueChange={(val) => setMeterType(val || '')}>

@@ -108,7 +108,17 @@ export default async function PendingSalesPage() {
     const zeroExportDevice = formData.get('zeroExportDevice') === 'Yes' ? true : formData.get('zeroExportDevice') === 'No' ? false : undefined
     const netMetering = (formData.get('netMetering') as string) || undefined
     const disco = (formData.get('disco') as string) || undefined
-    const discoRefNo = (formData.get('discoRefNo') as string) || undefined
+    const rawDiscoRefNos = formData.get('discoRefNos') as string | null
+    let discoRefNos: string[] | undefined = undefined
+    if (rawDiscoRefNos !== null) {
+      try {
+        const parsed = JSON.parse(rawDiscoRefNos)
+        if (Array.isArray(parsed)) discoRefNos = parsed.map((v) => String(v || '').trim()).filter(Boolean)
+      } catch {}
+    }
+    const noOfMetersStr = formData.get('noOfMeters') as string | null
+    const noOfMeters = noOfMetersStr ? Math.max(1, parseInt(noOfMetersStr, 10) || 1) : undefined
+    const discoRefNo = (discoRefNos && discoRefNos[0]) || (formData.get('discoRefNo') as string) || undefined
     
     const inverterType = (formData.get('inverterType') as string) || undefined
     const inverterPhase = (formData.get('inverterPhase') as string) || undefined
@@ -320,6 +330,8 @@ export default async function PendingSalesPage() {
         netMetering: netMetering ?? null,
         disco: disco,
         discoRefNo: discoRefNo,
+        discoRefNos: discoRefNos || (discoRefNo ? [discoRefNo] : []),
+        noOfMeters: noOfMeters ?? 1,
         
         inverterBrand: inverterBrand || '',
         inverterType: inverterType || '',
@@ -397,6 +409,8 @@ export default async function PendingSalesPage() {
         ...(netMetering !== undefined ? { netMetering } : {}),
         disco,
         discoRefNo,
+        ...(discoRefNos !== undefined ? { discoRefNos } : {}),
+        ...(noOfMeters !== undefined ? { noOfMeters } : {}),
         
         inverterBrand,
         inverterType,

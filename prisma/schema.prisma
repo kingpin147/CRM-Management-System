@@ -116,7 +116,9 @@ model SolarSystem {
   customerId             String    @unique
   customer               Customer  @relation(fields: [customerId], references: [id])
   disco                  String? // LESCO, etc.
-  discoRefNo             String? // DISCO Reference Number / Consumer ID
+  discoRefNo             String? // DISCO Reference Number / Consumer ID (primary / meter 1)
+  discoRefNos            String[]  @default([]) // Multiple DISCO Consumer IDs when noOfMeters > 1
+  noOfMeters             Int       @default(1) // Number of meters (default 1)
   meterType              String // Green Meter, Non Green
   meterPhase             String? // Single Phase, Three Phase
   zeroExportDevice       Boolean?

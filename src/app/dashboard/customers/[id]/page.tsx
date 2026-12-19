@@ -538,13 +538,18 @@ export default async function CustomerDetailPage({
                           <TableRow className="border-b hover:bg-transparent">
                             <TableCell className="font-bold text-xs w-44 bg-slate-50 border-r border-slate-200 text-[#002868]">Meter Type</TableCell>
                             <TableCell className="text-xs">
-                              {customer.solarSystem?.meterType ? (
-                                <Badge variant="outline" className="bg-amber-100 text-amber-950 border-amber-400 font-bold shadow-xs">
-                                  {customer.solarSystem.meterType}
+                              <div className="flex flex-wrap items-center gap-2">
+                                {customer.solarSystem?.meterType ? (
+                                  <Badge variant="outline" className="bg-amber-100 text-amber-950 border-amber-400 font-bold shadow-xs">
+                                    {customer.solarSystem.meterType}
+                                  </Badge>
+                                ) : (
+                                  <span className="text-slate-400 font-medium">—</span>
+                                )}
+                                <Badge variant="outline" className="bg-slate-100 text-[#002868] border-slate-300 font-semibold">
+                                  {(customer.solarSystem?.noOfMeters || 1)} {(customer.solarSystem?.noOfMeters || 1) === 1 ? 'Meter' : 'Meters'}
                                 </Badge>
-                              ) : (
-                                <span className="text-slate-400 font-medium">—</span>
-                              )}
+                              </div>
                             </TableCell>
                           </TableRow>
 
@@ -591,13 +596,24 @@ export default async function CustomerDetailPage({
                             </TableCell>
                           </TableRow>
 
-                          {/* DISCO Consumer ID */}
+                          {/* DISCO Consumer ID(s) */}
                           <TableRow className="border-b hover:bg-transparent">
                             <TableCell className="font-bold text-xs bg-slate-50 border-r border-slate-200 text-[#002868]">
-                              {customer.solarSystem?.disco || 'DISCO'} Consumer ID
+                              {customer.solarSystem?.disco || 'DISCO'} Consumer ID{(customer.solarSystem?.discoRefNos?.length || 0) > 1 ? 's' : ''}
                             </TableCell>
                             <TableCell className="font-mono text-xs font-semibold text-[var(--color-ink)]">
-                              {customer.solarSystem?.discoRefNo || '—'}
+                              {customer.solarSystem?.discoRefNos && customer.solarSystem.discoRefNos.length > 1 ? (
+                                <div className="space-y-1">
+                                  {customer.solarSystem.discoRefNos.map((ref: string, idx: number) => (
+                                    <div key={idx} className="flex items-center gap-2">
+                                      <span className="text-[10px] font-sans font-semibold text-slate-500">Meter {idx + 1}:</span>
+                                      <span>{ref}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : (
+                                customer.solarSystem?.discoRefNos?.[0] || customer.solarSystem?.discoRefNo || '—'
+                              )}
                             </TableCell>
                           </TableRow>
 

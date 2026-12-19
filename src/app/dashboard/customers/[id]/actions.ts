@@ -310,9 +310,23 @@ export async function saveSolarSystem(formData: FormData) {
     ? ((formData.get('disco') as string)?.trim() || null)
     : (currentSystem?.disco || null)
 
+  const noOfMeters = formData.has('noOfMeters')
+    ? Math.max(1, Number(formData.get('noOfMeters')) || 1)
+    : (currentSystem?.noOfMeters ?? 1)
+
+  let discoRefNos: string[] = currentSystem?.discoRefNos || []
+  if (formData.has('discoRefNos')) {
+    const rawRefs = formData.get('discoRefNos') as string
+    try {
+      const parsed = JSON.parse(rawRefs)
+      if (Array.isArray(parsed)) discoRefNos = parsed.map((v) => String(v || '').trim()).filter(Boolean)
+    } catch {}
+  }
+
   const discoRefNo = formData.has('discoRefNo')
-    ? ((formData.get('discoRefNo') as string)?.trim() || null)
+    ? (discoRefNos[0] || (formData.get('discoRefNo') as string)?.trim() || null)
     : (currentSystem?.discoRefNo || null)
+  if (discoRefNos.length === 0 && discoRefNo) discoRefNos = [discoRefNo]
 
   const meterType = formData.has('meterType')
     ? ((formData.get('meterType') as string)?.trim() || '')
@@ -718,6 +732,8 @@ export async function saveSolarSystem(formData: FormData) {
       update: {
         disco,
         discoRefNo,
+        discoRefNos,
+        noOfMeters,
         meterType,
         meterPhase,
         zeroExportDevice,
@@ -773,6 +789,8 @@ export async function saveSolarSystem(formData: FormData) {
         customerId,
         disco,
         discoRefNo,
+        discoRefNos,
+        noOfMeters,
         meterType,
         meterPhase,
         zeroExportDevice,
