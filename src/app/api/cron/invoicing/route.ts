@@ -5,9 +5,12 @@ import { isFocConnection } from '@/lib/foc-notification-policy'
 
 export async function GET(request: NextRequest) {
   try {
+    const cronSecret = process.env.CRON_SECRET
     const authHeader = request.headers.get('authorization')
-    // Basic protection (can be expanded with a secret CRON_SECRET token)
-    if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+    if (process.env.NODE_ENV === 'production' && (!cronSecret || authHeader !== `Bearer ${cronSecret}`)) {
+      return new NextResponse('Unauthorized', { status: 401 })
+    }
+    if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
       return new NextResponse('Unauthorized', { status: 401 })
     }
 

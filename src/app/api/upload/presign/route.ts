@@ -71,7 +71,7 @@ export async function POST(req: NextRequest) {
   } catch (err: any) {
     console.error('Presign Upload Error:', err)
     return NextResponse.json(
-      { error: err?.message || 'Failed to prepare file upload.' },
+      { error: 'Failed to prepare file upload.' },
       { status: 500 }
     )
   }

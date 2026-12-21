@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { notificationService } from '@/lib/notification-service';
+import { createClient } from '@/utils/supabase/server';
 import { z } from 'zod';
 
 const sendWhatsAppSchema = z.object({
@@ -27,6 +28,12 @@ const sendWhatsAppSchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const body = await request.json();
     const data = sendWhatsAppSchema.parse(body);
 

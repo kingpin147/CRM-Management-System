@@ -297,7 +297,6 @@ export function InstallerJobsView({
                   : 'border-transparent text-slate-500 hover:text-slate-900'
               }`}
             >
-              <ShieldCheck className="h-3.5 w-3.5 text-amber-500" />
               <span>System Audits (Recurring)</span>
               <span className="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 text-slate-700 font-mono">
                 {auditDueCustomers.length}
@@ -646,10 +645,9 @@ export function InstallerJobsView({
                             <Button
                               size="sm"
                               onClick={() => openJobCard(c)}
-                              className="h-7 bg-[#135d86] hover:bg-[#002868] text-white font-bold text-xs gap-1 shadow-2xs cursor-pointer px-2.5"
+                              className="h-7 bg-[#002868] hover:bg-[#0F2942] text-white font-semibold text-xs shadow-2xs cursor-pointer px-3"
                               title="Open Job Card (Hardware Specs Part 2)"
                             >
-                              <Sun className="h-3 w-3 text-amber-400" />
                               Job Card
                             </Button>
                           </div>
@@ -663,7 +661,6 @@ export function InstallerJobsView({
                               className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-950 bg-amber-50 hover:bg-amber-100 px-2 py-0.5 rounded-md border border-amber-300 hover:border-amber-400 transition-all cursor-pointer shadow-2xs group"
                               title="Conduct or Review 7-Point System Audit (Part 3)"
                             >
-                              <ShieldCheck className="h-3 w-3 text-amber-600 group-hover:text-amber-700" />
                               <span>System Audit →</span>
                             </button>
                             <a
@@ -699,7 +696,6 @@ export function InstallerJobsView({
                               className="h-7 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] gap-1 shadow-xs cursor-pointer px-2"
                               title="Process to Activate in CRM"
                             >
-                              <CheckCircle2 className="h-3 w-3" />
                               {isActivatingId === c.id ? 'Activating...' : 'Activate Connection'}
                             </Button>
                           )}

@@ -182,8 +182,8 @@ export default async function CustomerDetailPage({
             href={`/dashboard/customers/${id}?tab=${t.id}`}
             className={`shrink-0 px-2.5 2xl:px-4 py-1.5 2xl:py-2 text-xs 2xl:text-sm font-semibold border-b-2 whitespace-nowrap transition-all rounded-t-lg cursor-pointer ${
               activeTab === t.id
-                ? 'border-[#f16232] text-white font-bold bg-[#f16232] shadow-xs'
-                : 'border-[#136d86] text-white bg-[#136d86] hover:bg-[#136d86]/90 hover:text-white'
+                ? 'border-[#002868] text-white font-bold bg-[#002868] shadow-xs'
+                : 'border-transparent text-slate-600 bg-slate-100 hover:bg-slate-200/80 hover:text-slate-900'
             }`}
           >
             {t.label}

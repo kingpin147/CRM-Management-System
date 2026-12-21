@@ -12,7 +12,12 @@ const webhookSchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    const rawBody = await request.text();
+    if (!verifyWebhookSignature(request, rawBody)) {
+      return NextResponse.json({ error: 'Unauthorized webhook signature' }, { status: 401 });
+    }
+
+    const body = JSON.parse(rawBody);
     const data = webhookSchema.parse(body);
 
     const smsService = createSMSService();

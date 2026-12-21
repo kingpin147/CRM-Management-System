@@ -4,10 +4,70 @@ import prisma from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
 import { CustomerStatus } from '@prisma/client'
 import { triggerPaymentReceivedSMS } from '@/lib/integration-helpers'
+import { createClient } from '@/utils/supabase/server'
+import { z } from 'zod'
+
+const updatePackageSchema = z.object({
+  customerId: z.string().trim().min(1, 'Customer ID is required.'),
+  status: z.nativeEnum(CustomerStatus).optional(),
+  systemSizeKw: z.string().trim().optional(),
+  packageTier: z.string().trim().optional(),
+  billingType: z.string().trim().optional(),
+  monitoringTime: z.string().trim().optional(),
+  totalAmount: z.string().trim().optional(),
+  calculatedDiff: z.string().trim().optional(),
+  notes: z.string().trim().max(500).optional().default(''),
+})
+
+const debitCreditNoteSchema = z.object({
+  customerId: z.string().trim().min(1, 'Customer is required.'),
+  noteType: z.enum(['DEBIT', 'CREDIT']),
+  amount: z.coerce.number().positive('Please enter a valid positive amount.'),
+  description: z.string().trim().min(1, 'Description is required.').max(500),
+  accountExecutive: z.string().trim().max(120).optional().default('Operations'),
+  date: z.string().trim().optional(),
+})
+
+const paymentEntrySchema = z.object({
+  customerId: z.string().trim().min(1, 'Customer is required.'),
+  amount: z.coerce.number().positive('Please enter a valid positive payment amount.'),
+  description: z.string().trim().max(500).optional().default(''),
+  accountExecutive: z.string().trim().max(120).optional().default('Sales & Billing'),
+  paymentMode: z.string().trim().min(1).max(80).optional().default('Bank Transfer'),
+  date: z.string().trim().optional(),
+})
+
+const transactionIdSchema = z.string().trim().min(1, 'Transaction ID is required.')
+
+const bulkStatusSchema = z.object({
+  customerIds: z.array(z.string().trim().min(1)).min(1, 'Select at least one customer.').max(200),
+  newStatus: z.nativeEnum(CustomerStatus),
+})
+
+const BILLING_WRITE_ROLES = ['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'BILLING_MANAGER', 'OM_MANAGER', 'SALES_MANAGER']
+
+async function requireBillingAuth(requireWriteRole = false) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Unauthorized: Please sign in.' }
+
+  if (requireWriteRole) {
+    const dbUser = await prisma.user.findUnique({
+      where: { supabaseId: user.id },
+      select: { role: true },
+    })
+    if (!dbUser || !BILLING_WRITE_ROLES.includes(dbUser.role)) {
+      return { error: 'Forbidden: Insufficient permissions for billing operations.' }
+    }
+  }
+  return { user }
+}
 
 // 1. Search Customer by ID, Code, Name, Phone, CNIC, or CRF
 export async function searchCustomerForBilling(query: string) {
   try {
+    const auth = await requireBillingAuth(false)
+    if (auth.error) return { error: auth.error }
     if (!query || !query.trim()) {
       return { error: 'Please provide a Customer ID or Name.' }
     }
@@ -99,13 +159,15 @@ export async function searchCustomerForBilling(query: string) {
     }
   } catch (error: any) {
     console.error('Error searching customer:', error)
-    return { error: error?.message || 'Failed to search customer.' }
+    return { error: 'Failed to search customer.' }
   }
 }
 
 // 1b. Real-time Customer Auto-Suggest Search
 export async function searchCustomersAutoSuggest(query: string) {
   try {
+    const auth = await requireBillingAuth(false)
+    if (auth.error) return { customers: [] }
     const trimmed = (query || '').trim()
     if (!trimmed || trimmed.length < 1) return { customers: [] }
 
@@ -150,17 +212,34 @@ export async function searchCustomersAutoSuggest(query: string) {
 // 2. Update Customer Package & Status (with auto debit/credit adjustment)
 export async function updateCustomerPackageAndStatus(formData: FormData) {
   try {
-    const customerId = formData.get('customerId') as string
-    const status = formData.get('status') as CustomerStatus
-    const systemSizeKw = formData.get('systemSizeKw') as string
-    const packageTier = formData.get('packageTier') as string
-    const billingType = formData.get('billingType') as string
-    const monitoringTime = formData.get('monitoringTime') as string
-    const newTotalAmountStr = formData.get('totalAmount') as string
-    const calculatedDiffStr = formData.get('calculatedDiff') as string
-    const adjustmentNotes = formData.get('notes') as string || ''
-
-    if (!customerId) return { error: 'Customer ID is required.' }
+    const auth = await requireBillingAuth(true)
+    if (auth.error) return { error: auth.error }
+    const parsed = updatePackageSchema.safeParse({
+      customerId: formData.get('customerId') ?? '',
+      status: formData.get('status') || undefined,
+      systemSizeKw: formData.get('systemSizeKw') ?? undefined,
+      packageTier: formData.get('packageTier') ?? undefined,
+      billingType: formData.get('billingType') ?? undefined,
+      monitoringTime: formData.get('monitoringTime') ?? undefined,
+      totalAmount: formData.get('totalAmount') ?? undefined,
+      calculatedDiff: formData.get('calculatedDiff') ?? undefined,
+      notes: formData.get('notes') ?? '',
+    })
+    if (!parsed.success) {
+      return { error: parsed.error.issues[0]?.message || 'Invalid package update data.' }
+    }
+    const {
+      customerId,
+      status: validatedStatus,
+      systemSizeKw = '',
+      packageTier = '',
+      billingType = '',
+      monitoringTime = '',
+      totalAmount: newTotalAmountStr = '',
+      calculatedDiff: calculatedDiffStr,
+      notes: adjustmentNotes,
+    } = parsed.data
+    const status = validatedStatus as CustomerStatus
 
     const customer = await prisma.customer.findUnique({
       where: { id: customerId },
@@ -294,26 +373,28 @@ export async function updateCustomerPackageAndStatus(formData: FormData) {
     }
   } catch (error: any) {
     console.error('Error updating customer package:', error)
-    return { error: error?.message || 'Failed to update package.' }
+    return { error: 'Failed to update package.' }
   }
 }
 
 // 3. Create Debit / Credit Note (Saved as Unposted)
 export async function createDebitCreditNote(formData: FormData) {
   try {
-    const customerId = formData.get('customerId') as string
-    const noteType = formData.get('noteType') as 'DEBIT' | 'CREDIT'
-    const amountStr = formData.get('amount') as string
-    const description = formData.get('description') as string
-    const accountExecutive = formData.get('accountExecutive') as string || 'Operations'
-    const dateStr = formData.get('date') as string
-    const entryDate = dateStr ? new Date(dateStr) : new Date()
-
-    if (!customerId) return { error: 'Customer is required.' }
-    if (!amountStr || parseFloat(amountStr) <= 0) return { error: 'Please enter a valid positive amount.' }
-    if (!description?.trim()) return { error: 'Description is required.' }
-
-    const amount = parseFloat(amountStr)
+    const auth = await requireBillingAuth(true)
+    if (auth.error) return { error: auth.error }
+    const parsed = debitCreditNoteSchema.safeParse({
+      customerId: formData.get('customerId') ?? '',
+      noteType: formData.get('noteType') ?? '',
+      amount: formData.get('amount'),
+      description: formData.get('description') ?? '',
+      accountExecutive: (formData.get('accountExecutive') as string) || 'Operations',
+      date: (formData.get('date') as string) || undefined,
+    })
+    if (!parsed.success) {
+      return { error: parsed.error.issues[0]?.message || 'Invalid debit/credit note data.' }
+    }
+    const { customerId, noteType, amount, description, accountExecutive, date: dateStr } = parsed.data
+    const entryDate = dateStr && !isNaN(new Date(dateStr).getTime()) ? new Date(dateStr) : new Date()
 
     // Save as UNPOSTED transaction
     const transaction = await prisma.transaction.create({
@@ -333,25 +414,28 @@ export async function createDebitCreditNote(formData: FormData) {
     }
   } catch (error: any) {
     console.error('Error creating debit/credit note:', error)
-    return { error: error?.message || 'Failed to create note.' }
+    return { error: 'Failed to create note.' }
   }
 }
 
 // 4. Create Payment Entry (Saved as Unposted)
 export async function createPaymentEntry(formData: FormData) {
   try {
-    const customerId = formData.get('customerId') as string
-    const amountStr = formData.get('amount') as string
-    const description = formData.get('description') as string
-    const accountExecutive = formData.get('accountExecutive') as string || 'Sales & Billing'
-    const paymentMode = formData.get('paymentMode') as string || 'Bank Transfer'
-    const dateStr = formData.get('date') as string
-    const entryDate = dateStr ? new Date(dateStr) : new Date()
-
-    if (!customerId) return { error: 'Customer is required.' }
-    if (!amountStr || parseFloat(amountStr) <= 0) return { error: 'Please enter a valid positive amount.' }
-
-    const amount = parseFloat(amountStr)
+    const auth = await requireBillingAuth(true)
+    if (auth.error) return { error: auth.error }
+    const parsed = paymentEntrySchema.safeParse({
+      customerId: formData.get('customerId') ?? '',
+      amount: formData.get('amount'),
+      description: (formData.get('description') as string) || '',
+      accountExecutive: (formData.get('accountExecutive') as string) || 'Sales & Billing',
+      paymentMode: (formData.get('paymentMode') as string) || 'Bank Transfer',
+      date: (formData.get('date') as string) || undefined,
+    })
+    if (!parsed.success) {
+      return { error: parsed.error.issues[0]?.message || 'Invalid payment entry data.' }
+    }
+    const { customerId, amount, description, accountExecutive, paymentMode, date: dateStr } = parsed.data
+    const entryDate = dateStr && !isNaN(new Date(dateStr).getTime()) ? new Date(dateStr) : new Date()
 
     // Save as UNPOSTED_PAYMENT
     const transaction = await prisma.transaction.create({
@@ -374,121 +458,149 @@ export async function createPaymentEntry(formData: FormData) {
     }
   } catch (error: any) {
     console.error('Error creating payment entry:', error)
-    return { error: error?.message || 'Failed to create payment entry.' }
+    return { error: 'Failed to create payment entry.' }
   }
 }
 
 // 5. Post Unposted Transaction / Note to Customer Ledger
 export async function postTransaction(transactionId: string) {
   try {
-    const tx = await prisma.transaction.findUnique({
-      where: { id: transactionId },
-      include: {
-        customer: {
-          include: {
-            ledgerEntries: {
-              orderBy: { createdAt: 'desc' },
-              take: 1
+    const auth = await requireBillingAuth(true)
+    if (auth.error) return { error: auth.error }
+
+    const idCheck = transactionIdSchema.safeParse(transactionId)
+    if (!idCheck.success) return { error: idCheck.error.issues[0]?.message || 'Invalid transaction ID.' }
+
+    const result = await prisma.$transaction(async (txClient) => {
+      const tx = await txClient.transaction.findUnique({
+        where: { id: transactionId },
+        include: {
+          customer: {
+            include: {
+              ledgerEntries: {
+                orderBy: { createdAt: 'desc' },
+                take: 1
+              }
             }
           }
         }
+      })
+
+      if (!tx) return { error: 'Transaction not found.' as const }
+      if (tx.status === 'POSTED') return { error: 'Transaction is already posted.' as const }
+
+      // Atomically claim the transaction so concurrent clicks cannot double-post
+      const claimed = await txClient.transaction.updateMany({
+        where: { id: transactionId, status: { not: 'POSTED' } },
+        data: { status: 'POSTED' }
+      })
+      if (claimed.count === 0) {
+        return { error: 'Transaction is already posted.' as const }
       }
+
+      const [typeOrHeader, param2, param3, param4] = (tx.paymentMethod || '').split('|')
+      const isDebit = tx.status === 'UNPOSTED_DEBIT' || typeOrHeader === 'DEBIT_NOTE'
+      const isCredit = tx.status === 'UNPOSTED_CREDIT' || typeOrHeader === 'CREDIT_NOTE'
+      const isPayment = tx.status === 'UNPOSTED_PAYMENT' || typeOrHeader === 'PAYMENT'
+
+      const amount = Number(tx.amount)
+      const currentBalance = tx.customer.ledgerEntries[0]?.balance
+        ? Number(tx.customer.ledgerEntries[0].balance)
+        : 0
+
+      let newBalance = currentBalance
+      let debitAmount = 0
+      let creditAmount = 0
+      let narration = ''
+
+      const txCode = tx.id.slice(0, 8).toUpperCase()
+      let refNumber = `TX-${txCode}`
+
+      if (isDebit) {
+        debitAmount = amount
+        newBalance = currentBalance + amount
+        const noteReason = (param3 || param2 || 'Manual Adjustment').trim()
+        refNumber = `Debit Note-${txCode}`
+        narration = `Debit Note charged against ${noteReason}`
+      } else if (isCredit) {
+        creditAmount = amount
+        newBalance = currentBalance - amount
+        const noteReason = (param3 || param2 || 'Manual Adjustment').trim()
+        refNumber = `Credit Note-${txCode}`
+        narration = `Credit Note Adjustment against ${noteReason}`
+      } else if (isPayment) {
+        creditAmount = amount
+        newBalance = currentBalance - amount
+        refNumber = `PRV-${txCode}`
+        narration = `Payment Received (${param2 || 'Cash/Bank'}): ${param4 || param3 || 'Account Settlement'}`
+      }
+
+      await txClient.ledgerEntry.create({
+        data: {
+          customerId: tx.customerId,
+          date: tx.createdAt || new Date(),
+          refNumber,
+          narration,
+          debit: debitAmount,
+          credit: creditAmount,
+          balance: newBalance,
+        }
+      })
+
+      return { customerId: tx.customerId, isPayment }
     })
 
-    if (!tx) return { error: 'Transaction not found.' }
-    if (tx.status === 'POSTED') return { error: 'Transaction is already posted.' }
-
-    const [typeOrHeader, param2, param3, param4] = (tx.paymentMethod || '').split('|')
-    const isDebit = tx.status === 'UNPOSTED_DEBIT' || typeOrHeader === 'DEBIT_NOTE'
-    const isCredit = tx.status === 'UNPOSTED_CREDIT' || typeOrHeader === 'CREDIT_NOTE'
-    const isPayment = tx.status === 'UNPOSTED_PAYMENT' || typeOrHeader === 'PAYMENT'
-
-    const amount = Number(tx.amount)
-    const currentBalance = tx.customer.ledgerEntries[0]?.balance 
-      ? Number(tx.customer.ledgerEntries[0].balance) 
-      : 0
-
-    let newBalance = currentBalance
-    let debitAmount = 0
-    let creditAmount = 0
-    let narration = ''
-
-    const txCode = tx.id.slice(0, 8).toUpperCase()
-    let refNumber = `TX-${txCode}`
-
-    if (isDebit) {
-      debitAmount = amount
-      newBalance = currentBalance + amount
-      const noteReason = (param3 || param2 || 'Manual Adjustment').trim()
-      refNumber = `Debit Note-${txCode}`
-      narration = `Debit Note charged against ${noteReason}`
-    } else if (isCredit) {
-      creditAmount = amount
-      newBalance = currentBalance - amount
-      const noteReason = (param3 || param2 || 'Manual Adjustment').trim()
-      refNumber = `Credit Note-${txCode}`
-      narration = `Credit Note Adjustment against ${noteReason}`
-    } else if (isPayment) {
-      creditAmount = amount
-      newBalance = currentBalance - amount
-      refNumber = `PRV-${txCode}`
-      narration = `Payment Received (${param2 || 'Cash/Bank'}): ${param4 || param3 || 'Account Settlement'}`
+    if ('error' in result) {
+      return { error: result.error }
     }
 
-    // 1. Create Ledger entry
-    await prisma.ledgerEntry.create({
-      data: {
-        customerId: tx.customerId,
-        date: tx.createdAt || new Date(),
-        refNumber,
-        narration,
-        debit: debitAmount,
-        credit: creditAmount,
-        balance: newBalance,
-      }
-    })
-
-    // 2. Mark Transaction as POSTED
-    await prisma.transaction.update({
-      where: { id: transactionId },
-      data: { status: 'POSTED' }
-    })
-
     // Automatic Client Requirement: Payment Receipt sent after posting to ledger
-    if (isPayment) {
+    if (result.isPayment) {
       triggerPaymentReceivedSMS(transactionId).catch((err) => console.error('Error triggering posted payment receipt:', err))
     }
 
     revalidatePath('/dashboard/billing-cpm')
     revalidatePath('/dashboard/customers')
-    revalidatePath(`/dashboard/customers/${tx.customerId}`)
+    revalidatePath(`/dashboard/customers/${result.customerId}`)
     revalidatePath('/dashboard/ledger')
 
     return { success: true, message: 'Transaction posted to customer ledger successfully.' }
   } catch (error: any) {
     console.error('Error posting transaction:', error)
-    return { error: error?.message || 'Failed to post transaction.' }
+    return { error: 'Failed to post transaction.' }
   }
 }
 
 // 6. Delete / Reject Unposted Transaction
 export async function deleteTransaction(transactionId: string) {
   try {
-    await prisma.transaction.delete({
-      where: { id: transactionId }
+    const auth = await requireBillingAuth(true)
+    if (auth.error) return { error: auth.error }
+
+    const idCheck = transactionIdSchema.safeParse(transactionId)
+    if (!idCheck.success) return { error: idCheck.error.issues[0]?.message || 'Invalid transaction ID.' }
+
+    const deleted = await prisma.transaction.deleteMany({
+      where: { id: transactionId, status: { not: 'POSTED' } }
     })
+
+    if (deleted.count === 0) {
+      return { error: 'Transaction not found or already posted.' }
+    }
 
     revalidatePath('/dashboard/billing-cpm')
     return { success: true, message: 'Unposted transaction deleted successfully.' }
   } catch (error: any) {
     console.error('Error deleting transaction:', error)
-    return { error: error?.message || 'Failed to delete transaction.' }
+    return { error: 'Failed to delete transaction.' }
   }
 }
 
 // 7. Search Bulk Customer IDs (up to 100)
 export async function searchBulkCustomers(pastedText: string) {
   try {
+    const auth = await requireBillingAuth(false)
+    if (auth.error) return { error: auth.error }
     if (!pastedText || !pastedText.trim()) {
       return { error: 'Please enter or paste at least one Customer ID.' }
     }
@@ -544,13 +656,20 @@ export async function searchBulkCustomers(pastedText: string) {
     }
   } catch (error: any) {
     console.error('Error searching bulk customers:', error)
-    return { error: error?.message || 'Failed to search bulk customers.' }
+    return { error: 'Failed to search bulk customers.' }
   }
 }
 
 // 8. Process Bulk Status Change
 export async function processBulkStatusChange(customerIds: string[], newStatus: CustomerStatus) {
   try {
+    const auth = await requireBillingAuth(true)
+    if (auth.error) return { error: auth.error }
+
+    const parsed = bulkStatusSchema.safeParse({ customerIds, newStatus })
+    if (!parsed.success) {
+      return { error: parsed.error.issues[0]?.message || 'Invalid bulk status request.' }
+    }
     if (!customerIds || customerIds.length === 0) {
       return { error: 'Please select at least one customer to update.' }
     }
@@ -598,6 +717,6 @@ export async function processBulkStatusChange(customerIds: string[], newStatus: 
     }
   } catch (error: any) {
     console.error('Error in bulk status update:', error)
-    return { error: error?.message || 'Failed to update customer statuses.' }
+    return { error: 'Failed to update customer statuses.' }
   }
 }

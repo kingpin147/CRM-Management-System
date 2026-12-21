@@ -3,6 +3,9 @@ import prisma from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
 import { calculateNextAuditDate, getAuditFrequencyLabel, formatDate } from '@/lib/utils'
 import { isMonitoringPromo } from '@/lib/pricing'
+import { createClient } from '@/utils/supabase/server'
+
+const INSTALLER_ROLES = ['INSTALLATION', 'OM_MANAGER', 'ADMIN', 'SUPER_ADMIN', 'MANAGER', 'SALES_MANAGER', 'IP_NOC_EXECUTIVE']
 
 function parseDateSafe(val: any): Date | null {
   if (!val || typeof val !== 'string' || val.trim() === '') return null
@@ -22,6 +25,19 @@ function parseJsonArraySafe<T>(val: any, fallback: T[] = []): T[] {
 
 export async function POST(req: NextRequest) {
   try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+    const dbUser = await prisma.user.findUnique({
+      where: { supabaseId: user.id },
+      select: { role: true },
+    })
+    if (!dbUser || !INSTALLER_ROLES.includes(dbUser.role)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
     const formData = await req.formData()
     const customerId = formData.get('customerId') as string
     if (!customerId) {

@@ -9,11 +9,30 @@ import { createClient } from '@/utils/supabase/server'
 
 export async function createUser(formData: FormData) {
   try {
+    const supabase = await createClient()
+    const { data: { user: authUser } } = await supabase.auth.getUser()
+    if (!authUser) {
+      return { error: 'Unauthorized' }
+    }
+
+    const requester = await prisma.user.findUnique({
+      where: { supabaseId: authUser.id },
+      select: { role: true }
+    })
+
+    if (!requester || !['ADMIN', 'SUPER_ADMIN'].includes(requester.role)) {
+      return { error: 'Insufficient permissions to create users' }
+    }
+
     const email = formData.get('email') as string
     const password = formData.get('password') as string
     const name = formData.get('name') as string
     const role = formData.get('role') as Role
     const designation = formData.get('designation') as string
+
+    if (role === 'SUPER_ADMIN' && requester.role !== 'SUPER_ADMIN') {
+      return { error: 'Only a SUPER_ADMIN can create another SUPER_ADMIN' }
+    }
 
     if (!email || !password || !name) {
       return { error: 'Missing required fields' }
@@ -83,7 +102,7 @@ async function checkPermissions(targetUserId: string, requireSuperAdmin: boolean
     select: { id: true, role: true }
   })
   
-  if (!requester || (requireSuperAdmin && requester.role !== 'SUPER_ADMIN')) {
+  if (!requester || !['ADMIN', 'SUPER_ADMIN'].includes(requester.role) || (requireSuperAdmin && requester.role !== 'SUPER_ADMIN')) {
      return { allowed: false, error: 'Insufficient permissions' }
   }
 

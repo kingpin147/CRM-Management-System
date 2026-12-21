@@ -45,10 +45,12 @@ export function DataTable<TData extends Record<string, any>>({
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
   const [searchValue, setSearchValue] = React.useState<string>('')
 
+  const deferredSearch = React.useDeferredValue(searchValue)
+
   // Filter data across all properties and nested objects
   const filteredData = React.useMemo(() => {
-    if (!searchValue.trim()) return data
-    const query = searchValue.toLowerCase().trim()
+    if (!deferredSearch.trim()) return data
+    const query = deferredSearch.toLowerCase().trim()
 
     return data.filter((item) => {
       // Check searchKey first
@@ -62,7 +64,7 @@ export function DataTable<TData extends Record<string, any>>({
         .toLowerCase()
       return flatValues.includes(query)
     })
-  }, [data, searchValue, searchKey])
+  }, [data, deferredSearch, searchKey])
 
   const features = tableFeatures({
     ...stockFeatures,
@@ -93,6 +95,7 @@ export function DataTable<TData extends Record<string, any>>({
         <div className="relative w-full sm:w-80 md:w-96">
           <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           <Input
+            aria-label={searchPlaceholder}
             placeholder={searchPlaceholder}
             value={searchValue}
             onChange={(event) => setSearchValue(event.target.value)}

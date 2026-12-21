@@ -18,25 +18,23 @@ export function SectionHeader({
   return (
     <div
       className={cn(
-        "relative w-full overflow-hidden bg-[linear-gradient(to_bottom,#b5c3ce_0%,#b5c3ce_18%,#ffffff_50%,#447691_82%,#447691_100%)] px-4 py-2 border-y-[0.5px] border-[#f16232] shadow-sm transition-all flex items-center min-h-[38px]",
+        "w-full bg-slate-50 px-4 py-2.5 border-y border-slate-200 transition-all grid grid-cols-[1fr_auto_1fr] items-center gap-2 min-h-[40px]",
         className
       )}
       {...props}
     >
-      {/* Absolute Dead-Center Heading Title */}
-      <div className="absolute inset-x-0 top-0 bottom-0 flex items-center justify-center text-center pointer-events-none px-12">
-        <div className="font-sans font-bold text-sm sm:text-base text-[#135d86] tracking-wide flex items-center justify-center gap-2 pointer-events-auto">
-          {children}
-        </div>
-      </div>
-
       {/* Left Action Container */}
-      <div className="relative z-10 flex items-center gap-2 shrink-0 mr-auto">
+      <div className="flex items-center gap-2 justify-start min-w-0">
         {leftAction}
       </div>
 
+      {/* Centered Heading Title */}
+      <div className="font-sans font-bold text-sm sm:text-base text-[#002868] tracking-wide flex items-center justify-center gap-2 text-center truncate">
+        {children}
+      </div>
+
       {/* Right Action Container */}
-      <div className="relative z-10 flex items-center gap-2 shrink-0 ml-auto">
+      <div className="flex items-center gap-2 justify-end min-w-0">
         {action}
       </div>
     </div>

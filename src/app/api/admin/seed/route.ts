@@ -4,17 +4,17 @@ import { runSeed } from '@/lib/seed-db'
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
+  if (process.env.NODE_ENV === 'production') {
+    return NextResponse.json({ error: 'Not available in production.' }, { status: 403 })
+  }
+
   const { searchParams } = new URL(request.url)
   const secret = searchParams.get('secret')
+  const expectedSecret = process.env.ADMIN_SEED_SECRET
 
-  const expectedSecret = process.env.ADMIN_SEED_SECRET || 'seed-crm-2026'
-
-  if (secret !== expectedSecret) {
+  if (!expectedSecret || secret !== expectedSecret) {
     return NextResponse.json(
-      {
-        error: 'Unauthorized. Please provide valid ?secret= query parameter.',
-        hint: 'Use ?secret=' + expectedSecret,
-      },
+      { error: 'Unauthorized.' },
       { status: 401 }
     )
   }

@@ -1,12 +1,13 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { SMSHooks } from '@/lib/sms-hooks';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    // Verify cron job authorization
-    const authHeader = process.env.CRON_SECRET;
-    
-    if (!authHeader) {
+    // Verify cron job authorization (fail closed)
+    const cronSecret = process.env.CRON_SECRET;
+    const authHeader = request.headers.get('authorization');
+
+    if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

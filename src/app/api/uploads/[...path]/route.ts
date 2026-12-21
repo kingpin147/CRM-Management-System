@@ -34,12 +34,16 @@ export async function GET(
     const pathSegments = resolvedParams.path || []
     const key = pathSegments.join('/')
 
-    if (!key) {
-      return new NextResponse('File path required', { status: 400 })
+    if (!key || pathSegments.some((seg) => seg === '..' || seg.includes('..') || seg.includes('\\'))) {
+      return new NextResponse('Invalid file path', { status: 400 })
     }
 
-    // 1. Check local public/uploads directory first
-    const localFilePath = path.join(process.cwd(), 'public', 'uploads', ...pathSegments)
+    // 1. Check local public/uploads directory first (prevent path traversal)
+    const uploadsBaseDir = path.resolve(process.cwd(), 'public', 'uploads')
+    const localFilePath = path.resolve(uploadsBaseDir, ...pathSegments)
+    if (!localFilePath.startsWith(uploadsBaseDir + path.sep)) {
+      return new NextResponse('Invalid file path', { status: 400 })
+    }
     if (fs.existsSync(localFilePath)) {
       const stats = fs.statSync(localFilePath)
       if (stats.isFile()) {

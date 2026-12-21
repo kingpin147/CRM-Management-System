@@ -815,6 +815,7 @@ www.energygurus.online`
                     <div>
                       <Textarea
                         rows={6}
+                        aria-label="Recipient mobile numbers"
                         placeholder="Paste up to 1,500 mobile numbers here (separated by new line, commas, or spaces)&#10;Example:&#10;03001234567&#10;03264022002&#10;+923219876543&#10;923335551234"
                         value={rawNumbersText}
                         onChange={handleRawTextChange}
@@ -829,6 +830,7 @@ www.energygurus.online`
                       <p className="text-xs text-gray-400 mt-0.5">Supports 1 column of Pakistani phone numbers</p>
                       <Input
                         type="file"
+                        aria-label="Upload CSV or text file of phone numbers"
                         accept=".csv,.txt,.text"
                         onChange={handleFileUpload}
                         disabled={isBroadcasting}

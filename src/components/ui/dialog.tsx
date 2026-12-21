@@ -71,7 +71,8 @@ function DialogContent({
             <button
               type="button"
               onClick={() => setIsExpanded(!isExpanded)}
-              className="p-1.5 text-slate-600 hover:text-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs border border-slate-300 dark:border-slate-700 shadow-xs flex items-center gap-1 text-xs font-semibold"
+              aria-label={isExpanded ? "Restore standard dialog size" : "Expand dialog to full widescreen"}
+              className="p-1.5 text-slate-600 hover:text-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs border border-slate-300 dark:border-slate-700 shadow-xs flex items-center gap-1 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#002868]"
               title={isExpanded ? "Restore standard size" : "Expand to full widescreen"}
             >
               {isExpanded ? (
@@ -93,7 +94,8 @@ function DialogContent({
               render={
                 <button
                   type="button"
-                  className="p-1.5 text-slate-600 hover:text-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs border border-slate-300 dark:border-slate-700 shadow-xs"
+                  aria-label="Close dialog"
+                  className="p-1.5 text-slate-600 hover:text-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs border border-slate-300 dark:border-slate-700 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#002868]"
                 />
               }
             >

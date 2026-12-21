@@ -15,7 +15,6 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { AutoSuggestInput } from '@/components/ui/auto-suggest-input'
 import { DateInput } from '@/components/ui/date-input'
-import { submitInstallerAudit, saveSolarSpecsOnly } from './actions'
 import { isMonitoringPromo } from '@/lib/pricing'
 import { formatDiscoRefNo, cn } from '@/lib/utils'
 import {

@@ -3,13 +3,11 @@ import { SMSHooks } from '@/lib/sms-hooks';
 
 export async function GET(request: NextRequest) {
   try {
+    const cronSecret = process.env.CRON_SECRET;
     const authHeader = request.headers.get('authorization');
-    if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-      // Also allow direct CRON_SECRET query or header match
-      const secretQuery = request.nextUrl.searchParams.get('secret');
-      if (secretQuery !== process.env.CRON_SECRET) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-      }
+    const secretQuery = request.nextUrl.searchParams.get('secret');
+    if (!cronSecret || (authHeader !== `Bearer ${cronSecret}` && secretQuery !== cronSecret)) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const force = request.nextUrl.searchParams.get('force') === 'true';
