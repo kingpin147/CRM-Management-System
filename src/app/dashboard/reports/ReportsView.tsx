@@ -255,12 +255,19 @@ function computeCustomerFinancials(c: CustomerRecord, billingMonth?: string) {
     adjustmentText = `-${Math.round(adjCredit - adjDebit)} Credit`
   }
 
-  // PAYMENT COLLECTION: all payment credits (invoiceId-linked) posted within billingMonth
+  // PAYMENT COLLECTION: all non-adjustment payment credits posted within billingMonth
+  // (includes both invoice-linked payments and signup / CPM posted payments where invoiceId is null)
   const paymentCollection = (c.ledgerEntries || []).reduce((sum: number, le: any) => {
-    if (!le.invoiceId) return sum
+    const credit = Number(le.credit || 0)
+    if (credit <= 0) return sum
+    const narr = (le.narration || '').toLowerCase()
+    const isAdj = narr.includes('debit note') || narr.includes('credit note') ||
+                  narr.includes('adjustment') || narr.includes('adj') ||
+                  narr.includes('discount') || narr.includes('reversal')
+    if (isAdj) return sum
     const leDate = new Date(le.date || le.createdAt || 0)
     if (leDate >= monthStart && leDate <= monthEnd) {
-      return sum + Number(le.credit || 0)
+      return sum + credit
     }
     return sum
   }, 0)
