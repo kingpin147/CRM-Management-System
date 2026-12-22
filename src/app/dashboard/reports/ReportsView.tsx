@@ -13,7 +13,7 @@ import { SectionHeader } from '@/components/ui/section-header'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Search, RotateCcw, Zap, Receipt, Users, CheckCircle2, Clock, AlertTriangle, FileSpreadsheet, ChevronDown, Cpu, Battery, Sun, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react'
 import { formatDate } from '@/lib/utils'
-import { postTransaction } from '@/app/dashboard/billing-cpm/actions'
+import { postTransaction, deleteTransaction } from '@/app/dashboard/billing-cpm/actions'
 
 type CustomerRecord = {
   id: string
@@ -548,10 +548,12 @@ export function ReportsView({
             narr.includes('reversal')
           )
         }).length
-        const unpostedCount = (c.transactions || []).filter(
-          (t: any) => t.status === 'UNPOSTED_PAYMENT' && Number(t.amount || 0) > 0
+        const unpostedOrDeletedCount = (c.transactions || []).filter(
+          (t: any) =>
+            (t.status === 'UNPOSTED_PAYMENT' || t.status === 'DELETED') &&
+            Number(t.amount || 0) > 0
         ).length
-        return sum + postedCount + unpostedCount
+        return sum + postedCount + unpostedOrDeletedCount
       }, 0),
       BILLING: customers.filter((c) => Boolean(c.packagePlan)).length,
       SALES_INCENTIVE: customers.filter((c) => Boolean(c.packagePlan)).length,
@@ -849,6 +851,33 @@ export function ReportsView({
     }
   }
 
+  const handleDeleteSelectedPayments = async () => {
+    if (selectedUnpostedIds.length === 0 || isPostingPayments) return
+    setIsPostingPayments(true)
+    setPostFeedback(null)
+    let deletedCount = 0
+    const errors: string[] = []
+    for (const txId of selectedUnpostedIds) {
+      const res = await deleteTransaction(txId)
+      if (res?.success) {
+        deletedCount++
+      } else {
+        errors.push(res?.error || 'Failed to delete transaction.')
+      }
+    }
+    setIsPostingPayments(false)
+    setSelectedUnpostedIds([])
+    if (deletedCount > 0) {
+      setPostFeedback({
+        type: errors.length > 0 ? 'error' : 'success',
+        text: `Marked ${deletedCount} payment(s) as DELETED.${errors.length > 0 ? ` ${errors.length} failed: ${errors[0]}` : ''}`,
+      })
+      router.refresh()
+    } else if (errors.length > 0) {
+      setPostFeedback({ type: 'error', text: errors[0] })
+    }
+  }
+
   // Per-payment rows for Payments Report (Unposted Transactions + Posted LedgerEntries)
   const filteredPaymentRows = React.useMemo((): PaymentRow[] => {
     if (!hasSearched || activeCategory !== 'PAYMENTS') return []
@@ -871,12 +900,14 @@ export function ReportsView({
         c.pocNumber?.toLowerCase().includes(q) ||
         c.cnic?.toLowerCase().includes(q)
 
-      // 1. Unposted payment transactions (from Create Sales & Billing/CPM Payment Entry)
+      // 1. Unposted & Deleted payment transactions (Receipt # PRV-... generated immediately on entry)
       for (const t of c.transactions || []) {
-        if (t.status !== 'UNPOSTED_PAYMENT') continue
+        if (t.status !== 'UNPOSTED_PAYMENT' && t.status !== 'DELETED') continue
         const amount = Number(t.amount || 0)
         if (amount <= 0) continue
-        if (!customerMatches) continue
+
+        const generatedRef = `PRV-${String(t.id).slice(0, 8).toUpperCase()}`
+        if (!customerMatches && !generatedRef.toLowerCase().includes(q)) continue
 
         const txDate = new Date(t.createdAt || t.date || 0)
         if (appliedFilters.dateFrom && txDate < new Date(appliedFilters.dateFrom)) continue
@@ -902,9 +933,9 @@ export function ReportsView({
             id: t.id,
             amount,
             paymentMethod: cleanMode,
-            status: 'UNPOSTED',
+            status: t.status === 'DELETED' ? 'DELETED' : 'UNPOSTED',
             createdAt: t.createdAt || t.date || null,
-            refNumber: null,
+            refNumber: generatedRef,
             description: cleanDesc,
             updatedBy,
           },
@@ -2588,16 +2619,27 @@ export function ReportsView({
                             )}
                           </div>
                           {selectedUnpostedIds.length > 0 && (
-                            <Button
-                              size="sm"
-                              disabled={isPostingPayments}
-                              onClick={handlePostSelectedPayments}
-                              className="h-8 rounded-full bg-[#002868] hover:bg-[#0F2942] text-white text-xs font-semibold px-4"
-                            >
-                              {isPostingPayments
-                                ? 'Posting...'
-                                : `Post Selected (${selectedUnpostedIds.length})`}
-                            </Button>
+                            <div className="flex items-center gap-2">
+                              <Button
+                                size="sm"
+                                disabled={isPostingPayments}
+                                onClick={handlePostSelectedPayments}
+                                className="h-8 rounded-full bg-[#002868] hover:bg-[#0F2942] text-white text-xs font-semibold px-4"
+                              >
+                                {isPostingPayments
+                                  ? 'Processing...'
+                                  : `Post Selected (${selectedUnpostedIds.length})`}
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="destructive"
+                                disabled={isPostingPayments}
+                                onClick={handleDeleteSelectedPayments}
+                                className="h-8 rounded-full text-xs font-semibold px-4"
+                              >
+                                Delete Selected ({selectedUnpostedIds.length})
+                              </Button>
+                            </div>
                           )}
                         </div>
                       </TableHead>
@@ -2703,10 +2745,12 @@ export function ReportsView({
                             className={`rounded-full px-2.5 py-0.5 font-semibold text-[10px] ${
                               (t.status || '').toLowerCase() === 'posted'
                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                : 'bg-amber-50 text-amber-700 border-amber-200'
+                                : (t.status || '').toLowerCase() === 'deleted'
+                                  ? 'bg-red-50 text-red-700 border-red-200'
+                                  : 'bg-amber-50 text-amber-700 border-amber-200'
                             }`}
                           >
-                            {t.status || 'Posted'}
+                            {t.status || 'POSTED'}
                           </Badge>
                         </TableCell>
                         <TableCell className="font-mono text-gray-600 whitespace-nowrap">

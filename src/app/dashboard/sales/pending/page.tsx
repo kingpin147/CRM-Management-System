@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { ManagerApprovalView } from './ManagerApprovalView'
 import { calculateNextBillingDate, isMonitoringPromo } from '@/lib/pricing'
 import { syncPreActivationBilling } from '@/lib/sync-initial-billing'
+import { triggerPaymentReceivedSMS } from '@/lib/integration-helpers'
 import { hasSolarSystemDetails } from '@/lib/solar-system-details'
 
 // Re-evaluated Prisma schema
@@ -483,7 +484,11 @@ export default async function PendingSalesPage() {
       })
     }
 
-    // 4. Sync Transaction & Ledger Entry with paymentAmount (handles 0 / None / Will Pay Later properly)
+    // 4. Sync Transaction & Ledger Entry with paymentAmount (handles 0 / None / Will Pay Later & Unposted -> Posted on Payment Verify)
+    const isPaymentVerificationStep =
+      nextStatus === 'PENDING_INSTALLER_AUDIT' ||
+      nextStatus === 'PENDING_ACTIVATION' ||
+      nextStatus === 'CONNECTION_ACTIVE'
     const parsedPaymentAmount =
       paymentAmountStr !== '' && paymentAmountStr !== null ? parseFloat(paymentAmountStr) : undefined
     if (parsedPaymentAmount !== undefined && Number.isFinite(parsedPaymentAmount)) {
@@ -491,7 +496,7 @@ export default async function PendingSalesPage() {
       const effectiveAmount = isNoPaymentMode ? 0 : Math.max(0, parsedPaymentAmount)
 
       const existingTransaction = await prisma.transaction.findFirst({
-        where: { customerId },
+        where: { customerId, status: { not: 'DELETED' } },
         orderBy: { createdAt: 'asc' },
       })
       const existingCreditLedger = await prisma.ledgerEntry.findFirst({
@@ -501,59 +506,78 @@ export default async function PendingSalesPage() {
 
       if (effectiveAmount <= 0) {
         if (existingTransaction) {
-          await prisma.transaction.delete({ where: { id: existingTransaction.id } })
+          await prisma.transaction.update({
+            where: { id: existingTransaction.id },
+            data: { status: 'DELETED' },
+          })
         }
         if (existingCreditLedger) {
           await prisma.ledgerEntry.delete({ where: { id: existingCreditLedger.id } })
         }
       } else {
         const cleanMode = paymentMode && !isNoPaymentMode ? paymentMode : 'Cash'
-        const methodStr = paymentDescription ? `${cleanMode} | ${paymentDescription}` : cleanMode
+        const structuredMethod = `PAYMENT|${cleanMode}|Finance|${paymentDescription || 'Advance Payment at Sign-Up'}`
+        const targetTxStatus = isPaymentVerificationStep ? 'POSTED' : 'UNPOSTED_PAYMENT'
+        const wasAlreadyPosted = existingTransaction?.status === 'POSTED'
 
-        if (existingTransaction) {
-          await prisma.transaction.update({
-            where: { id: existingTransaction.id },
-            data: {
-              amount: effectiveAmount,
-              paymentMethod: methodStr,
-            },
-          })
-        } else {
-          await prisma.transaction.create({
-            data: {
-              customerId,
-              amount: effectiveAmount,
-              paymentMethod: methodStr,
-              status: 'COMPLETED',
-            },
-          })
-        }
+        const savedTx = existingTransaction
+          ? await prisma.transaction.update({
+              where: { id: existingTransaction.id },
+              data: {
+                amount: effectiveAmount,
+                paymentMethod: structuredMethod,
+                status: wasAlreadyPosted ? 'POSTED' : targetTxStatus,
+              },
+            })
+          : await prisma.transaction.create({
+              data: {
+                customerId,
+                amount: effectiveAmount,
+                paymentMethod: structuredMethod,
+                status: targetTxStatus,
+              },
+            })
 
-        if (existingCreditLedger) {
-          await prisma.ledgerEntry.update({
-            where: { id: existingCreditLedger.id },
-            data: {
-              credit: effectiveAmount,
-              narration: `Initial Payment Received via ${methodStr}`,
-            },
-          })
-        } else {
-          await prisma.ledgerEntry.create({
-            data: {
-              customerId,
-              date: new Date(),
-              narration: `Initial Payment Received via ${methodStr}`,
-              debit: 0,
-              credit: effectiveAmount,
-              balance: 0,
-            },
-          })
+        // Only post to Customer Ledger & send WhatsApp slip once Payment Verify is completed
+        if (isPaymentVerificationStep) {
+          const receiptRef = `PRV-${savedTx.id.slice(0, 8).toUpperCase()}`
+          const ledgerNarration = `Payment Received (${cleanMode}): ${paymentDescription || 'Verified Sign-Up Payment'}`
+
+          if (existingCreditLedger) {
+            await prisma.ledgerEntry.update({
+              where: { id: existingCreditLedger.id },
+              data: {
+                refNumber: existingCreditLedger.refNumber || receiptRef,
+                credit: effectiveAmount,
+                narration: ledgerNarration,
+              },
+            })
+          } else {
+            await prisma.ledgerEntry.create({
+              data: {
+                customerId,
+                date: new Date(),
+                refNumber: receiptRef,
+                narration: ledgerNarration,
+                debit: 0,
+                credit: effectiveAmount,
+                balance: 0,
+              },
+            })
+          }
+
+          if (!wasAlreadyPosted) {
+            triggerPaymentReceivedSMS(savedTx.id).catch((err) =>
+              console.error('Error triggering WhatsApp payment receipt on Payment Verify:', err)
+            )
+          }
         }
       }
     }
 
     // Re-sync initial invoice status (PAID vs UNPAID) and ledger running balances after payment update
     await syncPreActivationBilling(customerId)
+    revalidatePath('/dashboard/reports')
 
     revalidatePath('/dashboard/sales/pending')
     revalidatePath('/dashboard/customers')

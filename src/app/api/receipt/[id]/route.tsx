@@ -58,6 +58,30 @@ export async function GET(
     }
   }
 
+  // 2b. Try finding a Transaction directly by ID (used by WhatsApp payment_receipt_confirmation links)
+  if (!ledgerEntry) {
+    const tx = await prisma.transaction.findUnique({
+      where: { id },
+      include: { customer: true },
+    })
+    if (tx?.customer) {
+      customer = tx.customer
+      const txRef = `PRV-${tx.id.slice(0, 8).toUpperCase()}`
+      const matchedLedger = await prisma.ledgerEntry.findFirst({
+        where: { customerId: tx.customerId, refNumber: txRef },
+      })
+      ledgerEntry = matchedLedger || {
+        id: tx.id,
+        refNumber: txRef,
+        credit: Number(tx.amount || 0),
+        amount: Number(tx.amount || 0),
+        paymentMethod: tx.paymentMethod,
+        narration: tx.paymentMethod,
+        createdAt: tx.createdAt,
+      }
+    }
+  }
+
   // 3. If not found, check if id is a customerId or customerCode
   if (!customer) {
     customer = await prisma.customer.findFirst({

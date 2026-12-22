@@ -583,7 +583,7 @@ export async function postTransaction(transactionId: string) {
   }
 }
 
-// 6. Delete / Reject Unposted Transaction
+// 6. Soft-Delete / Reject Unposted Transaction (keeps audit trail as DELETED in Payments Report)
 export async function deleteTransaction(transactionId: string) {
   try {
     const auth = await requireBillingAuth(true)
@@ -592,16 +592,18 @@ export async function deleteTransaction(transactionId: string) {
     const idCheck = transactionIdSchema.safeParse(transactionId)
     if (!idCheck.success) return { error: idCheck.error.issues[0]?.message || 'Invalid transaction ID.' }
 
-    const deleted = await prisma.transaction.deleteMany({
-      where: { id: transactionId, status: { not: 'POSTED' } }
+    const updated = await prisma.transaction.updateMany({
+      where: { id: transactionId, status: { notIn: ['POSTED', 'DELETED'] } },
+      data: { status: 'DELETED' },
     })
 
-    if (deleted.count === 0) {
-      return { error: 'Transaction not found or already posted.' }
+    if (updated.count === 0) {
+      return { error: 'Transaction not found or already posted/deleted.' }
     }
 
     revalidatePath('/dashboard/billing-cpm')
-    return { success: true, message: 'Unposted transaction deleted successfully.' }
+    revalidatePath('/dashboard/reports')
+    return { success: true, message: 'Unposted transaction marked as DELETED.' }
   } catch (error: any) {
     console.error('Error deleting transaction:', error)
     return { error: 'Failed to delete transaction.' }
