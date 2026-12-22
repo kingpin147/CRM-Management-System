@@ -13,6 +13,7 @@ import { SectionHeader } from '@/components/ui/section-header'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Search, RotateCcw, Zap, Receipt, Users, CheckCircle2, Clock, AlertTriangle, FileSpreadsheet, ChevronDown, Cpu, Battery, Sun, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react'
 import { formatDate } from '@/lib/utils'
+import { postTransaction } from '@/app/dashboard/billing-cpm/actions'
 
 type CustomerRecord = {
   id: string
@@ -534,23 +535,24 @@ export function ReportsView({
           return narr.includes('debit note') || narr.includes('credit note')
         })
       ).length,
-      PAYMENTS: customers.reduce(
-        (sum, c) =>
-          sum +
-          (c.ledgerEntries || []).filter((le: any) => {
-            if (Number(le.credit || 0) <= 0) return false
-            const narr = (le.narration || '').toLowerCase()
-            return !(
-              narr.includes('debit note') ||
-              narr.includes('credit note') ||
-              narr.includes('adjustment') ||
-              narr.includes('adj') ||
-              narr.includes('discount') ||
-              narr.includes('reversal')
-            )
-          }).length,
-        0
-      ),
+      PAYMENTS: customers.reduce((sum, c) => {
+        const postedCount = (c.ledgerEntries || []).filter((le: any) => {
+          if (Number(le.credit || 0) <= 0) return false
+          const narr = (le.narration || '').toLowerCase()
+          return !(
+            narr.includes('debit note') ||
+            narr.includes('credit note') ||
+            narr.includes('adjustment') ||
+            narr.includes('adj') ||
+            narr.includes('discount') ||
+            narr.includes('reversal')
+          )
+        }).length
+        const unpostedCount = (c.transactions || []).filter(
+          (t: any) => t.status === 'UNPOSTED_PAYMENT' && Number(t.amount || 0) > 0
+        ).length
+        return sum + postedCount + unpostedCount
+      }, 0),
       BILLING: customers.filter((c) => Boolean(c.packagePlan)).length,
       SALES_INCENTIVE: customers.filter((c) => Boolean(c.packagePlan)).length,
       OM_INCENTIVE: customers.filter((c) => Boolean(c.solarSystem?.lastAuditDate)).length,
@@ -809,7 +811,45 @@ export function ReportsView({
     return rows
   }, [customers, activeCategory, hasSearched, appliedFilters])
 
-  // Per-posted-payment rows for Payments Report (LedgerEntry is the single source of truth)
+  // Unposted payment selection & posting state (Payments Report)
+  const [selectedUnpostedIds, setSelectedUnpostedIds] = React.useState<string[]>([])
+  const [isPostingPayments, setIsPostingPayments] = React.useState(false)
+  const [postFeedback, setPostFeedback] = React.useState<{ type: 'success' | 'error'; text: string } | null>(null)
+
+  const toggleUnpostedSelection = (txId: string) => {
+    setSelectedUnpostedIds((prev) =>
+      prev.includes(txId) ? prev.filter((id) => id !== txId) : [...prev, txId]
+    )
+  }
+
+  const handlePostSelectedPayments = async () => {
+    if (selectedUnpostedIds.length === 0 || isPostingPayments) return
+    setIsPostingPayments(true)
+    setPostFeedback(null)
+    let postedCount = 0
+    const errors: string[] = []
+    for (const txId of selectedUnpostedIds) {
+      const res = await postTransaction(txId)
+      if (res?.success) {
+        postedCount++
+      } else {
+        errors.push(res?.error || 'Failed to post transaction.')
+      }
+    }
+    setIsPostingPayments(false)
+    setSelectedUnpostedIds([])
+    if (postedCount > 0) {
+      setPostFeedback({
+        type: errors.length > 0 ? 'error' : 'success',
+        text: `Posted ${postedCount} payment(s) to Customer Ledger.${errors.length > 0 ? ` ${errors.length} failed: ${errors[0]}` : ''}`,
+      })
+      router.refresh()
+    } else if (errors.length > 0) {
+      setPostFeedback({ type: 'error', text: errors[0] })
+    }
+  }
+
+  // Per-payment rows for Payments Report (Unposted Transactions + Posted LedgerEntries)
   const filteredPaymentRows = React.useMemo((): PaymentRow[] => {
     if (!hasSearched || activeCategory !== 'PAYMENTS') return []
 
@@ -831,7 +871,47 @@ export function ReportsView({
         c.pocNumber?.toLowerCase().includes(q) ||
         c.cnic?.toLowerCase().includes(q)
 
-      // Expand one row per posted payment LedgerEntry (credit > 0, excluding credit-note/adjustment entries)
+      // 1. Unposted payment transactions (from Create Sales & Billing/CPM Payment Entry)
+      for (const t of c.transactions || []) {
+        if (t.status !== 'UNPOSTED_PAYMENT') continue
+        const amount = Number(t.amount || 0)
+        if (amount <= 0) continue
+        if (!customerMatches) continue
+
+        const txDate = new Date(t.createdAt || t.date || 0)
+        if (appliedFilters.dateFrom && txDate < new Date(appliedFilters.dateFrom)) continue
+        if (appliedFilters.dateTo) {
+          const to = new Date(appliedFilters.dateTo)
+          to.setHours(23, 59, 59, 999)
+          if (txDate > to) continue
+        }
+
+        const parts = (t.paymentMethod || '').split('|')
+        const isStructured = parts[0] === 'PAYMENT'
+        const cleanMode = isStructured ? (parts[1] || 'Cash') : (parts[0]?.trim() || 'Cash')
+        const updatedBy = isStructured
+          ? (parts[2] || c.accountExecutive?.fullName || c.accountExecutiveName || null)
+          : (c.accountExecutive?.fullName || c.accountExecutiveName || null)
+        const cleanDesc = isStructured
+          ? (parts.slice(3).join(' | ').trim() || 'Pending Finance Verification')
+          : (parts.slice(1).join(' | ').trim() || 'Pending Finance Verification')
+
+        rows.push({
+          customer: c,
+          transaction: {
+            id: t.id,
+            amount,
+            paymentMethod: cleanMode,
+            status: 'UNPOSTED',
+            createdAt: t.createdAt || t.date || null,
+            refNumber: null,
+            description: cleanDesc,
+            updatedBy,
+          },
+        })
+      }
+
+      // 2. Posted payment LedgerEntries (credit > 0, excluding credit-note/adjustment entries)
       for (const le of c.ledgerEntries || []) {
         const credit = Number(le.credit || 0)
         if (credit <= 0) continue
@@ -880,7 +960,12 @@ export function ReportsView({
       }
     }
 
-    return rows
+    // Show UNPOSTED entries at the top so Finance sees pending items first
+    return rows.sort((a, b) => {
+      if (a.transaction.status === 'UNPOSTED' && b.transaction.status !== 'UNPOSTED') return -1
+      if (a.transaction.status !== 'UNPOSTED' && b.transaction.status === 'UNPOSTED') return 1
+      return new Date(b.transaction.createdAt || 0).getTime() - new Date(a.transaction.createdAt || 0).getTime()
+    })
   }, [customers, activeCategory, hasSearched, appliedFilters])
 
   const billingSummaryRows = React.useMemo((): BillingSummary[] => {
@@ -2479,10 +2564,64 @@ export function ReportsView({
             )}
 
             {/* 5. PAYMENTS REPORT TABLE */}
-            {activeCategory === 'PAYMENTS' && (
+            {activeCategory === 'PAYMENTS' && (() => {
+              const unpostedRows = filteredPaymentRows.filter((r) => r.transaction.status === 'UNPOSTED')
+              const allUnpostedSelected =
+                unpostedRows.length > 0 && unpostedRows.every((r) => selectedUnpostedIds.includes(r.transaction.id))
+              return (
               <>
+                {(unpostedRows.length > 0 || postFeedback) && (
+                  <TableHeader>
+                    <TableRow className="bg-amber-50/60 hover:bg-amber-50/60 border-b border-amber-200">
+                      <TableHead colSpan={14} className="py-2.5 px-4">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex items-center gap-2 text-xs font-medium text-amber-900">
+                            {unpostedRows.length > 0 && (
+                              <span>
+                                <strong>{unpostedRows.length}</strong> unposted payment{unpostedRows.length === 1 ? '' : 's'} pending verification. Select checkbox(es) and click <strong>Post Selected</strong> to add to Customer Ledger.
+                              </span>
+                            )}
+                            {postFeedback && (
+                              <span className={postFeedback.type === 'success' ? 'text-emerald-700 font-semibold' : 'text-red-700 font-semibold'}>
+                                {postFeedback.text}
+                              </span>
+                            )}
+                          </div>
+                          {selectedUnpostedIds.length > 0 && (
+                            <Button
+                              size="sm"
+                              disabled={isPostingPayments}
+                              onClick={handlePostSelectedPayments}
+                              className="h-8 rounded-full bg-[#002868] hover:bg-[#0F2942] text-white text-xs font-semibold px-4"
+                            >
+                              {isPostingPayments
+                                ? 'Posting...'
+                                : `Post Selected (${selectedUnpostedIds.length})`}
+                            </Button>
+                          )}
+                        </div>
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                )}
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
+                    <TableHead className="w-10 text-center">
+                      <input
+                        type="checkbox"
+                        aria-label="Select all unposted payments"
+                        disabled={unpostedRows.length === 0}
+                        checked={allUnpostedSelected}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setSelectedUnpostedIds(unpostedRows.map((r) => r.transaction.id))
+                          } else {
+                            setSelectedUnpostedIds([])
+                          }
+                        }}
+                        className="h-4 w-4 rounded border-slate-300 text-[#002868] focus:ring-[#002868] cursor-pointer disabled:opacity-40"
+                      />
+                    </TableHead>
                     <SortableHead label="Customer ID" sortKey="customerId" sortConfig={sortConfig} onSort={toggleSort} align="right" />
                     <SortableHead label="CRF #" sortKey="crf" sortConfig={sortConfig} onSort={toggleSort} />
                     <SortableHead label="Customer Name" sortKey="fullName" sortConfig={sortConfig} onSort={toggleSort} />
@@ -2518,8 +2657,24 @@ export function ReportsView({
                       if (key === 'txStatus') return t.status || ''
                       if (key === 'txDate') return new Date(t.createdAt || 0).getTime()
                       return getCustomerSortValue(c, key)
-                    }).map(({ customer: c, transaction: t }) => (
-                      <TableRow key={`${c.id}-${t.id}`} className="text-xs">
+                    }).map(({ customer: c, transaction: t }) => {
+                      const isUnposted = t.status === 'UNPOSTED'
+                      const isChecked = isUnposted && selectedUnpostedIds.includes(t.id)
+                      return (
+                      <TableRow key={`${c.id}-${t.id}`} className={`text-xs ${isChecked ? 'bg-amber-50/70' : ''}`}>
+                        <TableCell className="text-center">
+                          {isUnposted ? (
+                            <input
+                              type="checkbox"
+                              aria-label={`Select unposted payment for ${c.fullName}`}
+                              checked={isChecked}
+                              onChange={() => toggleUnpostedSelection(t.id)}
+                              className="h-4 w-4 rounded border-slate-300 text-[#002868] focus:ring-[#002868] cursor-pointer"
+                            />
+                          ) : (
+                            <span className="text-slate-300">—</span>
+                          )}
+                        </TableCell>
                         <TableCell className="font-mono font-bold text-[var(--color-ink)] whitespace-nowrap">
                           <Link href={`/dashboard/customers/${c.id}`} className="hover:underline text-amber-900">
                             {formatCustomerId(c.customerCode || c.id)}
@@ -2559,11 +2714,13 @@ export function ReportsView({
                         </TableCell>
                         <TableCell className="text-gray-700 whitespace-nowrap">{t.updatedBy || '-'}</TableCell>
                       </TableRow>
-                    ))
+                      )
+                    })
                   )}
                 </TableBody>
               </>
-            )}
+              )
+            })()}
 
             {/* 6. CUSTOMER REGISTER TABLE */}
             {activeCategory === 'REGISTER' && (

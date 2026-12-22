@@ -363,8 +363,8 @@ export async function createCustomer(formData: FormData) {
               amount: Math.max(0, totalAmount - salesTaxAmount),
               salesTax: salesTaxAmount,
               totalAmount,
-              status: paidAmount >= totalAmount ? 'PAID' : 'UNPAID',
-              dueDate: paidAmount >= totalAmount ? (signUpDate || new Date()) : nextBillingDate,
+              status: 'UNPAID',
+              dueDate: nextBillingDate,
             }
           ]
         } : undefined,
@@ -372,8 +372,8 @@ export async function createCustomer(formData: FormData) {
           create: [
             {
               amount: paidAmount,
-              paymentMethod: paymentDescription ? `${paymentMode} | ${paymentDescription}` : (paymentMode || 'Cash'),
-              status: 'COMPLETED'
+              paymentMethod: `PAYMENT|${paymentMode || 'Cash'}|${(formData.get('accountExecutiveName') as string) || 'Sales'}|${paymentDescription || 'Advance Payment at Sign-Up'}`,
+              status: 'UNPOSTED_PAYMENT'
             }
           ]
         } : undefined,
@@ -387,14 +387,6 @@ export async function createCustomer(formData: FormData) {
               credit: 0,
               balance: totalAmount,
             },
-            ...(paidAmount > 0 ? [{
-              date: signUpDate || new Date(),
-              narration: paymentDescription ? `Advance Payment Received (${paymentMode}) - ${paymentDescription}` : `Advance Payment Received (${paymentMode || 'Cash'})`,
-              refNumber: `PRV-${Math.floor(100000 + Math.random() * 900000)}`,
-              debit: 0,
-              credit: paidAmount,
-              balance: Math.max(0, totalAmount - paidAmount),
-            }] : [])
           ]
         } : undefined
       }

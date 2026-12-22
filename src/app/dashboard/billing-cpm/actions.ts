@@ -547,6 +547,17 @@ export async function postTransaction(transactionId: string) {
         }
       })
 
+      // If this payment settles the customer's balance, mark unpaid invoices as PAID
+      if (isPayment && newBalance <= 0) {
+        await txClient.invoice.updateMany({
+          where: {
+            customerId: tx.customerId,
+            status: { in: ['UNPAID', 'OVERDUE', 'Unpaid', 'Overdue'] },
+          },
+          data: { status: 'PAID' },
+        })
+      }
+
       return { customerId: tx.customerId, isPayment }
     })
 
@@ -563,6 +574,7 @@ export async function postTransaction(transactionId: string) {
     revalidatePath('/dashboard/customers')
     revalidatePath(`/dashboard/customers/${result.customerId}`)
     revalidatePath('/dashboard/ledger')
+    revalidatePath('/dashboard/reports')
 
     return { success: true, message: 'Transaction posted to customer ledger successfully.' }
   } catch (error: any) {
