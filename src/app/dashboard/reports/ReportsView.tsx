@@ -534,7 +534,23 @@ export function ReportsView({
           return narr.includes('debit note') || narr.includes('credit note')
         })
       ).length,
-      PAYMENTS: customers.reduce((sum, c) => sum + (c.transactions?.length || 0), 0),
+      PAYMENTS: customers.reduce(
+        (sum, c) =>
+          sum +
+          (c.ledgerEntries || []).filter((le: any) => {
+            if (Number(le.credit || 0) <= 0) return false
+            const narr = (le.narration || '').toLowerCase()
+            return !(
+              narr.includes('debit note') ||
+              narr.includes('credit note') ||
+              narr.includes('adjustment') ||
+              narr.includes('adj') ||
+              narr.includes('discount') ||
+              narr.includes('reversal')
+            )
+          }).length,
+        0
+      ),
       BILLING: customers.filter((c) => Boolean(c.packagePlan)).length,
       SALES_INCENTIVE: customers.filter((c) => Boolean(c.packagePlan)).length,
       OM_INCENTIVE: customers.filter((c) => Boolean(c.solarSystem?.lastAuditDate)).length,
@@ -793,7 +809,7 @@ export function ReportsView({
     return rows
   }, [customers, activeCategory, hasSearched, appliedFilters])
 
-  // Per-transaction rows for Payments Report
+  // Per-posted-payment rows for Payments Report (LedgerEntry is the single source of truth)
   const filteredPaymentRows = React.useMemo((): PaymentRow[] => {
     if (!hasSearched || activeCategory !== 'PAYMENTS') return []
 
@@ -805,43 +821,60 @@ export function ReportsView({
       if (appliedFilters.area !== 'ALL' && c.area?.toLowerCase() !== appliedFilters.area.toLowerCase()) continue
       if (appliedFilters.subArea !== 'ALL' && c.subArea?.toLowerCase() !== appliedFilters.subArea.toLowerCase()) continue
 
-      // Search filter
-      if (appliedFilters.searchQuery.trim()) {
-        const q = appliedFilters.searchQuery.toLowerCase().trim()
-        const match =
-          c.fullName?.toLowerCase().includes(q) ||
-          c.customerCode?.toLowerCase().includes(q) ||
-          c.crfNumber?.toLowerCase().includes(q) ||
-          c.contactNumber?.toLowerCase().includes(q) ||
-          c.pocNumber?.toLowerCase().includes(q) ||
-          c.cnic?.toLowerCase().includes(q)
-        if (!match) continue
-      }
+      const q = appliedFilters.searchQuery.trim().toLowerCase()
+      const customerMatches =
+        !q ||
+        c.fullName?.toLowerCase().includes(q) ||
+        c.customerCode?.toLowerCase().includes(q) ||
+        c.crfNumber?.toLowerCase().includes(q) ||
+        c.contactNumber?.toLowerCase().includes(q) ||
+        c.pocNumber?.toLowerCase().includes(q) ||
+        c.cnic?.toLowerCase().includes(q)
 
-      // Expand one row per transaction, filtered by payment date range
-      for (const t of c.transactions || []) {
-        const txDate = new Date(t.createdAt || t.date || 0)
+      // Expand one row per posted payment LedgerEntry (credit > 0, excluding credit-note/adjustment entries)
+      for (const le of c.ledgerEntries || []) {
+        const credit = Number(le.credit || 0)
+        if (credit <= 0) continue
 
-        if (appliedFilters.dateFrom) {
-          if (txDate < new Date(appliedFilters.dateFrom)) continue
-        }
+        const narr = le.narration || ''
+        const narrLower = narr.toLowerCase()
+        const isAdj =
+          narrLower.includes('debit note') ||
+          narrLower.includes('credit note') ||
+          narrLower.includes('adjustment') ||
+          narrLower.includes('adj') ||
+          narrLower.includes('discount') ||
+          narrLower.includes('reversal')
+        if (isAdj) continue
+
+        const receiptRef = le.refNumber || null
+        if (!customerMatches && !(receiptRef && receiptRef.toLowerCase().includes(q))) continue
+
+        const payDate = new Date(le.date || le.createdAt || 0)
+        if (appliedFilters.dateFrom && payDate < new Date(appliedFilters.dateFrom)) continue
         if (appliedFilters.dateTo) {
           const to = new Date(appliedFilters.dateTo)
           to.setHours(23, 59, 59, 999)
-          if (txDate > to) continue
+          if (payDate > to) continue
         }
+
+        // Extract clean payment mode from narration (e.g. "(Cash)", "(Bank Transfer)", "via IBFT")
+        const extractedMode =
+          narr.match(/\(([^)]+)\)/)?.[1]?.trim() ||
+          narr.match(/\bvia\s+([^|\-:]+)/i)?.[1]?.trim() ||
+          'Cash/Bank'
 
         rows.push({
           customer: c,
           transaction: {
-            id: t.id,
-            amount: Number(t.amount || 0),
-            paymentMethod: t.paymentMethod || t.method || '-',
-            status: t.status || 'Posted',
-            createdAt: t.createdAt || t.date || null,
-            refNumber: t.refNumber || t.receiptNumber || null,
-            description: t.description || t.narration || null,
-            updatedBy: t.updatedBy || t.createdBy || c.accountExecutive?.fullName || c.accountExecutiveName || null,
+            id: le.id,
+            amount: credit,
+            paymentMethod: extractedMode,
+            status: 'POSTED',
+            createdAt: le.date || le.createdAt || null,
+            refNumber: receiptRef,
+            description: narr || null,
+            updatedBy: c.accountExecutive?.fullName || c.accountExecutiveName || null,
           },
         })
       }
