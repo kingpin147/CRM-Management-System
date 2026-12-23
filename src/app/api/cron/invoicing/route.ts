@@ -110,13 +110,22 @@ export async function GET(request: NextRequest) {
 
           createdInvoice = invoice
 
-          const lastEntry = await tx.ledgerEntry.findFirst({
-            where: { customerId: customer.id },
-            orderBy: { createdAt: 'desc' }
-          })
-
-          const prevBal = lastEntry ? Number(lastEntry.balance) : 0
-          const newBal = prevBal + totalAmount
+          // Compute previous balance from SUM(debit) - SUM(credit) so identical createdAt timestamps can never pick the wrong row
+          let prevBal = 0
+          if (typeof tx.ledgerEntry.aggregate === 'function') {
+            const agg = await tx.ledgerEntry.aggregate({
+              where: { customerId: customer.id },
+              _sum: { debit: true, credit: true },
+            })
+            prevBal = Number(agg._sum?.debit || 0) - Number(agg._sum?.credit || 0)
+          } else {
+            const lastEntry = await tx.ledgerEntry.findFirst({
+              where: { customerId: customer.id },
+              orderBy: { createdAt: 'desc' }
+            })
+            prevBal = lastEntry ? Number(lastEntry.balance) : 0
+          }
+          const newBal = Math.round((prevBal + totalAmount) * 100) / 100
 
           await tx.ledgerEntry.create({
             data: {
